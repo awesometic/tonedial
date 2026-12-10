@@ -120,6 +120,8 @@ Actual-host sessions and personal/global config changes require explicit authori
 ## Presets and copy
 
 Prefer a custom profile made with `set`, `save` and `export`; it needs no repository change.
+To share one, follow the [community preset guide](./community/presets/README.md); it adds data files, not a bundled preset.
+A separate [examples page](./community/presets/EXAMPLES.md) shows recorded replies for the bundled presets and recipes.
 The bundled set contains seven relationships, each with 3–7 non-default axes and address/role defaults.
 New bundled profiles need an agreed user-facing reason; axis coverage belongs to measurements.
 The first profile is the unattended default, so ordering changes behavior.
@@ -158,6 +160,7 @@ Before opening the PR:
 
 Use synthetic/redacted reports.
 Exclude credentials, persona notes, saved personal config, provider files/history, recovery backups, local links and execution journals.
+A shared community preset contains only role text written for publication; complete its [field check](./community/presets/README.md#4-check-every-field) for both files.
 [SECURITY.md](./SECURITY.md) owns sensitive reporting; the [release gate](./scripts/check-release.mjs) owns release checks.
 Publication requires maintainer authorization.
 

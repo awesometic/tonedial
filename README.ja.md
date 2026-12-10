@@ -16,6 +16,8 @@ ToneDialは、Claude Code、Codex、Antigravityに自分で選んだペルソナ
 
 ## まずは応答から
 
+**[プリセットの応答例を見る（英語）→](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
+
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-examples.svg" alt="同じ関数名変更の質問に答えるRoyal AdvisorとEgo Swordの実際のCodex対話記録" width="760">
 
 <sub>実際のCodex応答をターミナル風の対話として表示しています。 <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/ja/voice-examples.json">入力と生成記録</a>.</sub>

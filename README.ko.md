@@ -17,6 +17,8 @@ ToneDial은 Claude Code, Codex, Antigravity에 직접 고른 페르소나와 말
 
 ## 답변부터 보세요
 
+**[프리셋 응답 예시 보기 (영어) →](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
+
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ko/voice-examples.svg" alt="같은 함수명 변경 질문에 답하는 Royal Advisor와 Ego Sword의 실제 Codex 대화 기록" width="760">
 
 <sub>실제 Codex 응답을 터미널 대화 형식으로 정리한 이미지입니다. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/ko/voice-examples.json">입력과 생성 기록</a>.</sub>

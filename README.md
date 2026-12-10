@@ -16,6 +16,8 @@ Tone changes manner only; permissions and approval prompts stay as your agent se
 
 ## Hear it first
 
+**[See preset reply examples →](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
+
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/en/voice-examples.svg" alt="Royal Advisor and Ego Sword answer the same function-renaming question in recorded Codex conversations" width="760">
 
 <sub>Recorded Codex replies, formatted as terminal dialogue. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/en/voice-examples.json">Inputs & provenance</a>.</sub>
