@@ -121,6 +121,7 @@ Actual-host sessions and personal/global config changes require explicit authori
 
 Prefer a custom profile made with `set`, `save` and `export`; it needs no repository change.
 To share one, follow the [community preset guide](./community/presets/README.md); it adds data files, not a bundled preset.
+A separate [examples page](./community/presets/EXAMPLES.md) shows recorded replies for the bundled presets and recipes.
 The bundled set contains seven relationships, each with 3–7 non-default axes and address/role defaults.
 New bundled profiles need an agreed user-facing reason; axis coverage belongs to measurements.
 The first profile is the unattended default, so ordering changes behavior.

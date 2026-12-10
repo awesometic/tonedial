@@ -3,6 +3,7 @@
 Share a preset you made through an ordinary pull request.
 A community preset is data only: it is not a bundled preset and changes no CLI behavior.
 Bundled preset proposals still follow [CONTRIBUTING](../../CONTRIBUTING.md#presets-and-copy).
+See the [recorded replies](./EXAMPLES.md) for what presets have produced and which combinations are not recorded.
 
 ## What a submission adds
 
