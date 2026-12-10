@@ -16,6 +16,8 @@ ToneDial 是一个 CLI，为 Claude Code、Codex 和 Antigravity 赋予你选定
 
 ## 先看实际回复
 
+**[查看预设回复示例（英文）→](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
+
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/zh/voice-examples.svg" alt="Royal Advisor 和 Ego Sword 回答同一函数改名问题的实际 Codex 对话记录" width="760">
 
 <sub>实际 Codex 回复，按终端对话形式排版。 <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/zh/voice-examples.json">输入与生成记录</a>.</sub>

@@ -16,6 +16,8 @@ El tono solo cambia el estilo; los permisos y las solicitudes de aprobación que
 
 ## Mira cómo responde
 
+**[Ver ejemplos de respuestas de los preajustes (en inglés) →](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
+
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/es/voice-examples.svg" alt="Royal Advisor y Ego Sword responden a la misma pregunta sobre renombrar una función en conversaciones reales de Codex" width="760">
 
 <sub>Respuestas reales de Codex, presentadas como diálogos de terminal. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/es/voice-examples.json">Entradas y procedencia</a>.</sub>
