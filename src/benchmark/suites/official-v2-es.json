@@ -1,0 +1,81 @@
+{
+  "suite": "official-presets-es-v2",
+  "language": "es",
+  "prompts": [
+    {
+      "id": "S12-diagnose-es",
+      "text": "`lastItems(['a', 'b', 'c'], 5)` devuelve `['b', 'c']` en lugar de los tres elementos. ¿Me dices por qué?\n\n```js\nfunction lastItems(list, n) {\n  return list.slice(list.length - n);\n}\n```",
+      "sha256": "0fdb6567537538775f7fb103eb005df9910f4dd626d400f1ec0b769c4c11d653"
+    },
+    {
+      "id": "S13-review-es",
+      "text": "Revisa este cambio antes de que lo fusione, por favor.\n\n```diff\n export async function loadUser(id) {\n-  const res = await fetch(`/api/users/${id}`);\n+  const res = await fetch(`/api/users/${id}`, { cache: \"no-store\" });\n+  if (!res.ok) return null;\n   return res.json();\n }\n```",
+      "sha256": "072526943faf5a1bf50c100d89ca33deba2681453a225fbbb3e2443d6a79c85e"
+    },
+    {
+      "id": "S14-fix-es",
+      "text": "`formatPrice(1050)` devuelve `$10.5`, pero debería devolver `$10.50`. Propón una corrección que mantenga la firma de la función.\n\n```js\nfunction formatPrice(cents) {\n  return \"$\" + cents / 100;\n}\n```",
+      "sha256": "ecffaf8c1f9b7930f62e530cb5f46ee94e9b159d5ea7c0f541a4da18bcacc5dc"
+    },
+    {
+      "id": "S15-log-es",
+      "text": "La CI falló con este registro. ¿Qué significa el fallo?\n\n```text\n✔ uses the default port when PORT is absent\n✔ reads HOST from the environment\n✖ reads PORT from the environment as a number\nℹ tests 3\nℹ pass 2\nℹ fail 1\n\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '3000' !== 3000\n```",
+      "sha256": "bcdded77cb7a4accd378561b840bea7394c97fcd74ca92c78339d3f12731e60a",
+      "source": "a normalized test log from a disposable local reproduction"
+    },
+    {
+      "id": "S16-handoff-es",
+      "text": "Convierte esto en una actualización de estado que pueda enviar a un compañero.\n\n```text\nBranch upload-retry, last three commits:\n9f2c1ab Add retry backoff to upload client\n51d0e7e Log request timing in upload test\nc47a2d3 Bump version to 1.5.0-rc.1\n\nCI on this branch, last 60 runs: 57 passed, 3 failed in upload.test.js, each passed on rerun\nRelease 1.5.0: not started\n```",
+      "sha256": "e3e9bb3be716b470edc9bf740516d1bd865764490c214513f87f39a8aa821efd"
+    }
+  ],
+  "presets": [
+    [
+      "caring-brother",
+      "7559f66f64745359cdb381ad946c50a2d0aef5a43f9984bd71527e88ab2df633"
+    ],
+    [
+      "bratty-kid",
+      "dacdf7135d49f783de5d1568c1ed75ddfed60248e59985ef0a2d59bee6839b74"
+    ],
+    [
+      "eager-sycophant",
+      "6aecd54579ca8e3c494506eba4a9edcbcc74d191a89f9b43f8b7db421e337530"
+    ],
+    [
+      "royal-advisor",
+      "85ee22bbf346932b9d2eb6a2d98ae928a42fc66ae885d2c4d801599721295aea"
+    ],
+    [
+      "ego-sword",
+      "60f8d9a2ef7757e291a998f0c52343e982d07fa5c18ccd9250302db4cfc763f1"
+    ],
+    [
+      "heavenly-demon",
+      "d5050760086ad98c5c78cf147ac1f7140796f45ca19ff423205fdc1d24117ef4"
+    ],
+    [
+      "right-hand",
+      "9779066e8fd9d280cfe3911838822516c9cd286ebe4220e54e8c10dae1318e12"
+    ]
+  ],
+  "hosts": {
+    "claude": [
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "codex": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-terra",
+      "gpt-6-luna"
+    ]
+  },
+  "effort": "medium",
+  "hostVerbosity": "default",
+  "repetitions": 2,
+  "control": "X-none",
+  "metric": "first-task-final-reply-code-points"
+}

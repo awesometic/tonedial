@@ -102,7 +102,9 @@ function readTreeFile(path, stat) {
       bytes += count;
     }
     if (bytes > maxTextBytes) fail(`tree: file too large to inspect ${path}`);
-    checkText(Buffer.concat(chunks), path, "tree");
+    const content = Buffer.concat(chunks);
+    checkText(content, path, "tree");
+    return content;
   } finally {
     closeSync(fd);
   }
@@ -222,8 +224,9 @@ function checkHistory() {
 }
 
 function checkPackage() {
+  const benchmarkSuite = /^(?:src|dist)\/benchmark\/suites\/official-v2-(?:en|ko|ja|zh|es)\.json$/;
   const expected = new Set(entries(git(["ls-files", "-z", "--", "src/"]))
-    .filter(path => path.endsWith(".ts"))
+    .filter(path => path.endsWith(".ts") || benchmarkSuite.test(path))
     .map(path => path.replace(/^src\//, "dist/").replace(/\.ts$/, ".js")));
   if (!expected.size) fail("no tracked runtime source to verify the package against");
   const scratch = mkdtempSync(join(tmpdir(), "tonedial-pack-check-"));
@@ -253,7 +256,11 @@ function checkPackage() {
       fail(`unapproved packed file: ${JSON.stringify(path)}`);
     }
     found.add(path);
-    readTreeFile(path, safeStat(path));
+    const packed = readTreeFile(path, safeStat(path));
+    if (benchmarkSuite.test(path)) {
+      const source = path.replace(/^dist\//, "src/");
+      if (!packed?.equals(readTreeFile(source, safeStat(source)))) fail(`packed benchmark suite differs from source: ${path}`);
+    }
   }
   for (const path of expected) if (!found.has(path)) fail(`missing compiled runtime file: ${path}`);
   for (const path of ["LICENSE", "THIRD_PARTY_NOTICES.md"]) {

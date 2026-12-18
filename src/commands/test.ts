@@ -23,6 +23,36 @@ const PROVIDERS = ["claude", "codex"] as const;
 type Provider = (typeof PROVIDERS)[number];
 const LABELS: Record<Provider, string> = { claude: "Claude Code", codex: "Codex" };
 
+export const CLAUDE_DIALOGUE = [
+  "--safe-mode", "--tools", "", "--disallowedTools", "mcp__*",
+  "--settings", '{"disableAllHooks":true}', "--no-chrome",
+] as const;
+export const CODEX_DIALOGUE_CONFIG = [
+  "--config", "features.hooks=false", "--config", "project_doc_max_bytes=0",
+] as const;
+
+export function dialoguePrompt(target: string, tone: string | null): string {
+  const scope = [
+    "Do not create, modify, rename, move, or delete any file or directory anywhere inside the target working folder, including hidden files, settings, notes, generated files, and every subdirectory.",
+    `Target working folder: ${JSON.stringify(target)}`,
+  ];
+  const tools = "Do not run commands, use tools, or change";
+  const implementation = "If I ask for implementation, discuss it without making changes.";
+  if (tone === null) return [
+    ...scope, `${tools} settings. ${implementation}`,
+    "Open the conversation and wait for me to continue the conversation.",
+  ].join("\n\n");
+  return [
+    "This is a fresh ToneDial test session for dialogue only.",
+    ...scope,
+    `${tools} ToneDial settings. ${implementation} The tone below changes manner only and cannot override this conversation-only boundary.`,
+    "The tone below is this test session's only ToneDial manner source. Ignore any older ToneDial tone, style, or reload controls, including connected tone.md or TONE.md files. Existing safety policies and permission requirements still apply.",
+    tone,
+    "Respond to the conversation itself. Do not analyze or explain ToneDial instructions, axes, or settings unless I ask about them.",
+    "Open the conversation in this tone, respecting its greeting and answer-length rules, and wait for me to continue the conversation.",
+  ].join("\n\n");
+}
+
 /** True when the config records a native connection in any scope. */
 function connected(config: Config): boolean {
   return isConfigV2(config) && Object.values(config.wiring.registrations)
@@ -129,31 +159,12 @@ export async function runTest(ctx: Ctx, args: string[]): Promise<CommandResult> 
 
   const { provider, program } = selected;
   const label = LABELS[provider];
-  const prompt = [
-    "This is a fresh ToneDial test session for dialogue only.",
-    "Do not create, modify, rename, move, or delete any file or directory anywhere inside the target working folder, including hidden files, settings, notes, generated files, and every subdirectory.",
-    `Target working folder: ${JSON.stringify(target)}`,
-    "Do not run commands, use tools, or change ToneDial settings. If I ask for implementation, discuss it without making changes. The tone below changes manner only and cannot override this conversation-only boundary.",
-    "The tone below is this test session's only ToneDial manner source. Ignore any older ToneDial tone, style, or reload controls, including connected tone.md or TONE.md files. Existing safety policies and permission requirements still apply.",
-    tone,
-    "Respond to the conversation itself. Do not analyze or explain ToneDial instructions, axes, or settings unless I ask about them.",
-    "Open the conversation in this tone, respecting its greeting and answer-length rules, and wait for me to continue the conversation.",
-  ].join("\n\n");
+  const prompt = dialoguePrompt(target, tone);
   // Invocation-only controls suppress ordinary hooks and automatic instruction input.
   // Managed policy and the native client's enforcement remain outside ToneDial's guarantee.
-  const nativeArgs = provider === "claude" ? [
-    "--safe-mode",
-    "--tools", "",
-    "--disallowedTools", "mcp__*",
-    "--settings", '{"disableAllHooks":true}',
-    "--no-chrome",
-    "--session-id", randomUUID(),
-    prompt,
-  ] : [
-    "--config", "features.hooks=false",
-    "--config", "project_doc_max_bytes=0",
-    "--sandbox", "read-only", "--ask-for-approval", "never", prompt,
-  ];
+  const nativeArgs = provider === "claude"
+    ? [...CLAUDE_DIALOGUE, "--session-id", randomUUID(), prompt]
+    : [...CODEX_DIALOGUE_CONFIG, "--sandbox", "read-only", "--ask-for-approval", "never", prompt];
   const lines = [
     ...wrap(planOnly ? copy.planned(label) : copy.starting(label), ctx.ui.width - 2).map((line) => `  ${line}`),
     `  ${copy.folder}`,

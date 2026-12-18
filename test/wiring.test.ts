@@ -1887,6 +1887,8 @@ test("packing builds first, so a stale dist cannot be published", async () => {
   for (const file of ["src", "package.json", "tsconfig.json", "tsconfig.build.json", "LICENSE", "THIRD_PARTY_NOTICES.md"]) {
     cpSync(join(repoRoot, file), join(unbuilt, file), { recursive: true });
   }
+  mkdirSync(join(unbuilt, "scripts"));
+  cpSync(join(repoRoot, "scripts", "benchmark-assets.ts"), join(unbuilt, "scripts", "benchmark-assets.ts"));
   symlinkSync(join(repoRoot, "node_modules"), join(unbuilt, "node_modules"), "junction");
   assert.equal(existsSync(join(unbuilt, "dist")), false);
   const listed = JSON.parse(
@@ -1900,6 +1902,11 @@ test("packing builds first, so a stale dist cannot be published", async () => {
       listed[0]!.files.some((f) => f.path === target.replace(/^\.\//, "")),
       `packing an unbuilt tree shipped no ${target}`,
     );
+  }
+  for (const language of ["en", "ko", "ja", "zh", "es"]) {
+    const path = `benchmark/suites/official-v2-${language}.json`;
+    assert.ok(listed[0]!.files.some(file => file.path === `dist/${path}`));
+    assert.deepEqual(readFileSync(join(unbuilt, "dist", path)), readFileSync(join(unbuilt, "src", path)));
   }
 });
 

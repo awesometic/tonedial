@@ -124,6 +124,22 @@ test("ignored build output cannot introduce an extra npm package file", () => {
   assert.match(result.stderr, /unapproved packed file.*private-note/);
 });
 
+test("the release gate requires benchmark suites to ship byte-identical to their tracked sources", () => {
+  const root = fixture();
+  const relative = "benchmark/suites/official-v2-en.json";
+  for (const location of ["src", "dist"]) mkdirSync(join(root, location, dirname(relative)), { recursive: true });
+  const source = join(root, "src", relative);
+  const packed = join(root, "dist", relative);
+  writeFileSync(source, '{"suite":"synthetic"}\n');
+  commit(root, "candidate with official benchmark asset");
+  assert.match(check(root).stderr, /missing compiled runtime file: dist\/benchmark\/suites/);
+  writeFileSync(packed, '{}\n');
+  assert.match(check(root).stderr, /packed benchmark suite differs from source/);
+  copyFileSync(source, packed);
+  const result = check(root);
+  assert.equal(result.code, 0, result.stderr);
+});
+
 test("the publish gate refuses missing or empty versioned notes before publication", () => {
   for (const missing of [true, false]) {
     const root = fixture();

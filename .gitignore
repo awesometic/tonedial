@@ -16,6 +16,7 @@ npm-debug.log*
 # Local preview/trial output used by development examples.
 # Runtime state still lives under the resolved root and is never kept in the repository.
 output/
+tonedial-benchmark/
 
 # Local agent configuration and generated wiring never belong in the public tree.
 .agents/

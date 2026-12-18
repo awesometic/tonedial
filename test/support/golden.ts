@@ -145,7 +145,8 @@ export function normalizeCapture(
       .replaceAll(roots[0]!, "<ROOT>")
       .replaceAll(roots[1]!, "<ROOT>")
       .replaceAll(process.versions.node, "<NODE_VERSION>")
-      .replaceAll(VERSION, "<VERSION>");
+      .replaceAll(VERSION, "<VERSION>")
+      .replace(/\/benchmarks\/\d{4}-\d{2}-\d{2}/g, "/benchmarks/<DATE>");
   return { status: capture.status, stdout: normalize(capture.stdout), stderr: normalize(capture.stderr) };
 }
 

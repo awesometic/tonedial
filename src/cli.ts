@@ -44,7 +44,7 @@ export const JSON_SCHEMA = 3;
  * run time is the one thing that breaks all three binary packagers at once. A test asserts this
  * equals the manifest, which is the cheap half of the trade.
  */
-export const VERSION = "0.1.15";
+export const VERSION = "0.1.16";
 
 /** Command flags are declared centrally and parsed strictly, so a typo fails rather than
  *  being silently dropped — which is what a permissive parse did to `--project`. */
@@ -80,8 +80,12 @@ export type Flags = {
   preset?: string | null;
   /** Create/save: choose a slug independently of the display name. */
   slug?: string | null;
-  /** Test only: accept account usage for this invocation. */
+  /** Accept native account usage for this invocation. */
   acceptUsage?: boolean;
+  presets?: string | null;
+  models?: string | null;
+  requestLanguage?: string | null;
+  out?: string | null;
   /** On init: the interface language, stated rather than detected. */
   lang: string | null;
   /** On init: also install the Claude Code /tone command. Off by default. */
@@ -90,7 +94,7 @@ export type Flags = {
   tools: string | null;
 };
 
-const FLAG_NAMES = ["project", "check", "explain", "global", "here", "migrateLegacy", "auto", "dryRun", "fix", "rollback", "quarantineOperation", "fromOperation", "fromPreset", "restorePreset", "preset", "slug", "acceptUsage", "lang", "commands", "tools"] as const;
+const FLAG_NAMES = ["project", "check", "explain", "global", "here", "migrateLegacy", "auto", "dryRun", "fix", "rollback", "quarantineOperation", "fromOperation", "fromPreset", "restorePreset", "preset", "slug", "acceptUsage", "presets", "models", "requestLanguage", "out", "lang", "commands", "tools"] as const;
 
 /** Command-line spelling for each flag, where it differs from the field name. */
 const FLAG_SPELLING: Record<(typeof FLAG_NAMES)[number], string> = {
@@ -100,6 +104,7 @@ const FLAG_SPELLING: Record<(typeof FLAG_NAMES)[number], string> = {
   quarantineOperation: "quarantine-operation",
   fromOperation: "from-operation", fromPreset: "from-preset", restorePreset: "restore-preset",
   preset: "preset", slug: "slug", acceptUsage: "accept-usage",
+  presets: "presets", models: "models", requestLanguage: "request-language", out: "out",
 };
 
 /** What a command returns: lines a person reads, and the object a program reads. */
@@ -153,12 +158,16 @@ export type Ctx = {
 /** Each command declares its accepted flags and positional limit; null means unlimited. */
 const COMMANDS: Record<
   string,
-  { run: (ctx: Ctx, args: string[]) => CommandResult | Promise<CommandResult>; flags: (keyof Flags)[]; max: number | null; context?: "state" | "setup" }
+  { run: (ctx: Ctx, args: string[]) => CommandResult | Promise<CommandResult>; flags: (typeof FLAG_NAMES)[number][]; max: number | null; context?: "state" | "setup" }
 > = {
   on: { run: runOn, flags: [], max: 0, context: "state" },
   off: { run: runOff, flags: [], max: 0, context: "state" },
   set: { run: runSet, flags: [], max: null, context: "state" },
   get: { run: runGet, flags: [], max: 1 },
+  benchmark: {
+    run: async (ctx) => (await import("./commands/benchmark.ts")).runBenchmark(ctx),
+    flags: ["presets", "models", "requestLanguage", "out", "acceptUsage", "dryRun"], max: 0,
+  },
   test: { run: runTest, flags: ["project", "dryRun", "preset", "acceptUsage"], max: 1 },
   address: { run: runAddress, flags: [], max: 2, context: "state" },
   persona: { run: runPersona, flags: [], max: 2, context: "state" },
@@ -183,7 +192,7 @@ const COMMANDS: Record<
 
 const CONNECTION_COMMANDS = ["init", "wire", "doctor", "unwire", "eject"];
 /** Commands that present a plan or ask for approval carry a title; short receipts start with their result. */
-const TITLED_COMMANDS = [...CONNECTION_COMMANDS, "update", "create", "save", "import", "edit", "test"];
+const TITLED_COMMANDS = [...CONNECTION_COMMANDS, "update", "create", "save", "import", "edit", "test", "benchmark"];
 
 /**
  * Every command this CLI dispatches. Exported so the help screen can be held to covering them:
@@ -209,6 +218,7 @@ const COMMAND_GROUPS: [keyof Messages["help"]["groups"], CommandRow[]][] = [
     ["address", "address [self user]"],
     ["persona", "persona [agent user]"],
     ["test", "test [claude|codex]"],
+    ["benchmark", "benchmark"],
     ["off", "off"],
     ["on", "on"],
   ]],
@@ -241,6 +251,7 @@ const COMMAND_EXAMPLES: Record<keyof Messages["help"]["commands"], readonly stri
   off: ["tonedial off"],
   set: ["tonedial set", "tonedial set warmth=5 critique=4", "tonedial set persona.agent=reviewer", "tonedial set address_frequency=rarely"],
   get: ["tonedial get", "tonedial get language", "tonedial get speech_level --json", "tonedial get address_frequency"],
+  benchmark: ["tonedial benchmark --presets all --models all --dry-run"],
   test: ["tonedial test codex --dry-run", "tonedial test claude --project .", "tonedial test codex --preset my-tone --accept-usage"],
   address: ['tonedial address "assistant" "friend"', "tonedial set address_frequency=rarely"],
   persona: ["tonedial persona", 'tonedial persona "Fictional reviewer" "Developer"'],
@@ -283,6 +294,10 @@ const FLAG_SYNTAX: [keyof Messages["help"]["flags"], string][] = [
   ["preset", "--preset=SLUG"],
   ["slug", "--slug=SLUG"],
   ["acceptUsage", "--accept-usage"],
+  ["presets", "--presets=LIST"],
+  ["models", "--models=LIST"],
+  ["requestLanguage", "--request-language=CODE"],
+  ["out", "--out=DIR"],
   ["explain", "--explain"],
   ["check", "--check"],
   ["json", "--json"],
@@ -478,6 +493,10 @@ export async function run(
     preset: { type: "string" },
     slug: { type: "string" },
     "accept-usage": { type: "boolean", default: false },
+    presets: { type: "string" },
+    models: { type: "string" },
+    "request-language": { type: "string" },
+    out: { type: "string" },
     lang: { type: "string" },
     commands: { type: "boolean", default: false },
     tools: { type: "string" },
@@ -488,6 +507,7 @@ export async function run(
       args: argv,
       allowPositionals: true,
       strict: true,
+      tokens: true,
       options,
     });
   } catch (cause) {
@@ -599,6 +619,10 @@ export async function run(
     preset: typeof parsed.values.preset === "string" ? parsed.values.preset : null,
     slug: typeof parsed.values.slug === "string" ? parsed.values.slug : null,
     acceptUsage: parsed.values["accept-usage"] === true,
+    presets: parsed.values.presets ?? null,
+    models: parsed.values.models ?? null,
+    requestLanguage: parsed.values["request-language"] ?? null,
+    out: parsed.values.out ?? null,
     lang: typeof parsed.values.lang === "string" ? parsed.values.lang : null,
     commands: parsed.values.commands === true,
     tools: typeof parsed.values.tools === "string" ? parsed.values.tools : null,
@@ -607,6 +631,12 @@ export async function run(
     if (flags[flag] !== undefined && flags[flag] !== false && flags[flag] !== null && !command.flags.includes(flag)) {
       return fail(asJson, say.errors.flagNotAccepted(name, FLAG_SPELLING[flag]), 2, uiErr);
     }
+  }
+  if (name === "benchmark") {
+    const options: string[] = parsed.tokens.flatMap(token => token.kind === "option" ? [token.name] : []);
+    const repeated = command.flags.map(flag => FLAG_SPELLING[flag])
+      .find(flag => options.indexOf(flag) !== options.lastIndexOf(flag));
+    if (repeated) return fail(asJson, say.benchmark.duplicate(`--${repeated}`), 2, uiErr, { reason: "benchmark_duplicate_option", commands: [] });
   }
   // Two destination flags name two destinations, and `resolveAgentPaths` would silently keep the
   // home. For `eject` that is not cosmetic — it changes which files come out.

@@ -87,6 +87,15 @@ export type Catalogue = {
  * order and needs the neighbouring message, not the neighbouring module.
  */
 export type Messages = {
+  benchmark: {
+    plan: (suite: string, count: number) => string;
+    saved: (done: number, total: number) => string;
+    usage: string;
+    failed: string;
+    summary: Record<"caption" | "model" | "preset" | "control" | "tone" | "change" | "missing", string>;
+    duplicate: (flag: string) => string;
+    errors: Record<string, string>;
+  };
   test: {
     missingConfig: string;
     unsupportedProvider: (provider: string) => string;
@@ -602,8 +611,8 @@ export type Messages = {
     /** Introduces the first-run commands someone who has just installed this should run. */
     firstSteps: string;
     examples: string;
-    commands: { on: string; off: string; init: string; set: string; get: string; address: string; persona: string; reset: string; show: string; create: string; save: string; list: string; edit: string; use: string; compile: string; export: string; import: string; wire: string; unwire: string; doctor: string; update: string; eject: string; test: string };
-    flags: { global: string; here: string; project: string; migrateLegacy: string; auto: string; dryRun: string; lang: string; commands: string; tools: string; fix: string; rollback: string; quarantineOperation: string; fromOperation: string; fromPreset: string; restorePreset: string; preset: string; slug: string; acceptUsage: string; explain: string; check: string; json: string; verbose: string; color: string; version: string; help: string };
+    commands: { on: string; off: string; init: string; set: string; get: string; address: string; persona: string; reset: string; show: string; create: string; save: string; list: string; edit: string; use: string; compile: string; export: string; import: string; wire: string; unwire: string; doctor: string; update: string; eject: string; test: string; benchmark: string };
+    flags: { global: string; here: string; project: string; migrateLegacy: string; auto: string; dryRun: string; lang: string; commands: string; tools: string; fix: string; rollback: string; quarantineOperation: string; fromOperation: string; fromPreset: string; restorePreset: string; preset: string; slug: string; acceptUsage: string; presets: string; models: string; requestLanguage: string; out: string; explain: string; check: string; json: string; verbose: string; color: string; version: string; help: string };
     /** One command's help, where a shared flag means something narrower than its global row. */
     commandFlags: Partial<Record<keyof Messages["help"]["commands"], Partial<Record<keyof Messages["help"]["flags"], string>>>>;
   };
@@ -712,6 +721,30 @@ export type Messages = {
 };
 
 const enMessages: Messages = {
+  benchmark: {
+    plan: (suite, count) => `${suite} · ${count} planned sessions`,
+    saved: (done, total) => `Saved ${done} of ${total} replies.`,
+    usage: "Native sessions may use your account allowance or incur charges. Replies are saved locally.",
+    failed: "Benchmark stopped. Check the native client and any saved result.",
+    summary: { caption: "Mean Unicode code points in the first task's final reply, over matched pairs only.",
+      model: "Model", preset: "Preset", control: "Control", tone: "Tone", change: "Change", missing: "Missing" },
+    duplicate: (flag) => `Pass ${flag} once.`,
+    errors: {
+      benchmark_invalid_request_language: "Choose en, ko, ja, zh, or es as the request language.",
+      benchmark_invalid_presets: "Choose bundled presets with --presets or pass --presets all.",
+      benchmark_invalid_models: "Choose supported model IDs with --models or pass --models all.",
+      benchmark_output_unavailable: "Choose a new --out directory with an existing parent. The filesystem must support hard links.",
+      benchmark_consent_required: "Approve in a terminal or pass --accept-usage for this run.",
+      benchmark_suite_drift: "The bundled benchmark suite failed its integrity check.",
+      benchmark_sandbox_unavailable: "The native comparison requires an available macOS sandbox.",
+      benchmark_client_missing: "Put the selected native client on PATH.",
+      benchmark_client_script_launcher: "Put the standalone native binary on PATH. Script launchers are unavailable in the sandbox.",
+      benchmark_claude_auth_unavailable: "The sandbox could not verify a Claude Code subscription. Keychain-only sign-ins are unavailable. Use --dry-run to inspect the plan.",
+      benchmark_client_unsupported: "Use a supported native client version.",
+      benchmark_profile_required: "Set CODEX_HOME or CLAUDE_CONFIG_DIR to a private, dedicated directory in your temporary folder.",
+      benchmark_login_required: "Sign in to the selected native client in its dedicated temporary profile first.",
+    },
+  },
   test: {
     missingConfig: "ToneDial is not set up yet. Set it up, then rerun this command:\n  tonedial init --tools none --global",
     unsupportedProvider: (provider) => `${provider}: conversation preview supports claude or codex.`,
@@ -1250,6 +1283,7 @@ const enMessages: Messages = {
     firstSteps: "To get started, set up, preview and adjust your tone, then connect an agent:",
     examples: "Examples",
     commands: {
+      benchmark: "compare bundled presets against a no-tone control",
       on: "resume saved tone delivery",
       off: "pause tone delivery · keep settings and TONE.md",
       init: "set up and refresh bundled files",
@@ -1275,6 +1309,10 @@ const enMessages: Messages = {
       eject: "disconnect agents in the selected scope · keep presets",
     },
     flags: {
+      presets: "bundled preset IDs, comma-separated, or all",
+      models: "model IDs, comma-separated, or all",
+      requestLanguage: "request language for this run (en, ko, ja, zh, es)",
+      out: "new directory for local benchmark results",
       verbose: "command details, diagnostics, and diffs",
       global: "global scope (default) · state it for --auto writes",
       here: "current project scope",
@@ -1293,7 +1331,7 @@ const enMessages: Messages = {
       restorePreset: "doctor --fix: restore one missing or damaged user preset",
       preset: "test: preview a saved preset · current state kept",
       slug: "create/save: preset slug (lowercase, digits, dashes)",
-      acceptUsage: "test: accept account usage and charges for this launch",
+      acceptUsage: "test/benchmark: accept account usage and charges for this launch",
       explain: "show: explain axes, settings, risky levels",
       check: "compile: report size · write nothing",
       json: "machine-readable output with schema",
@@ -1526,6 +1564,30 @@ const en: Catalogue = {
 };
 
 const koMessages: Messages = {
+  benchmark: {
+    plan: (suite, count) => `${suite} · 세션 ${count}개 예정`,
+    saved: (done, total) => `응답 ${total}개 중 ${done}개를 저장했습니다.`,
+    usage: "세션을 열면 계정 사용량에 반영되거나 요금이 청구될 수 있습니다. 응답은 로컬에 저장합니다.",
+    failed: "벤치마크가 멈췄습니다. 네이티브 클라이언트와 저장된 결과를 확인해 주세요.",
+    summary: { caption: "짝이 맞는 응답만 집계한 첫 작업 최종 응답의 평균 유니코드 코드 포인트 수입니다.",
+      model: "모델", preset: "프리셋", control: "대조군", tone: "말투", change: "변화", missing: "누락" },
+    duplicate: (flag) => `${flag}는 한 번만 입력해 주세요.`,
+    errors: {
+      benchmark_invalid_request_language: "요청 언어를 en, ko, ja, zh, es 중 하나로 골라 주세요.",
+      benchmark_invalid_presets: "--presets로 번들 프리셋을 고르거나 --presets all을 입력해 주세요.",
+      benchmark_invalid_models: "--models로 지원 모델 ID를 고르거나 --models all을 입력해 주세요.",
+      benchmark_output_unavailable: "이미 있는 상위 폴더 아래에 새 --out 경로를 골라 주세요. 하드 링크를 지원하는 파일 시스템이 필요합니다.",
+      benchmark_consent_required: "터미널에서 승인하거나 이번 실행에 --accept-usage를 붙여 주세요.",
+      benchmark_suite_drift: "번들 벤치마크 요청 파일의 무결성을 확인하지 못했습니다.",
+      benchmark_sandbox_unavailable: "네이티브 비교를 하려면 macOS 샌드박스를 쓸 수 있어야 합니다.",
+      benchmark_client_missing: "선택한 네이티브 클라이언트를 PATH에 추가해 주세요.",
+      benchmark_client_script_launcher: "PATH에 독립 실행형 네이티브 바이너리를 추가해 주세요. 샌드박스에서는 실행용 스크립트를 쓸 수 없습니다.",
+      benchmark_claude_auth_unavailable: "샌드박스에서 Claude Code 구독 인증을 확인하지 못했습니다. Keychain에만 저장된 로그인은 쓸 수 없습니다. 실행 계획은 --dry-run으로 확인해 주세요.",
+      benchmark_client_unsupported: "지원되는 네이티브 클라이언트 버전을 써 주세요.",
+      benchmark_profile_required: "임시 폴더 안에 본인만 접근할 수 있는 전용 폴더를 만들고 CODEX_HOME 또는 CLAUDE_CONFIG_DIR에 지정해 주세요.",
+      benchmark_login_required: "네이티브 클라이언트의 전용 임시 프로필에서 먼저 로그인해 주세요.",
+    },
+  },
   test: {
     missingConfig: "ToneDial 초기 설정이 아직 없습니다. 초기 설정 후 이 명령을 다시 실행해 주세요:\n  tonedial init --tools none --global",
     unsupportedProvider: (provider) => `${provider}: 대화 미리보기는 claude 또는 codex로 실행해 주세요.`,
@@ -2066,6 +2128,7 @@ const koMessages: Messages = {
     firstSteps: "처음이라면 초기 설정, 미리보기, 말투 조정, 에이전트 연결 순서로 진행하세요:",
     examples: "사용 예",
     commands: {
+      benchmark: "번들 프리셋과 말투를 적용하지 않은 대조군 비교",
       on: "저장한 말투 전달 재개",
       off: "말투 전달 일시 중지 · 설정·TONE.md 유지",
       init: "초기 설정과 기본 파일 갱신",
@@ -2091,6 +2154,10 @@ const koMessages: Messages = {
       eject: "선택한 범위의 모든 에이전트 연결 해제 · 프리셋 유지",
     },
     flags: {
+      presets: "번들 프리셋 ID를 쉼표로 구분하거나 all 입력",
+      models: "모델 ID를 쉼표로 구분하거나 all 입력",
+      requestLanguage: "이번 요청에 쓸 언어 (en, ko, ja, zh, es)",
+      out: "로컬 결과를 저장할 새 폴더",
       verbose: "자세한 설명·진단·diff",
       global: "전역 범위(기본값) · --auto 실행 시 범위 명시용",
       here: "현재 프로젝트 범위",
@@ -2109,7 +2176,7 @@ const koMessages: Messages = {
       restorePreset: "doctor --fix: 없거나 손상된 사용자 프리셋 하나 복원",
       preset: "test: 저장한 프리셋 미리보기 · 현재 상태 유지",
       slug: "create/save: 프리셋 슬러그(소문자·숫자·하이픈(-))",
-      acceptUsage: "test: 이번 실행의 계정 사용량·비용 부담에 동의",
+      acceptUsage: "test/benchmark: 이번 실행의 계정 사용량·비용 부담에 동의",
       explain: "show: 축·설정·주의할 레벨 설명",
       check: "compile: 크기만 확인 · 기록하지 않음",
       json: "스키마를 포함한 기계용 출력",

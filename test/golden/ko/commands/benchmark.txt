@@ -1,0 +1,14 @@
+status: 0
+--- stdout --- [bytes=361; endsWithNewline=true]
+ToneDial · benchmark
+
+  official-presets-ko-v2 · 세션 20개 예정
+  caring-brother
+  gpt-6.2-astra
+  <ROOT>/state/benchmarks/<DATE>
+  세션을 열면 계정 사용량에 반영되거나 요금이 청구될 수 있습니다. 응답은 로컬에
+  저장합니다.
+
+  tonedial benchmark --presets caring-brother --models gpt-6.2-astra --request-language ko
+--- stderr --- [bytes=0; endsWithNewline=false]
+
