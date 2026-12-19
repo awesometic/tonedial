@@ -309,6 +309,27 @@ For every `X-none` control verify no ToneDial guide/artifact, hook context, disc
 An empty project is insufficient when the host injects global context; use a dedicated user-provided clean environment, match ordinary instructions/tools/model/effort/request/code, and retain absence evidence.
 Stop if delivery or the clean control cannot be established; do not manufacture them with someone's real profiles or authentication files.
 
+### Local preset comparison
+
+The [CLI benchmark](./USAGE.md#run-a-local-benchmark) uses the five `official-v2` manifests shipped in `src/benchmark/suites/`.
+Each manifest pins five request texts, their hashes and the compiled hashes for all bundled presets in that language.
+Plans use the same host, model, effort, request and repeat for each preset and its shared `X-none` control.
+Both arms use the same opening prompt, with only the compiled artifact appended for the preset arm.
+The local result records Unicode code-point counts for the first task's final reply and reports incomplete evidence separately.
+
+```bash
+npm run build
+node --test test/benchmark-cli.test.ts test/benchmark-npm-layout.test.ts test/chat-preview.test.ts
+```
+
+The benchmark tests check installed-form plans for all five languages and exercise local capture with fake Codex and Claude clients in disposable state.
+They also check the default private run folder under a missing state root, repeated and concurrent runs, coexistence with `init` and `doctor`, the per-model preset table for full, partial and narrow Korean output, consent, invalid flags, preservation of existing output, unavailable Claude authentication, script launcher refusal, the standard official Codex npm layout on macOS and missing or misattributed final replies.
+The tests credit a clean exit after a three-second delay and reject exits with a nonzero status or signal, as well as clients that fail to exit before the deadline.
+Repeated interrupt and termination signals preserve the partial result and reap the client while a reply is pending or the client is shutting down.
+Failed record writes leave completed files intact.
+The fake clients verify the requested native restrictions and result attribution at the CLI boundary.
+Live activation, native sandbox enforcement and model adherence require separate evidence.
+
 ### Committed pack
 
 Lock the prediction before running.

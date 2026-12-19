@@ -5,6 +5,30 @@ const role = (self_ref: string, user_ref: string, user: string, agent: string): 
 });
 
 const messages: Messages = {
+  benchmark: {
+    plan: (suite, count) => `${suite} · 计划启动 ${count} 个会话`,
+    saved: (done, total) => `已保存 ${total} 条回复中的 ${done} 条。`,
+    usage: "启动会话可能消耗账号额度或产生费用。回复保存在本地。",
+    failed: "基准测试已停止。请检查原生客户端和已有结果。",
+    summary: { caption: "仅统计成对回复，为第一个任务最终回复的 Unicode 码位数平均值。",
+      model: "模型", preset: "预设", control: "对照", tone: "语气", change: "变化", missing: "缺失" },
+    duplicate: (flag) => `${flag} 只能指定一次。`,
+    errors: {
+      benchmark_invalid_request_language: "请从 en、ko、ja、zh、es 中选择一种请求语言。",
+      benchmark_invalid_presets: "请用 --presets 选择内置预设，或传入 --presets all。",
+      benchmark_invalid_models: "请用 --models 选择受支持的模型 ID，或传入 --models all。",
+      benchmark_output_unavailable: "请在已有的父目录下为 --out 指定一个新目录。文件系统必须支持硬链接。",
+      benchmark_consent_required: "请在终端中确认，或为本次运行加上 --accept-usage。",
+      benchmark_suite_drift: "未能通过内置基准测试数据的完整性检查。",
+      benchmark_sandbox_unavailable: "原生比较需要可用的 macOS 沙盒。",
+      benchmark_client_missing: "请将选定的原生客户端加入 PATH。",
+      benchmark_client_script_launcher: "请将可直接运行的原生二进制文件加入 PATH。沙盒不支持脚本启动器。",
+      benchmark_claude_auth_unavailable: "沙盒无法验证 Claude Code 的订阅登录。仅保存在钥匙串中的登录无法使用。请用 --dry-run 查看计划。",
+      benchmark_client_unsupported: "请使用受支持的原生客户端版本。",
+      benchmark_profile_required: "请将 CODEX_HOME 或 CLAUDE_CONFIG_DIR 指向临时目录下的专用私有目录。",
+      benchmark_login_required: "请先在客户端的专用临时配置目录中登录。",
+    },
+  },
   test: {
     missingConfig: "ToneDial 尚未初始化。请先完成初始化，然后重新运行此命令：\n  tonedial init --tools none --global",
     unsupportedProvider: (provider) => `${provider}：对话预览支持 claude 或 codex。`,
@@ -539,6 +563,7 @@ const messages: Messages = {
     firstSteps: "开始使用时，先初始化并预览语气，再调整语气，最后连接代理：",
     examples: "示例",
     commands: {
+      benchmark: "将内置预设与未应用语气的对照组比较",
       on: "恢复投递已保存的语气",
       off: "暂停语气投递 · 保留设置和 TONE.md",
       init: "初始化并刷新内置文件",
@@ -564,6 +589,10 @@ const messages: Messages = {
       eject: "断开所选范围内的全部代理 · 保留预设",
     },
     flags: {
+      presets: "用逗号分隔内置预设 ID，或填 all",
+      models: "用逗号分隔模型 ID，或填 all",
+      requestLanguage: "本次请求的语言 (en, ko, ja, zh, es)",
+      out: "保存本地结果的新目录",
       verbose: "命令详情、诊断和差异",
       global: "全局范围（默认）· 使用 --auto 时需明确指定",
       here: "当前项目范围",
@@ -582,7 +611,7 @@ const messages: Messages = {
       restorePreset: "doctor --fix：恢复一个缺失或损坏的用户预设",
       preset: "test：预览已保存的预设 · 保留当前状态",
       slug: "create/save：指定预设标识名（小写字母、数字、连字符）",
-      acceptUsage: "test：接受本次启动的账号用量及费用",
+      acceptUsage: "test/benchmark：接受本次启动的账号用量及费用",
       explain: "show：解释语气轴、设置和风险级别",
       check: "compile：报告大小 · 不写入",
       json: "带结构版本的机器可读输出",

@@ -51,6 +51,8 @@ const scenarios: Record<string, Scenario> = {
   set: initialized(() => ["set", "warmth=5"]),
   get: initialized(() => ["get"]),
   test: initialized(() => ["test", "codex", "--dry-run"]),
+  benchmark: initialized((_, language) => ["benchmark", "--presets", "caring-brother", "--models", "gpt-6.2-astra",
+    "--request-language", language, "--dry-run"]),
   address: initialized(() => ["address", "self", "user"]),
   persona: initialized(() => ["persona", "Fictional reviewer", "Developer"]),
   reset: {

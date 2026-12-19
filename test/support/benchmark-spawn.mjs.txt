@@ -1,0 +1,90 @@
+// Exercise the real CLI and wire protocols while substituting for native process execution.
+import assert from "node:assert/strict";
+import childProcess from "node:child_process";
+import fs, { appendFileSync } from "node:fs";
+import { basename } from "node:path";
+import { syncBuiltinESMExports } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const spawn = childProcess.spawn;
+const client = fileURLToPath(new URL("./benchmark-client.mjs", import.meta.url));
+const { BENCHMARK_CALLS, BENCHMARK_FAILURE, BENCHMARK_REQUESTS, BENCHMARK_CLAUDE_STATUS } = process.env;
+let sessionIndex = 0;
+Object.defineProperty(process, "platform", { value: "darwin" });
+
+if (BENCHMARK_FAILURE === "deadline") {
+  const schedule = globalThis.setTimeout;
+  globalThis.setTimeout = (callback, ms, ...args) =>
+    schedule(callback, sessionIndex === 2 && ms === 240_000 ? 2500 : ms, ...args);
+}
+
+const { writeFileSync, linkSync } = fs;
+if (BENCHMARK_FAILURE === "partial-write") {
+  fs.writeFileSync = (path, data, options) => {
+    if (typeof data === "string" && data.includes('"probe": {\n    "id": "s0002"')) {
+      writeFileSync(path, data.slice(0, 20), options);
+      throw Object.assign(new Error("Fake write filled the disk"), { code: "ENOSPC" });
+    }
+    return writeFileSync(path, data, options);
+  };
+}
+if (BENCHMARK_FAILURE === "output-exists") {
+  fs.linkSync = (from, to) => {
+    if (basename(to) === "s0002.json") writeFileSync(to, '{"owner":"other"}\n', { flag: "wx" });
+    return linkSync(from, to);
+  };
+}
+if (BENCHMARK_FAILURE === "unsupported-link") {
+  fs.linkSync = () => {
+    throw Object.assign(new Error("Fake filesystem does not support hard links"), { code: "ENOTSUP" });
+  };
+}
+
+function check(command, args) {
+  assert.equal(command, "/usr/bin/sandbox-exec");
+  assert.equal(args[0], "-p");
+  appendFileSync(BENCHMARK_CALLS, `${basename(args[2])}\n`);
+  return basename(args[2]);
+}
+
+function confined(options, host, policy) {
+  assert.match(policy, /\(deny process-exec\)/);
+  assert.match(policy, /\(deny file-write\*\)/);
+  assert.match(policy, /\(deny file-write\* \(subpath .+\/project"\)\)/);
+  assert.doesNotMatch(policy, /\/usr\/bin\/security|auth\.json|\.credentials\.json/);
+  assert.equal(options.env.ANTHROPIC_API_KEY, undefined);
+  assert.equal(options.env.OPENAI_API_KEY, undefined);
+  assert.equal(options.env.TONEDIAL_HOME, undefined);
+  assert.equal(options.env.HOME.endsWith("/home"), true);
+  const variable = host === "codex" ? "CODEX_HOME" : "CLAUDE_CONFIG_DIR";
+  assert.equal(options.env[variable], process.env[variable]);
+}
+
+childProcess.spawnSync = (command, args, options) => {
+  const host = check(command, args);
+  if (host === "true") return { status: 0 };
+  confined(options, host, args[1]);
+  if (args.includes("--version")) {
+    return { status: 0, stdout: host === "codex" ? "codex-cli 0.170.0\n" : "2.1.332 (Claude Code)\n" };
+  }
+  assert.deepEqual(args.slice(3), ["--safe-mode", "auth", "status", "--json"]);
+  if (BENCHMARK_CLAUDE_STATUS !== undefined) {
+    return { status: BENCHMARK_CLAUDE_STATUS === "" ? 1 : 0, stdout: BENCHMARK_CLAUDE_STATUS };
+  }
+  return { status: 0, stdout: JSON.stringify({ loggedIn: true, authMethod: "claude.ai", apiProvider: "firstParty", subscriptionType: "pro" }) };
+};
+childProcess.spawn = (command, args, options) => {
+  const host = check(command, args);
+  confined(options, host, args[1]);
+  const mode = ++sessionIndex === 2 ? BENCHMARK_FAILURE ?? "ok" : "ok";
+  const native = args.slice(3);
+  if (host === "codex") {
+    assert.equal(native[0], "app-server");
+    assert.ok(native.includes("features.hooks=false"));
+    assert.ok(native.includes("project_doc_max_bytes=0"));
+  } else {
+    for (const required of ["--safe-mode", "--strict-mcp-config", "--no-session-persistence"]) assert.ok(native.includes(required));
+  }
+  return spawn(process.execPath, [client, host, mode, BENCHMARK_REQUESTS, ...native], options);
+};
+syncBuiltinESMExports();

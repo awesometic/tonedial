@@ -723,6 +723,7 @@ Moving an installed curl root breaks command/PATH references and is not repair.
 | Settings and compiled instructions | `config.json`, `AGENTS.md`, `TONE.md` |
 | Presets | `presets/builtin/`, `presets/custom/`, older flat user presets |
 | Recovery evidence | Operation records and originals |
+| Benchmark captures | `benchmarks/<date>/<run>/`, created only by a native `benchmark` run |
 | Native setup | Generated reader/skill files |
 | Curl installation | Package in `lib/`, shim in `bin/` |
 
@@ -858,6 +859,7 @@ A reader that closes early, as in `tonedial show | head`, does not crash the com
 | `address [self user]` | Set the agent's and your address; no args asks for both |
 | `persona [agent user]` | Set both role descriptions; no args asks for each |
 | `test [claude\|codex]` | Preview your tone or a preset in a new conversation; accepts `--preset`, `--project`, `--accept-usage`, `--dry-run` |
+| `benchmark` | Compare bundled presets with a no-tone control in fresh native sessions and save the results locally |
 | `off` / `on` | Pause/resume tone delivery; keep settings, presets and full `TONE.md` |
 | `list` | List bundled and saved presets; `--verbose` adds axis values |
 | `use <slug>` | Apply a preset; `--project <dir>` also exports `TONE.md` to `<dir>/.tonedial/` |
@@ -948,6 +950,67 @@ See the [Claude CLI reference](https://code.claude.com/docs/en/cli-reference) an
 Complete persona text and `note` reach the client/model and may enter history or process arguments under OS access policy; keep credentials and private material out of preview persona fields.
 JSON and dry-run prompt nothing, launch or probe no provider and omit the injected prompt, though they still require a named executable on `PATH`, an existing target and readable config (name the provider when both are installed).
 This initial-prompt preview does not establish native hook activation or model adherence.
+
+## Run a local benchmark
+
+```bash
+tonedial benchmark --presets caring-brother --models gpt-6.2-astra --request-language en --dry-run
+```
+
+Choose bundled preset IDs with `--presets` and exact model IDs with `--models`.
+The [presets page](https://awesometic.github.io/tonedial/presets/) shows the bundled presets and the [ToneDial site](https://awesometic.github.io/tonedial/) introduces the project.
+Each option accepts a comma-separated list or `all`.
+The supported model IDs are `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gpt-6-luna`,
+`claude-fable-5-2`, `claude-opus-5-5`, `claude-sonnet-5-5` and `claude-haiku-5-5`.
+
+Each run uses five fixed requests in one language and runs each selected preset twice per request and model.
+Two fresh `X-none` control sessions per request and model are shared across the selected presets.
+The request language defaults to the effective interface language.
+Use `--request-language en`, `ko`, `ja`, `zh` or `es` to override it for this run.
+
+`--dry-run` shows the session count and the output folder.
+`--json` returns a schema-3 plan with request IDs and `launched: false`.
+Both modes omit request and artifact text and skip native client checks, prompts and writes.
+
+For a native run, use macOS with its sandbox available and put a standalone native client binary on `PATH`.
+A Codex CLI installed with npm also works when its `codex.js` launcher belongs to the standard official `@openai/codex` package with the matching macOS `arm64` or `x64` platform package and native executable.
+The benchmark reads those package files to find the executable and never runs the launcher.
+Any other script launcher, including a non-standard or modified npm layout and any Claude Code wrapper, is refused.
+The benchmark checks for at least Codex CLI 0.170.0 or Claude Code 2.1.332 for the selected client.
+Live authenticated runs with either client remain unverified.
+
+Each selected client needs a private profile inside the system temporary folder.
+Set `CODEX_HOME` or `CLAUDE_CONFIG_DIR` to the absolute path of that client's dedicated directory with mode `0700`.
+Codex needs a sign-in it can read from that dedicated profile.
+Claude Code must verify a first-party subscription from inside the sandbox before any comparison sessions start.
+[Claude Code normally stores macOS sign-ins in Keychain](https://code.claude.com/docs/en/authentication#credential-management).
+Keychain-only Claude sign-ins are unavailable because the benchmark sandbox blocks the Keychain helper.
+If the sandboxed client cannot verify authentication, the benchmark stops without retrying outside the sandbox.
+Use `--dry-run` or `--json` to inspect the plan in that case.
+If Claude authentication blocks a run with `--models all`, select Codex model IDs explicitly, for example `--models gpt-6.2-astra`.
+Native clients may update their temporary profiles during the run.
+Remove `--dry-run` and approve the account usage in a terminal, or pass `--accept-usage` for just that invocation.
+Native requests may consume allowances or incur charges.
+After approval the CLI stays quiet while the sessions run in sequence.
+Use `--dry-run` to check the session count before starting a large batch.
+
+By default each run gets its own private folder, `benchmarks/<YYYY-MM-DD>/<HHMMSS>-<random>` in the [state root](#state-and-recovery), dated and timed in local time.
+The plan and `--json` name only the date folder; the run folder is created when the run starts, and its path is printed with the saved count.
+Earlier runs are never reused or moved, and a failed preflight, `--dry-run`, `--json` or declined approval creates nothing.
+Use `--out <directory>` for a new directory with an existing parent on a filesystem that supports hard links; it replaces the default.
+`plan.json` records the inputs, `sNNNN.json` records each completed capture and `result.json` records pairs and coverage.
+Each record appears under its final name only after it has been written in full.
+The benchmark compares Unicode code-point counts for the first task's final reply.
+Opening replies and progress messages are excluded from the count.
+After validating both replies, the benchmark gives the client up to five seconds to exit cleanly within the four-minute session deadline.
+A client or evidence failure stops the round, preserves completed captures and identifies the failed and unrun cases in the result when output is available.
+If a Codex sign-in failure stops the round after the output directory is created, keep its partial evidence; a default retry starts a new run folder, while `--out` needs a fresh path.
+A native run ends with a table per model and preset: the mean code-point counts of the matched no-tone control and the tone replies, the percent change from the control and the number of missing pairs.
+Means cover only pairs where both replies were saved, so a stopped run shows its partial pairs and the rest as missing; a zero or absent control mean has no percent change and shows `-`.
+On a narrow terminal each row folds into a short stacked entry.
+The table is terminal output only; `result.json` and `--json` are unchanged.
+The result measures reply length only.
+Capture files include raw replies and prompts and stay local; keep any `--out` or state root outside a Git checkout.
 
 ## Limits
 

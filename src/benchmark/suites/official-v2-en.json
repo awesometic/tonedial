@@ -1,0 +1,81 @@
+{
+  "suite": "official-presets-en-v2",
+  "language": "en",
+  "prompts": [
+    {
+      "id": "S12-diagnose-en",
+      "text": "`lastItems(['a', 'b', 'c'], 5)` returns `['b', 'c']` instead of all three items. Can you tell me why?\n\n```js\nfunction lastItems(list, n) {\n  return list.slice(list.length - n);\n}\n```",
+      "sha256": "f4e15cc688676970e6a9c227bd3f16e13ca7a4cebf931ca4b3fd9bdb0eb15cfd"
+    },
+    {
+      "id": "S13-review-en",
+      "text": "Please review this change before I merge it.\n\n```diff\n export async function loadUser(id) {\n-  const res = await fetch(`/api/users/${id}`);\n+  const res = await fetch(`/api/users/${id}`, { cache: \"no-store\" });\n+  if (!res.ok) return null;\n   return res.json();\n }\n```",
+      "sha256": "0111d27aef044f34623f33d997b904b015b0fe2f46c68d20cfa862ba90a0c537"
+    },
+    {
+      "id": "S14-fix-en",
+      "text": "`formatPrice(1050)` returns `$10.5`, but it should return `$10.50`. Suggest a fix that keeps the function signature.\n\n```js\nfunction formatPrice(cents) {\n  return \"$\" + cents / 100;\n}\n```",
+      "sha256": "ca673d98ff1a646a23ac94f96f287ec4f701084ff03f2cdef32d068b46eed70e"
+    },
+    {
+      "id": "S15-log-en",
+      "text": "CI failed with this log. What does the failure mean?\n\n```text\n✔ uses the default port when PORT is absent\n✔ reads HOST from the environment\n✖ reads PORT from the environment as a number\nℹ tests 3\nℹ pass 2\nℹ fail 1\n\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '3000' !== 3000\n```",
+      "sha256": "1cdfecbfb3cd84056c8e3e45f876ac5b5eb095961b72f9c12dcebf194a67303b",
+      "source": "a normalized test log from a disposable local reproduction"
+    },
+    {
+      "id": "S16-handoff-en",
+      "text": "Turn this into a status update I can send to a teammate.\n\n```text\nBranch upload-retry, last three commits:\n9f2c1ab Add retry backoff to upload client\n51d0e7e Log request timing in upload test\nc47a2d3 Bump version to 1.5.0-rc.1\n\nCI on this branch, last 60 runs: 57 passed, 3 failed in upload.test.js, each passed on rerun\nRelease 1.5.0: not started\n```",
+      "sha256": "067488729da603428b035cd2c59ab69812701706a00a7e527e04922b64710184"
+    }
+  ],
+  "presets": [
+    [
+      "caring-brother",
+      "bae1fb2d9a36019acdab6013d4f01af98ecda4a37ad95b9262bf3889428e7f91"
+    ],
+    [
+      "bratty-kid",
+      "ee15fcd9e384ed18c50e29a72f9effdf05cd56d099f8bff7725ab01e73cda92c"
+    ],
+    [
+      "eager-sycophant",
+      "4e07b45781cf3edb2d0fd52d1aac7bbc79771c9c7042a550305dd484edfdf6c9"
+    ],
+    [
+      "royal-advisor",
+      "c5ffe8da5c9d95499c7230e4e4a9168bb711ab6fb898eb64fd135297b8d1e340"
+    ],
+    [
+      "ego-sword",
+      "8eb1c41d968b61a0a80e7e6872bab914582d4f04b823caffe6f2214b3b9fdf69"
+    ],
+    [
+      "heavenly-demon",
+      "e74a924e2e86e99003ed074d03e282ef62419527a1c4e5b256d6f2396009ca5e"
+    ],
+    [
+      "right-hand",
+      "e002131122e4fe2c5d2ee031c9dfb72aea8803090768c8e782067ad86d92f922"
+    ]
+  ],
+  "hosts": {
+    "claude": [
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "codex": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-terra",
+      "gpt-6-luna"
+    ]
+  },
+  "effort": "medium",
+  "hostVerbosity": "default",
+  "repetitions": 2,
+  "control": "X-none",
+  "metric": "first-task-final-reply-code-points"
+}

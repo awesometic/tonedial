@@ -1,6 +1,6 @@
 {
   "name": "tonedial",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Give your coding agent a character. Pick one of 7 presets or tune 12 tone axes, then connect Claude Code, Codex or Antigravity.",
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,7 @@
   },
   "scripts": {
     "typecheck": "tsgo --noEmit",
-    "build": "tsgo -p tsconfig.build.json",
+    "build": "tsgo -p tsconfig.build.json && node scripts/benchmark-assets.ts",
     "prepack": "npm run build",
     "test": "npm run typecheck && npm run build && node scripts/extract-fixtures.ts --check && node scripts/regenerate-packs.ts --check && node --test",
     "fixtures": "node scripts/extract-fixtures.ts",

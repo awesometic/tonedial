@@ -1,0 +1,14 @@
+status: 0
+--- stdout --- [bytes=325; endsWithNewline=true]
+ToneDial · benchmark
+
+  official-presets-en-v2 · 20 planned sessions
+  caring-brother
+  gpt-6.2-astra
+  <ROOT>/state/benchmarks/<DATE>
+  Native sessions may use your account allowance or incur charges. Replies are
+  saved locally.
+
+  tonedial benchmark --presets caring-brother --models gpt-6.2-astra --request-language en
+--- stderr --- [bytes=0; endsWithNewline=false]
+

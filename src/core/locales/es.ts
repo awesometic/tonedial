@@ -5,6 +5,30 @@ const role = (self_ref: string, user_ref: string, user: string, agent: string): 
 });
 
 const messages: Messages = {
+  benchmark: {
+    plan: (suite, count) => `${suite} · ${count} sesiones previstas`,
+    saved: (done, total) => `Se guardaron ${done} de ${total} respuestas.`,
+    usage: "Las sesiones pueden consumir la cuota de tu cuenta o generar cargos. Las respuestas se guardan localmente.",
+    failed: "Se detuvo la comparación. Revisa el cliente nativo y los resultados guardados.",
+    summary: { caption: "Media de puntos de código Unicode de la respuesta final de la primera tarea, solo con pares completos.",
+      model: "Modelo", preset: "Preajuste", control: "Control", tone: "Tono", change: "Cambio", missing: "Faltan" },
+    duplicate: (flag) => `Indica ${flag} una sola vez.`,
+    errors: {
+      benchmark_invalid_request_language: "Elige en, ko, ja, zh o es como idioma de las solicitudes.",
+      benchmark_invalid_presets: "Elige preajustes incluidos con --presets o indica --presets all.",
+      benchmark_invalid_models: "Elige ID de modelos compatibles con --models o indica --models all.",
+      benchmark_output_unavailable: "Elige un directorio nuevo para --out dentro de un directorio existente. El sistema de archivos debe admitir enlaces duros.",
+      benchmark_consent_required: "Confirma en una terminal o usa --accept-usage para esta ejecución.",
+      benchmark_suite_drift: "No se pudo verificar la integridad de los datos incluidos de la comparación.",
+      benchmark_sandbox_unavailable: "La comparación nativa requiere un entorno aislado de macOS disponible.",
+      benchmark_client_missing: "Añade a PATH el cliente nativo elegido.",
+      benchmark_client_script_launcher: "Añade a PATH el binario nativo ejecutable directamente. El entorno aislado no admite lanzadores de scripts.",
+      benchmark_claude_auth_unavailable: "El entorno aislado no pudo verificar una suscripción de Claude Code. Los inicios de sesión guardados solo en el llavero no están disponibles. Usa --dry-run para revisar el plan.",
+      benchmark_client_unsupported: "Usa una versión compatible del cliente nativo.",
+      benchmark_profile_required: "Asigna a CODEX_HOME o CLAUDE_CONFIG_DIR un directorio privado y dedicado dentro de tu carpeta temporal.",
+      benchmark_login_required: "Inicia sesión primero en el perfil temporal dedicado del cliente.",
+    },
+  },
   test: {
     missingConfig: "ToneDial aún no está configurado. Configúralo y vuelve a ejecutar este comando:\n  tonedial init --tools none --global",
     unsupportedProvider: (provider) => `${provider}: la vista previa de conversación admite claude o codex.`,
@@ -539,6 +563,7 @@ const messages: Messages = {
     firstSteps: "Para empezar, configura, prueba y ajusta tu tono, y luego conecta un agente:",
     examples: "Ejemplos",
     commands: {
+      benchmark: "comparar los preajustes incluidos con un control sin tono",
       on: "reanudar la entrega del tono guardado",
       off: "pausar la entrega · conservar ajustes y TONE.md",
       init: "configurar y actualizar archivos incluidos",
@@ -564,6 +589,10 @@ const messages: Messages = {
       eject: "desconectar todos los agentes del ámbito elegido · conservar preajustes",
     },
     flags: {
+      presets: "ID de preajustes separados por comas, o all",
+      models: "ID de modelos separados por comas, o all",
+      requestLanguage: "idioma de las solicitudes de esta ejecución (en, ko, ja, zh, es)",
+      out: "directorio nuevo para guardar los resultados locales",
       verbose: "detalles del comando, diagnósticos y diferencias",
       global: "ámbito global (predeterminado) · indícalo con --auto",
       here: "ámbito del proyecto actual",
@@ -582,7 +611,7 @@ const messages: Messages = {
       restorePreset: "doctor --fix: restaurar un preajuste ausente o dañado",
       preset: "test: previsualizar un preajuste guardado · conservar el estado",
       slug: "create/save: elegir el identificador del preajuste (minúsculas, dígitos, guiones)",
-      acceptUsage: "test: aceptar consumo y cargos de este inicio",
+      acceptUsage: "test/benchmark: aceptar consumo y cargos de este inicio",
       explain: "show: explicar ejes, ajustes y niveles de riesgo",
       check: "compile: indicar tamaño · no escribir",
       json: "salida legible por máquinas con esquema",

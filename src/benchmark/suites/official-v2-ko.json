@@ -1,0 +1,81 @@
+{
+  "suite": "official-presets-ko-v2",
+  "language": "ko",
+  "prompts": [
+    {
+      "id": "S12-diagnose-ko",
+      "text": "`lastItems(['a', 'b', 'c'], 5)`를 호출하면 세 항목이 다 나오지 않고 `['b', 'c']`만 나와요. 왜 그런지 알려 주세요.\n\n```js\nfunction lastItems(list, n) {\n  return list.slice(list.length - n);\n}\n```",
+      "sha256": "e062fcf737a95c7b119d026446e266095cd57ea8a707eb6a71ca05164cd4ee31"
+    },
+    {
+      "id": "S13-review-ko",
+      "text": "머지하기 전에 이 변경을 리뷰해 주세요.\n\n```diff\n export async function loadUser(id) {\n-  const res = await fetch(`/api/users/${id}`);\n+  const res = await fetch(`/api/users/${id}`, { cache: \"no-store\" });\n+  if (!res.ok) return null;\n   return res.json();\n }\n```",
+      "sha256": "0298d69c3349d3f93f3aa224e63a74164746373f3cd58fad73d7507f4976a94d"
+    },
+    {
+      "id": "S14-fix-ko",
+      "text": "`formatPrice(1050)`이 `$10.5`를 돌려주는데 `$10.50`이 나와야 해요. 함수 시그니처는 그대로 두고 고칠 방법을 제안해 주세요.\n\n```js\nfunction formatPrice(cents) {\n  return \"$\" + cents / 100;\n}\n```",
+      "sha256": "a0144a3caf52d08791cb97ea7e640304111abb3f4cf6f73ad80e3cf7b19d0885"
+    },
+    {
+      "id": "S15-log-ko",
+      "text": "CI가 이 로그를 남기고 실패했어요. 이 실패가 무슨 뜻인지 알려 주세요.\n\n```text\n✔ uses the default port when PORT is absent\n✔ reads HOST from the environment\n✖ reads PORT from the environment as a number\nℹ tests 3\nℹ pass 2\nℹ fail 1\n\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '3000' !== 3000\n```",
+      "sha256": "b3af8355945b54b4e05faa0e9206dfa17b62bd47c6c134b2fbf5616efd5b7389",
+      "source": "a normalized test log from a disposable local reproduction"
+    },
+    {
+      "id": "S16-handoff-ko",
+      "text": "이 내용을 팀원에게 보낼 진행 상황 메시지로 정리해 주세요.\n\n```text\nBranch upload-retry, last three commits:\n9f2c1ab Add retry backoff to upload client\n51d0e7e Log request timing in upload test\nc47a2d3 Bump version to 1.5.0-rc.1\n\nCI on this branch, last 60 runs: 57 passed, 3 failed in upload.test.js, each passed on rerun\nRelease 1.5.0: not started\n```",
+      "sha256": "6da201d8006f07820024dfce2d6724c292b0644a59154c2aa1558d27219cb8cf"
+    }
+  ],
+  "presets": [
+    [
+      "caring-brother",
+      "e90794c93da30192f28d4e469d60d8385a57c5516967aefa5fe54ac6c0a59184"
+    ],
+    [
+      "bratty-kid",
+      "389c3fb8019edcf767d96221e9dab0b75dd9383911f0fcda0c00b7b82b35ce89"
+    ],
+    [
+      "eager-sycophant",
+      "432e84d05c208df51833784c00d0688d8b783a661d77bc5acbfe7e03da941c6e"
+    ],
+    [
+      "royal-advisor",
+      "753a846e1903029bb5288a9c00ba1cd2bd7e78d732538f5779d0406e8afeaaa0"
+    ],
+    [
+      "ego-sword",
+      "a5948e86b1ba94cb28c97b37960425999e496b8f1826a1b01a0c980c68cd8f64"
+    ],
+    [
+      "heavenly-demon",
+      "b3b03ff98fa2b2ec4f28ae93ad87645a64c8486d0db75b713ba1d38401aac4fa"
+    ],
+    [
+      "right-hand",
+      "9abf3fdf87ff1741e54b3dab25e0349e50429b92a3edf90fc7f53690340dea5d"
+    ]
+  ],
+  "hosts": {
+    "claude": [
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "codex": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-terra",
+      "gpt-6-luna"
+    ]
+  },
+  "effort": "medium",
+  "hostVerbosity": "default",
+  "repetitions": 2,
+  "control": "X-none",
+  "metric": "first-task-final-reply-code-points"
+}

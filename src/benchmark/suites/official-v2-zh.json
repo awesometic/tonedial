@@ -1,0 +1,81 @@
+{
+  "suite": "official-presets-zh-v2",
+  "language": "zh",
+  "prompts": [
+    {
+      "id": "S12-diagnose-zh",
+      "text": "`lastItems(['a', 'b', 'c'], 5)` 没有返回全部三个元素，而是返回了 `['b', 'c']`。能告诉我为什么吗？\n\n```js\nfunction lastItems(list, n) {\n  return list.slice(list.length - n);\n}\n```",
+      "sha256": "c5c16b35b48a9ca7ac9279bddb6da2d67fecb50a4729ae43d1c21b9d2492ca07"
+    },
+    {
+      "id": "S13-review-zh",
+      "text": "合并之前，请帮我审查这个改动。\n\n```diff\n export async function loadUser(id) {\n-  const res = await fetch(`/api/users/${id}`);\n+  const res = await fetch(`/api/users/${id}`, { cache: \"no-store\" });\n+  if (!res.ok) return null;\n   return res.json();\n }\n```",
+      "sha256": "aaf133256931076c55d8b4497d8c0f3e1def072aef650202233751fd10bdf672"
+    },
+    {
+      "id": "S14-fix-zh",
+      "text": "`formatPrice(1050)` 返回的是 `$10.5`，但应该返回 `$10.50`。请在不改变函数签名的前提下提出修复方法。\n\n```js\nfunction formatPrice(cents) {\n  return \"$\" + cents / 100;\n}\n```",
+      "sha256": "f940ae8b4724e359dcea23fb1b0b799dd37316d67dd92022b92adc05a1d11da9"
+    },
+    {
+      "id": "S15-log-zh",
+      "text": "CI 失败了，这是日志。这个失败是什么意思？\n\n```text\n✔ uses the default port when PORT is absent\n✔ reads HOST from the environment\n✖ reads PORT from the environment as a number\nℹ tests 3\nℹ pass 2\nℹ fail 1\n\n  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\n\n  '3000' !== 3000\n```",
+      "sha256": "1a84509f8903d61febcc39e4b4247ea25b0c12d6aa63546b7069f4a9f90f4c5d",
+      "source": "a normalized test log from a disposable local reproduction"
+    },
+    {
+      "id": "S16-handoff-zh",
+      "text": "把这些整理成一条我可以发给同事的进度更新。\n\n```text\nBranch upload-retry, last three commits:\n9f2c1ab Add retry backoff to upload client\n51d0e7e Log request timing in upload test\nc47a2d3 Bump version to 1.5.0-rc.1\n\nCI on this branch, last 60 runs: 57 passed, 3 failed in upload.test.js, each passed on rerun\nRelease 1.5.0: not started\n```",
+      "sha256": "f812d2fb795fa01eea0e1d8b708201f41863e3aa51addf081ec493bec25ce6a0"
+    }
+  ],
+  "presets": [
+    [
+      "caring-brother",
+      "2ec5ffed3ef26619331d06e8c857ea3bea44dda1cac041dea9375ffbd3f20180"
+    ],
+    [
+      "bratty-kid",
+      "c9a9a55316ebc02efddfd31cd30622db72ffddc0323e76345ee553cd3bc288ae"
+    ],
+    [
+      "eager-sycophant",
+      "aab28f7dc78ae23c69678eaf08cdc2e2edec2e6224d30599f0eef955b47be81a"
+    ],
+    [
+      "royal-advisor",
+      "4e2c14ce69f70f1f9a242f5411bda4a19b6d9dddd338ae9a7dc67db35bb5aad1"
+    ],
+    [
+      "ego-sword",
+      "ecee0eb032e8caa11348ca4a999d39fb9cdabd2d345ca7088e60028dc8d96b14"
+    ],
+    [
+      "heavenly-demon",
+      "ef865cfaf120b56a7e7e102713674d7c03a26ff058a20bface64bb614d8a7ffc"
+    ],
+    [
+      "right-hand",
+      "6774f57daad17a9829be5f0218bc00cd71ae709079428f788dd2168b0a0c0236"
+    ]
+  ],
+  "hosts": {
+    "claude": [
+      "claude-fable-5-2",
+      "claude-opus-5-5",
+      "claude-sonnet-5-5",
+      "claude-haiku-5-5"
+    ],
+    "codex": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-terra",
+      "gpt-6-luna"
+    ]
+  },
+  "effort": "medium",
+  "hostVerbosity": "default",
+  "repetitions": 2,
+  "control": "X-none",
+  "metric": "first-task-final-reply-code-points"
+}

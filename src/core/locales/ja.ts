@@ -5,6 +5,30 @@ const role = (self_ref: string, user_ref: string, user: string, agent: string): 
 });
 
 const messages: Messages = {
+  benchmark: {
+    plan: (suite, count) => `${suite} · ${count} セッションを予定`,
+    saved: (done, total) => `${total} 件中 ${done} 件の応答を保存しました。`,
+    usage: "セッションを実行するとアカウントの利用枠を消費したり、料金がかかったりする場合があります。応答はローカルに保存します。",
+    failed: "ベンチマークを停止しました。ネイティブクライアントと保存済みの結果を確認してください。",
+    summary: { caption: "対になった応答のみで集計した、最初のタスクの最終応答の Unicode コードポイント数の平均です。",
+      model: "モデル", preset: "プリセット", control: "対照", tone: "口調", change: "変化", missing: "欠落" },
+    duplicate: (flag) => `${flag} は一度だけ指定してください。`,
+    errors: {
+      benchmark_invalid_request_language: "リクエストの言語を en、ko、ja、zh、es から一つ選んでください。",
+      benchmark_invalid_presets: "--presets で同梱プリセットを選ぶか、--presets all を指定してください。",
+      benchmark_invalid_models: "--models で対応モデルのIDを選ぶか、--models all を指定してください。",
+      benchmark_output_unavailable: "既存の親フォルダーの下に新しい --out パスを指定してください。ハードリンクに対応したファイルシステムが必要です。",
+      benchmark_consent_required: "ターミナルで承認するか、今回の実行に --accept-usage を付けてください。",
+      benchmark_suite_drift: "同梱のベンチマークデータの整合性を確認できませんでした。",
+      benchmark_sandbox_unavailable: "ネイティブ比較には macOS のサンドボックスが必要です。",
+      benchmark_client_missing: "選んだネイティブクライアントを PATH に追加してください。",
+      benchmark_client_script_launcher: "PATH に直接実行できるネイティブバイナリを追加してください。サンドボックスではスクリプトのランチャーを使えません。",
+      benchmark_claude_auth_unavailable: "サンドボックス内で Claude Code のサブスクリプション認証を確認できませんでした。キーチェーンにのみ保存したログインは使えません。計画を確認するには --dry-run を使ってください。",
+      benchmark_client_unsupported: "対応するバージョンのネイティブクライアントを使ってください。",
+      benchmark_profile_required: "一時フォルダーに専用の非公開ディレクトリを作り、CODEX_HOME または CLAUDE_CONFIG_DIR に指定してください。",
+      benchmark_login_required: "先にクライアントの専用一時プロファイルでログインしてください。",
+    },
+  },
   test: {
     missingConfig: "ToneDialはまだ初期設定されていません。初期設定してから、このコマンドを再実行してください：\n  tonedial init --tools none --global",
     unsupportedProvider: (provider) => `${provider}: 会話プレビューは claude または codex に対応しています。`,
@@ -539,6 +563,7 @@ const messages: Messages = {
     firstSteps: "はじめに、初期設定して口調をプレビュー・調整し、エージェントを接続します：",
     examples: "使用例",
     commands: {
+      benchmark: "同梱プリセットを口調を適用しない対照と比較",
       on: "保存した口調の配信を再開",
       off: "口調の配信を一時停止 · 設定とTONE.mdは保持",
       init: "初期設定と同梱ファイルの更新",
@@ -564,6 +589,10 @@ const messages: Messages = {
       eject: "選択した範囲の接続をすべて解除 · プリセットは保持",
     },
     flags: {
+      presets: "同梱プリセットのIDをカンマで区切るか all を指定",
+      models: "モデルIDをカンマで区切るか all を指定",
+      requestLanguage: "今回のリクエストの言語 (en, ko, ja, zh, es)",
+      out: "比較結果を保存する新しいローカルフォルダー",
       verbose: "コマンドの詳細・診断・差分",
       global: "グローバル範囲（既定）· --auto では明示",
       here: "現在のプロジェクト範囲",
@@ -582,7 +611,7 @@ const messages: Messages = {
       restorePreset: "doctor --fix: 不足・破損したユーザープリセットを復元",
       preset: "test: 保存済みプリセットをプレビュー · 現在の状態は保持",
       slug: "create/save: スラッグを指定（英小文字・数字・ハイフン）",
-      acceptUsage: "test: この起動のアカウント使用量と料金に同意",
+      acceptUsage: "test/benchmark: この起動のアカウント使用量と料金に同意",
       explain: "show: 軸・設定・注意レベルの説明",
       check: "compile: サイズを表示 · 書き込まない",
       json: "スキーマ付きの機械可読出力",
