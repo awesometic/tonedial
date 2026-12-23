@@ -138,6 +138,8 @@ export async function runImport(ctx: Ctx, args: string[]): Promise<CommandResult
   const selectionReads = prepared.selectionReads.filter((capture) => capture.path !== prepared.path)
     .map((capture) => rawReadCheck(capture, ctx.t));
   const existed = change.before !== null;
+  // `use global` releases a folder tone; an existing custom preset of that name may still be replaced.
+  if (!existed && slug === "global") throw new ConfigError(ctx.t.folder.reservedSlug);
   await applyPlanned(ctx, [...selectionReads, change]);
 
   return {

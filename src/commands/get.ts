@@ -5,7 +5,7 @@ import { isAxis, ADDRESS_FREQUENCIES, AGE_BANDS, GENDERS, SPEECH_LEVELS, ConfigE
 import { LANGUAGES, catalogue, detectLanguage, isLanguage, type Catalogue } from "../core/i18n.ts";
 import { humanText } from "../ui/format.ts";
 import { maxCells, padEnd, wrap } from "../ui/width.ts";
-import { planConfig } from "./compile.ts";
+import { deliveryEnabled, planTone, scopeLines } from "./compile.ts";
 
 /** The same descriptions and allowed tokens serve key reads and command help. */
 export function settingHelp(key: SettableKey, copy: Catalogue): string[] {
@@ -18,7 +18,7 @@ export function settingHelp(key: SettableKey, copy: Catalogue): string[] {
 }
 
 export function runGet(ctx: Ctx, args: string[]): CommandResult {
-  const { change, config } = planConfig(ctx);
+  const { change, config } = planTone(ctx);
   if (change.before === null) throw new ConfigError(ctx.t.test.missingConfig);
   const all = settingValues(config);
   const [requested] = args;
@@ -35,11 +35,13 @@ export function runGet(ctx: Ctx, args: string[]): CommandResult {
     return [`  ${ctx.ui.accent(padEnd(key, column))}  ${first ?? ""}`,
       ...rest.map(line => `${" ".repeat(column + 4)}${line}`)];
   });
-  if (requested === undefined && !config.enabled) lines.unshift(`  ${ctx.ui.bold(ctx.t.delivery.status(false))}`, "");
+  const enabled = deliveryEnabled(ctx, config);
+  if (requested === undefined && !enabled) lines.unshift(`  ${ctx.ui.bold(ctx.t.delivery.status(false))}`, "");
+  if (scopeLines(ctx).length) lines.unshift(...scopeLines(ctx), "");
   if (requested !== undefined) {
     const copy = catalogue(isLanguage(config.language) ? config.language : detectLanguage(ctx.env));
     lines.push("", ...settingHelp(requested as SettableKey, copy).flatMap(hint =>
       wrap(hint, ctx.ui.width - 2).map(line => `  ${ctx.ui.dim(line)}`)));
   }
-  return { lines, json: { enabled: config.enabled, values } };
+  return { lines, json: { enabled, values } };
 }

@@ -135,6 +135,28 @@ export type Messages = {
     offNotice: string;
     status: (enabled: boolean) => string;
   };
+  /** Folder tones: which tone a command acts on and what stays unchanged. */
+  folder: {
+    thisFolder: string;
+    shared: string;
+    assigned: string;
+    sharedKept: string;
+    released: string;
+    releasedToParent: string;
+    missing: string;
+    home: string;
+    off: string;
+    onButSharedOff: string;
+    listHeading: string;
+    notFound: string;
+    missingFolder: (path: string) => string;
+    readerOutdated: string;
+    reservedSlug: string;
+    reservedPreset: string;
+    inheritedShared: string;
+    inheritedFolder: string;
+    state: (enabled: boolean) => string;
+  };
   axis: {
     range: (axis: string, given: string) => string;
     unknown: (name: string, nearest: string | null) => string;
@@ -219,6 +241,8 @@ export type Messages = {
     reviewHeading: string;
   };
   recovery: {
+    /** Folder tones that neither config.json nor the selected operation can restore. */
+    folderUnrecoverable: (folders: readonly string[], command: string) => string;
     heading: string;
     source: Record<"settings" | "snapshot" | "artifact" | "preset", string>;
     choosePreset: string;
@@ -406,7 +430,6 @@ export type Messages = {
     projectIsHome: (command: string) => string;
     damaged: (path: string, reason: string) => string;
     needsApproval: (command: string) => string;
-    projectExclude: string;
     newFile: string;
     modifiedFile: string;
     modeChanged: string;
@@ -613,6 +636,10 @@ export type Messages = {
     examples: string;
     commands: { on: string; off: string; init: string; set: string; get: string; address: string; persona: string; reset: string; show: string; create: string; save: string; list: string; edit: string; use: string; compile: string; export: string; import: string; wire: string; unwire: string; doctor: string; update: string; eject: string; test: string; benchmark: string };
     flags: { global: string; here: string; project: string; migrateLegacy: string; auto: string; dryRun: string; lang: string; commands: string; tools: string; fix: string; rollback: string; quarantineOperation: string; fromOperation: string; fromPreset: string; restorePreset: string; preset: string; slug: string; acceptUsage: string; presets: string; models: string; requestLanguage: string; out: string; explain: string; check: string; json: string; verbose: string; color: string; version: string; help: string };
+    /** Tone commands' scope flags, shared by every tone command's help. */
+    toneFlags: { global: string; here: string; project: string };
+    /** Connection commands' scope flags, where the shared rows also describe tone scopes. */
+    connectionFlags: { global: string; here: string; project: string };
     /** One command's help, where a shared flag means something narrower than its global row. */
     commandFlags: Partial<Record<keyof Messages["help"]["commands"], Partial<Record<keyof Messages["help"]["flags"], string>>>>;
   };
@@ -706,6 +733,8 @@ export type Messages = {
     safewordQuote: string;
     safewordBlank: string;
     wiringLost: string;
+    /** A raw settings edit that would change folder tones outside the tone commands. */
+    foldersLocked: string;
     importNeedsPath: string;
     remoteSource: string;
     invalidUrl: string;
@@ -781,6 +810,27 @@ const enMessages: Messages = {
     openConversation: "Open conversations may retain an earlier tone. Use a new conversation to compare without ToneDial.",
     offNotice: "ToneDial is off, so new conversations get no tone until you turn it back on.",
     status: (enabled) => `ToneDial ${enabled ? "on" : "off"}`,
+  },
+  folder: {
+    thisFolder: "Tone for this folder",
+    shared: "Shared tone",
+    assigned: "Subfolders use it too. The shared tone is unchanged.",
+    sharedKept: "This folder keeps its own tone.",
+    released: "This folder now uses the shared tone.",
+    releasedToParent: "This folder now uses the tone of a parent folder.",
+    missing: "This folder has no tone of its own. Choose one first:",
+    home: "Your home folder uses the shared tone. Change it with:",
+    off: "ToneDial off in this folder · settings kept",
+    onButSharedOff: "This folder is on, but ToneDial is off everywhere. Turn it on with:",
+    listHeading: "Folder tones",
+    notFound: "folder not found",
+    missingFolder: (path) => `This folder does not exist:\n${path}\nChoose an existing folder.`,
+    readerOutdated: "Folder tones need the updated hook reader. Nothing was changed. Run:",
+    reservedSlug: "global is reserved, because use global returns a folder to the shared tone. Choose another name.",
+    reservedPreset: "Your preset named global cannot be assigned to a folder. To use it here, save it under another name.",
+    inheritedShared: "This preset stores axes only, so its persona, address, register and safeword came from the shared tone.",
+    inheritedFolder: "This preset stores axes only, so this folder kept its persona, address, register and safeword.",
+    state: (enabled) => enabled ? "on" : "off",
   },
   axis: {
     range: (axis, given) => `${axis}: expected 1–5 (got ${given})`,
@@ -867,6 +917,11 @@ const enMessages: Messages = {
     reviewHeading: "Preset to save",
   },
   recovery: {
+    folderUnrecoverable: (folders, command) => [
+      ...(folders.length ? ["These folder tones cannot be read from config.json, and no selected operation restores them:", ...folders] : ["Folder tones are stored, but config.json cannot list them, and no selected operation restores them."]),
+      "Nothing was changed. Restore from an earlier operation:",
+      `  ${command}`,
+    ].join("\n"),
     heading: "ToneDial file recovery",
     source: { settings: "saved settings", snapshot: "selected operation snapshot", artifact: "recognized older tone", preset: "selected preset" },
     choosePreset: "Choose a preset for values with no valid saved source:",
@@ -1068,7 +1123,6 @@ const enMessages: Messages = {
     projectIsHome: (command) => `This folder is your home directory, so a project connection here would use the global files. Use the global scope instead:\n  ${command}`,
     damaged: (path, reason) => `${path}: ${reason}. Remove the stray marker, then run eject again.`,
     needsApproval: (command) => `File changes not applied · approval required. To review and approve them, rerun in a terminal:\n  ${command}\nOr preview them, then approve without prompting:\n  ${command} --dry-run\n  ${command} --auto`,
-    projectExclude: "to keep it out of version control without touching .gitignore:",
     newFile: "(new file)",
     newFileLines: (count) => `${count} line${count === 1 ? "" : "s"}`,
     scopeGlobal: "Global scope (all projects)",
@@ -1277,7 +1331,7 @@ const enMessages: Messages = {
     fullReference: "Full reference: tonedial --help",
     feedback: "Found a problem or have an idea? Open an issue:\nhttps://github.com/awesometic/tonedial/issues/new/choose",
     tagline: "give your coding agent a character and keep it in every project",
-    footer: "Connection commands use the global scope unless you pass --here (current project) or --project DIR. Unattended writes need the scope stated explicitly.",
+    footer: "Tone commands act on the tone that applies in the current folder: its nearest folder tone, else the shared tone. Connection commands use the global scope unless you pass --here (current project) or --project DIR. Unattended writes need the scope stated explicitly.",
     recoveryOptions: "Recovery options for doctor --fix: tonedial doctor --help",
     groups: { tone: "Tone", presets: "Preset library", agents: "Connections", upkeep: "Maintenance", flags: "Options" },
     firstSteps: "To get started, set up, preview and adjust your tone, then connect an agent:",
@@ -1314,9 +1368,9 @@ const enMessages: Messages = {
       requestLanguage: "request language for this run (en, ko, ja, zh, es)",
       out: "new directory for local benchmark results",
       verbose: "command details, diagnostics, and diffs",
-      global: "global scope (default) · state it for --auto writes",
-      here: "current project scope",
-      project: "another project directory · use: export TONE.md there",
+      global: "shared tone · connections: global scope (default) · state it for --auto writes",
+      here: "this folder's tone · connections: current project",
+      project: "that folder's tone · connections: another project directory",
       migrateLegacy: "init: approve validated older state",
       auto: "skip approval prompt · always show diff",
       dryRun: "show changes · write nothing",
@@ -1339,9 +1393,10 @@ const enMessages: Messages = {
       version: "version · --verbose adds Node and schema",
       help: "this text",
     },
+    toneFlags: { global: "the shared tone, even in a folder with its own tone", here: "this folder's own tone · use/create assign one", project: "that folder's own tone" },
+    connectionFlags: { global: "global scope (default) · state it for --auto writes", here: "current project scope", project: "another project directory" },
     commandFlags: {
       test: { dryRun: "show the launch plan · start nothing", project: "folder the conversation runs in" },
-      use: { project: "also export TONE.md to DIR/.tonedial/" },
       update: { auto: "run the update without asking" },
     },
   },
@@ -1474,6 +1529,7 @@ const enMessages: Messages = {
     unreadable: (reason) => `config.json: cannot read: ${reason}`,
     safewordQuote: "a safeword cannot contain a double quote; it would end the TONE.md sentence early",
     safewordBlank: "safeword is blank. Use null when unset",
+    foldersLocked: "Folder tones cannot be edited here, because each one records the digest of its TONE.md. Change them with tone commands in that folder, for example:\n  tonedial set --here\n  tonedial use global --here",
     wiringLost:
       "Connection records changed or could not be verified. " +
       "Use scoped unwire/eject to remove connections, or init/doctor --fix for migration and recovery.",
@@ -1625,6 +1681,27 @@ const koMessages: Messages = {
     offNotice: "ToneDial이 꺼져 있어 다시 켜기 전까지 새 대화에는 말투가 전달되지 않습니다.",
     status: (enabled) => `ToneDial ${enabled ? "켜짐" : "꺼짐"}`,
   },
+  folder: {
+    thisFolder: "이 폴더의 말투",
+    shared: "전체 말투",
+    assigned: "하위 폴더에도 적용됩니다. 전체 말투는 그대로입니다.",
+    sharedKept: "이 폴더는 따로 지정한 말투를 계속 씁니다.",
+    released: "이제 이 폴더는 전체 말투를 씁니다.",
+    releasedToParent: "이제 이 폴더는 상위 폴더의 말투를 씁니다.",
+    missing: "이 폴더에 지정한 말투가 없습니다. 먼저 말투를 고르세요.",
+    home: "홈 폴더는 전체 말투를 씁니다. 바꾸려면 다음 명령을 쓰세요.",
+    off: "이 폴더에서 ToneDial 꺼짐 · 설정 유지",
+    onButSharedOff: "이 폴더는 켜졌지만 ToneDial 전체가 꺼져 있습니다. 켜려면 다음 명령을 쓰세요.",
+    listHeading: "폴더별 말투",
+    notFound: "폴더 없음",
+    missingFolder: (path) => `이 폴더가 없습니다:\n${path}\n이미 있는 폴더를 고르세요.`,
+    readerOutdated: "폴더별 말투를 쓰려면 훅 파일을 업데이트해야 합니다. 바뀐 것은 없습니다. 다음 명령을 실행하세요.",
+    reservedSlug: "global은 예약된 이름입니다. use global은 폴더를 전체 말투로 되돌리는 명령이니 다른 이름을 고르세요.",
+    reservedPreset: "global이라는 프리셋은 폴더에 지정할 수 없습니다. 이 폴더에서 쓰려면 다른 이름으로 저장하세요.",
+    inheritedShared: "이 프리셋에는 축만 저장되어 있어 페르소나, 호칭, 말씨, 세이프워드는 전체 말투에서 가져왔습니다.",
+    inheritedFolder: "이 프리셋에는 축만 저장되어 있어 이 폴더의 페르소나, 호칭, 말씨, 세이프워드는 그대로입니다.",
+    state: (enabled) => enabled ? "켜짐" : "꺼짐",
+  },
   axis: {
     range: (axis, given) => `${axis}: 1~5만 쓸 수 있습니다(입력: ${given})`,
     unknown: (name, nearest) => `${name}: 축이 아닙니다.${nearest ? ` 비슷한 키: ${nearest}` : ""}\n축 목록:\n  tonedial get --help`,
@@ -1710,6 +1787,11 @@ const koMessages: Messages = {
     reviewHeading: "저장할 프리셋",
   },
   recovery: {
+    folderUnrecoverable: (folders, command) => [
+      ...(folders.length ? ["config.json에서 다음 폴더별 말투를 읽을 수 없고, 선택한 작업으로도 복원되지 않습니다:", ...folders] : ["폴더별 말투가 저장되어 있지만 config.json에서 목록을 읽을 수 없고, 선택한 작업으로도 복원되지 않습니다."]),
+      "바뀐 것은 없습니다. 이전 작업에서 복원하세요:",
+      `  ${command}`,
+    ].join("\n"),
     heading: "ToneDial 파일 복구",
     source: { settings: "저장된 설정", snapshot: "선택한 작업의 설정", artifact: "인식한 이전 말투 파일", preset: "선택한 프리셋" },
     choosePreset: "저장된 값이 없는 항목에 사용할 프리셋을 선택하세요:",
@@ -1913,7 +1995,6 @@ const koMessages: Messages = {
     projectIsHome: (command) => `이 폴더는 홈 디렉터리라서 프로젝트 연결이 전역 연결과 같은 파일을 씁니다. 대신 전역 범위로 실행하세요:\n  ${command}`,
     damaged: (path, reason) => `${path}: ${reason}. 남은 마커를 지운 뒤 eject를 다시 실행해 주세요`,
     needsApproval: (command) => `파일 변경은 승인이 필요해 적용하지 않았습니다. 변경 내용을 확인하고 승인하려면 터미널에서 다시 실행하세요:\n  ${command}\n또는 먼저 미리 본 뒤 확인 질문 없이 승인하세요:\n  ${command} --dry-run\n  ${command} --auto`,
-    projectExclude: ".gitignore를 건드리지 않고 버전 관리에서 빼려면:",
     newFile: "(새 파일)",
     newFileLines: (count) => `${count}줄`,
     scopeGlobal: "전역 범위(모든 프로젝트 공유)",
@@ -2122,7 +2203,7 @@ const koMessages: Messages = {
     fullReference: "전체 도움말: tonedial --help",
     feedback: "문제를 찾았거나 아이디어가 있으면 이슈로 알려 주세요:\nhttps://github.com/awesometic/tonedial/issues/new/choose",
     tagline: "코딩 에이전트에 캐릭터를 더하고 모든 프로젝트에서 유지합니다",
-    footer: "연결 명령은 기본적으로 전역 범위를 씁니다. 현재 프로젝트는 --here, 다른 디렉터리는 --project DIR로 선택하세요. 질문 없이 파일을 바꾸려면 범위를 직접 지정해 주세요.",
+    footer: "말투 명령은 지금 폴더에 적용되는 말투를 다룹니다. 가장 가까운 폴더 말투가 있으면 그것을, 없으면 전체 말투를 씁니다. 연결 명령은 기본적으로 전역 범위를 씁니다. 현재 프로젝트는 --here, 다른 디렉터리는 --project DIR로 선택하세요. 질문 없이 파일을 바꾸려면 범위를 직접 지정해 주세요.",
     recoveryOptions: "doctor --fix 복구 옵션: tonedial doctor --help",
     groups: { tone: "말투", presets: "프리셋 보관함", agents: "연결", upkeep: "관리", flags: "옵션" },
     firstSteps: "처음이라면 초기 설정, 미리보기, 말투 조정, 에이전트 연결 순서로 진행하세요:",
@@ -2159,9 +2240,9 @@ const koMessages: Messages = {
       requestLanguage: "이번 요청에 쓸 언어 (en, ko, ja, zh, es)",
       out: "로컬 결과를 저장할 새 폴더",
       verbose: "자세한 설명·진단·diff",
-      global: "전역 범위(기본값) · --auto 실행 시 범위 명시용",
-      here: "현재 프로젝트 범위",
-      project: "다른 프로젝트 디렉터리 · use: 그곳에 TONE.md 내보내기",
+      global: "전체 말투 · 연결: 전역 범위(기본값) · --auto 실행 시 범위 명시용",
+      here: "이 폴더의 말투 · 연결: 현재 프로젝트",
+      project: "그 폴더의 말투 · 연결: 다른 프로젝트 디렉터리",
       migrateLegacy: "init: 검증된 이전 상태를 옮기도록 승인",
       auto: "승인 질문 생략 · diff는 계속 표시",
       dryRun: "변경 내용만 표시 · 기록하지 않음",
@@ -2184,9 +2265,10 @@ const koMessages: Messages = {
       version: "버전 · --verbose로 Node와 스키마 확인",
       help: "이 화면",
     },
+    toneFlags: { global: "폴더에 따로 지정한 말투가 있어도 전체 말투", here: "이 폴더의 말투 · use/create는 새로 지정", project: "그 폴더의 말투" },
+    connectionFlags: { global: "전역 범위(기본값) · --auto 실행 시 범위 명시용", here: "현재 프로젝트 범위", project: "다른 프로젝트 디렉터리" },
     commandFlags: {
       test: { dryRun: "실행 계획만 표시 · 아무것도 시작하지 않음", project: "대화를 실행할 폴더" },
-      use: { project: "DIR/.tonedial/에 TONE.md도 내보내기" },
       update: { auto: "묻지 않고 업데이트 실행" },
     },
   },
@@ -2320,6 +2402,7 @@ const koMessages: Messages = {
     unreadable: (reason) => `config.json을 읽을 수 없습니다: ${reason}`,
     safewordQuote: "세이프워드에는 큰따옴표를 쓸 수 없습니다. TONE.md의 문장이 중간에서 끝납니다",
     safewordBlank: "세이프워드가 비어 있습니다. 설정하지 않으려면 null을 쓰세요",
+    foldersLocked: "폴더별 말투는 TONE.md의 해시를 함께 기록하므로 여기서 고칠 수 없습니다. 그 폴더에서 말투 명령으로 바꾸세요. 예:\n  tonedial set --here\n  tonedial use global --here",
     wiringLost:
       "연결 기록이 달라졌거나 확인할 수 없습니다. " +
       "연결을 해제하려면 범위를 지정해 unwire/eject를 실행하고, 이전 설정 변환과 복구에는 init/doctor --fix를 쓰세요.",

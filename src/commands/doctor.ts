@@ -12,7 +12,8 @@ import { ConfigError, defaultConfig, isConfigV2, parseConfig, type Config, type 
 import { inspectOperations, inspectRollback } from "../core/operations.ts";
 import { join, relative } from "node:path";
 
-import { AGENT_TOOLS, CONTEXT_ARTIFACT_FILENAME, CONTEXT_GUIDE_FILENAME, UPDATE_COMMAND, connectionScopeFlag, onPath, readerPath, resolveAgentPaths, shimScript, installShape, type AgentTool, type InstallShape, canonicalDestination, canonicalResourcePath, shellQuote} from "../core/paths.ts";
+import { folderView, toFolderTone } from "../core/folders.ts";
+import { AGENT_TOOLS, CONTEXT_ARTIFACT_FILENAME, CONTEXT_GUIDE_FILENAME, UPDATE_COMMAND, connectionScopeFlag, folderArtifactPath, onPath, readerPath, resolveAgentPaths, shimScript, installShape, type AgentTool, type InstallShape, canonicalDestination, canonicalResourcePath, shellQuote} from "../core/paths.ts";
 import { SKILL_NAME } from "../core/skill.ts";
 import { GUIDE_FORMAT_MARKER } from "../core/reader.ts";
 import { DELIVERY_OFF_MARKER } from "../core/anchors.ts";
@@ -856,6 +857,9 @@ async function doctorReport(ctx: Ctx, showRollbackCommands = true): Promise<Comm
     );
   }
 
+  const folders = folderCheck(ctx, config);
+  if (folders !== null) checks.push(folders);
+
   const shownPath = wiredAt(ctx.paths.tone, ctx.env);
   const destination = canonicalDestination(ctx.agent.root);
   const scope = ctx.agent.live ? "global" : "project";
@@ -1081,6 +1085,35 @@ async function runRollback(ctx: Ctx, operationId: string): Promise<CommandResult
  * An npm update replaces the code and never touches `~/.tonedial/`, so a corrected anchor would
  * otherwise never reach an existing user. `doctor --fix` refreshes generated application files.
  */
+/**
+ * Folder artifacts the reader would refuse: missing, altered or no longer matching the recorded
+ * digest. Grouped by finding, each reason once with its affected folders; healthy folders add no row.
+ */
+function folderCheck(ctx: Ctx, config: Config): Check | null {
+  const groups = new Map<string, string[]>();
+  let repairable = true;
+  for (const [folder, tone] of Object.entries(config.folders ?? {})) {
+    const view = folderView(config, tone);
+    const expected = compile(toCompileInput(view));
+    const planned = boundedChange(ctx, folderArtifactPath(ctx.paths.root, folder), (before) => before, undefined, ctx.paths.root);
+    const reason = planned.change === null ? planned.error
+      : planned.change.before === null ? ctx.t.doctor.toneNotWritten
+        : planned.change.before !== expected || toFolderTone(view).sha256 !== tone.sha256 ? ctx.t.doctor.toneDisagrees : null;
+    if (reason === null) continue;
+    repairable &&= planned.change !== null;
+    groups.set(reason, [...groups.get(reason) ?? [], folder]);
+  }
+  if (groups.size === 0) return null;
+  const humanDetail = [...groups].map(([reason, paths]) => [reason, ...paths.map(humanText)].join("\n"));
+  return {
+    name: "folder tones",
+    state: "problem",
+    detail: [...groups].map(([reason, paths]) => [reason, ...paths].join("\n")).join("\n"),
+    humanDetail,
+    ...(repairable ? { repair: repairCommand(ctx, "doctor --fix") } : {}),
+  };
+}
+
 function seedCheck(ctx: Ctx, config: Config, seeds: readonly SeedInspection[]): Check {
   // Zero means `init` never ran, which `use` and `wire` reach on their own and which nothing is
   // wrong with. A version behind the package's is the real finding: it means this home holds
@@ -1455,6 +1488,7 @@ function checkHeading(name: string, ctx: Ctx): string {
     case "tonedial on PATH": return heading.onPath;
     case "install": return heading.install;
     case "Claude Code context": return heading.claudeContext;
+    case "folder tones": return ctx.t.folder.listHeading;
     default: return name;
   }
 }

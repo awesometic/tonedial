@@ -148,7 +148,24 @@ export type Config = {
   managedSeeds: ManagedSeeds;
   /** Package-generation summary; managedSeeds records individual applied bytes. */
   seedVersion: number;
+  /** Folder tones keyed by physical absolute folder; absent when none are assigned. */
+  folders?: Record<string, FolderTone>;
 };
+
+/** One folder's complete current tone and the SHA-256 of its compiled artifact bytes. */
+export type FolderTone = {
+  enabled: boolean;
+  preset: string | null;
+  unsaved: boolean;
+  axes: Axes;
+  persona: Persona;
+  safeword: string | null;
+  speech_level: SpeechLevel;
+  address_frequency: AddressFrequency;
+  sha256: string;
+};
+
+export const FOLDER_TONE_KEYS = ["enabled", "preset", "unsaved", "axes", "persona", "safeword", "speech_level", "address_frequency", "sha256"] as const;
 
 export type ConfigV2 = Omit<Config, "schema" | "wiring"> & {
   schema: typeof CONFIG_SCHEMA;
@@ -708,6 +725,45 @@ export function safewordRejection(phrase: string, t: Messages): string | null {
   return null;
 }
 
+/** Same value rules as the top-level tone fields, so a folder tone can never hold what the shared one could not. */
+function readFolderTone(raw: unknown, field: string, t: Messages): FolderTone {
+  const source = requiredObject(raw, field, t);
+  rejectUnknown(source, FOLDER_TONE_KEYS, field, t);
+  const speech = requiredString(source.speech_level, `${field}.speech_level`, t);
+  if (!(SPEECH_LEVELS as readonly string[]).includes(speech)) throw new ConfigError(t.settings.speechLevel(SPEECH_LEVELS));
+  const frequency = requiredString(source.address_frequency, `${field}.address_frequency`, t);
+  if (!(ADDRESS_FREQUENCIES as readonly string[]).includes(frequency)) throw new ConfigError(t.settings.addressFrequency(ADDRESS_FREQUENCIES));
+  const safeword = asString(source.safeword, `${field}.safeword`, t);
+  if (safeword !== null) {
+    const rejection = safewordRejection(safeword, t);
+    if (rejection !== null) throw new ConfigError(rejection);
+  }
+  if (source.axes === undefined || source.persona === undefined) invalidValue(field, t);
+  return {
+    enabled: requiredBoolean(source.enabled, `${field}.enabled`, t),
+    preset: asString(source.preset, `${field}.preset`, t),
+    unsaved: requiredBoolean(source.unsaved, `${field}.unsaved`, t),
+    axes: readAxes(source.axes, t),
+    persona: readPersona(source.persona, t),
+    safeword,
+    speech_level: speech as SpeechLevel,
+    address_frequency: frequency as AddressFrequency,
+    sha256: hash(source.sha256, `${field}.sha256`, t),
+  };
+}
+
+/** Keys are physical absolute folders in canonical order; an empty map reads as none. */
+function readFolders(raw: unknown, t: Messages): { folders?: Record<string, FolderTone> } {
+  if (raw === undefined) return {};
+  const source = requiredObject(raw, "folders", t);
+  const folders: Record<string, FolderTone> = {};
+  for (const folder of Object.keys(source).sort()) {
+    if (!isAbsolute(folder) || folder.includes("\0")) invalidValue(`folders.${folder}`, t);
+    folders[folder] = readFolderTone(source[folder], `folders.${folder}`, t);
+  }
+  return Object.keys(folders).length ? { folders } : {};
+}
+
 export function parseConfig(text: string, t: Messages = catalogue("en").cli): Config {
   let raw: Record<string, unknown>;
   try {
@@ -721,7 +777,7 @@ export function parseConfig(text: string, t: Messages = catalogue("en").cli): Co
   // file is user-editable, and a tool that eats what a person typed has no business asking
   // them to trust it with someone else's files later.
   const KNOWN = ["schema", "enabled", "preset", "unsaved", "axes", "persona", "safeword", "guards", "fixed_width",
-    "speech_level", "address_frequency", "language", "seedVersion", "managedSeeds", "wiring"];
+    "speech_level", "address_frequency", "language", "seedVersion", "managedSeeds", "wiring", "folders"];
   const unknown = Object.keys(raw).filter((k) => !KNOWN.includes(k));
   if (unknown.length) throw new ConfigError(t.config.unknownKey(unknown.join(", "), KNOWN));
 
@@ -767,11 +823,24 @@ export function parseConfig(text: string, t: Messages = catalogue("en").cli): Co
     language: asString(raw.language, "language", t) ?? "en",
     seedVersion: typeof raw.seedVersion === "number" ? raw.seedVersion : 0,
     managedSeeds: readManagedSeeds(raw.managedSeeds, t),
+    ...readFolders(raw.folders, t),
   };
   if (schema === CONFIG_SCHEMA) {
     return { schema: CONFIG_SCHEMA, ...common, wiring: readWiringV2(raw.wiring, t) };
   }
   return { schema: LEGACY_CONFIG_SCHEMA, ...common, wiring: readLegacyWiring(raw.wiring, t) };
+}
+
+/** Fixed key order per folder; an empty map is omitted so a config without folder tones keeps its released bytes. */
+function serializedFolders(folders: Config["folders"], t: Messages): { folders?: Record<string, FolderTone> } {
+  const read = readFolders(folders, t).folders;
+  if (read === undefined) return {};
+  return { folders: Object.fromEntries(Object.entries(read).map(([folder, tone]) => {
+    const axes: Record<string, Level> = {};
+    for (const axis of AXIS_ORDER) axes[axis] = tone.axes[axis];
+    return [folder, { enabled: tone.enabled, preset: tone.preset, unsaved: tone.unsaved, axes, persona: tone.persona,
+      safeword: tone.safeword, speech_level: tone.speech_level, address_frequency: tone.address_frequency, sha256: tone.sha256 }];
+  })) as Record<string, FolderTone> };
 }
 
 /** Stable key order, two-space indent, one trailing newline — so a diff shows a real change. */
@@ -797,6 +866,7 @@ export function serializeConfig(config: Config, t: Messages = catalogue("en").cl
         speech_level: current.speech_level,
         address_frequency: current.address_frequency,
         language: current.language,
+        ...serializedFolders(current.folders, t),
         wiring,
         managedSeeds,
         seedVersion: current.seedVersion,
@@ -839,6 +909,7 @@ export function prepareApprovedMigration(
       wiring: emptyWiring(),
       managedSeeds: structuredClone(managedSeeds),
       seedVersion: legacy.seedVersion,
+      ...(legacy.folders === undefined ? {} : { folders: structuredClone(legacy.folders) }),
     },
     legacy: {
       schema: LEGACY_CONFIG_SCHEMA,
@@ -964,6 +1035,20 @@ export function recoverSettings(text: string, t: Messages = catalogue("en").cli)
       } else { metadataLost = true; invalid.push("seedVersion"); }
     }
   }
+  // Folder tones are user settings: kept whole when valid, reported when not, never guessed.
+  // Each folder is recovered on its own, so damage to one keeps its valid siblings.
+  if (complete === null && raw.folders !== undefined) {
+    if (!isRecord(raw.folders)) invalid.push("folders");
+    else {
+      const folders: Record<string, FolderTone> = {};
+      for (const [folder, tone] of Object.entries(raw.folders)) {
+        try { Object.assign(folders, readFolders({ [folder]: tone }, t).folders); }
+        catch { invalid.push("folders"); }
+      }
+      if (Object.keys(folders).length) config.folders = readFolders(folders, t).folders!;
+      if (!invalid.includes("folders")) recovered.push("folders");
+    }
+  }
   if (schema === LEGACY_CONFIG_SCHEMA) {
     try {
       legacy = {
@@ -976,7 +1061,7 @@ export function recoverSettings(text: string, t: Messages = catalogue("en").cli)
       invalid.push("wiring");
     }
   }
-  const known = ["schema", ...USER_SETTING_KEYS, "guards", "fixed_width", "wiring", "managedSeeds", "seedVersion"];
+  const known = ["schema", ...USER_SETTING_KEYS, "guards", "fixed_width", "wiring", "managedSeeds", "seedVersion", "folders"];
   if (Object.keys(raw).some(key => !known.includes(key))) invalid.push("unknown-fields");
   return {
     config,

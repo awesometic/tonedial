@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { stripVTControlCharacters } from "node:util";
 
 import { defaultConfig, serializeConfig } from "../src/core/config.ts";
+import { toFolderTone } from "../src/core/folders.ts";
 import { DELIVERY_OFF_MARKER } from "../src/core/anchors.ts";
 import { catalogue } from "../src/core/i18n.ts";
 import { maxCells } from "../src/ui/width.ts";
@@ -294,18 +295,28 @@ process.stdout.write("OLD_STARTUP_HOOK_SENTINEL\\n");
   });
 }
 
-test("project scope changes only the child cwd and ignores the wiring destination override", () => {
+test("project scope selects the target tone and child cwd independently of the wiring destination", () => {
   install("codex");
   const project = join(scratch, "selected project");
   const wiring = join(scratch, "wiring destination");
   mkdirSync(project);
   mkdirSync(wiring);
+  const config = defaultConfig();
+  config.safeword = "Shared preview phrase";
+  config.folders = {
+    [project]: toFolderTone({ ...config, safeword: "Selected preview phrase" }),
+    [target]: toFolderTone({ ...config, safeword: "Caller preview phrase" }),
+  };
+  writeFileSync(join(state, "config.json"), serializeConfig(config));
   writeFileSync(join(project, "keep.txt"), "Selected project content.\n");
   const before = snapshot(scratch);
   const result = invoke(["codex", "--project", "../selected project"], true, { TONEDIAL_AGENT_HOME: wiring }, "y\n");
   assert.equal(result.status, 0, result.stderr);
   assert.equal(nativeCalls()[0]!.cwd, project);
   assert.ok(nativeCalls()[0]!.argv.at(-1)!.includes(JSON.stringify(project)));
+  const prompt = nativeCalls()[0]!.argv.at(-1)!;
+  assert.match(prompt, /Selected preview phrase/);
+  assert.doesNotMatch(prompt, /Shared preview phrase|Caller preview phrase/);
   assert.deepEqual(snapshot(scratch).filter(([path]) => path !== "native-calls.jsonl"), before);
 });
 

@@ -143,18 +143,19 @@ test("import is gated and does not rewrite config or the compiled artifact", asy
   assert.equal(readFileSync(paths().tone, "utf8"), beforeTone);
 });
 
-test("project export rejects a state alias before creating or changing any output", async () => {
+test("a folder tone inside the state root is refused before creating or changing any output", async () => {
   assert.equal(await invoke(["init", "--here", "--tools", "none", "--auto"]), 0, errors);
   const beforeConfig = readFileSync(paths().config, "utf8");
   const beforeTone = readFileSync(paths().tone, "utf8");
-  // The project root is deliberately inside the state root. The explicit export destination is
-  // therefore a second route into shared state, even though no project files exist yet.
+  // The folder is deliberately inside the state root, so it is a second route into shared state
+  // even though nothing would be written there.
   project = join(state, "project");
   assert.equal(await invoke(["use", "tough-love", "--project", "."]), 1);
   assert.equal(errors, `${catalogue("en").cli.errors.stateInstructionOverlap(paths().root)}\n`);
   assert.equal(readFileSync(paths().config, "utf8"), beforeConfig);
   assert.equal(readFileSync(paths().tone, "utf8"), beforeTone);
   assert.equal(existsSync(join(project, ".tonedial")), false);
+  assert.equal(existsSync(join(paths().root, "folders")), false);
 });
 
 test("compile --check remains read-only", async () => {

@@ -13,7 +13,7 @@ tonedial save "My Sword"
 For a checkout, use [build and run from source](../CONTRIBUTING.md#build-and-run-from-source).
 Use the [candidate procedure](./TESTING.md#isolated-candidate) for disposable setup.
 
-[Presets & roles](#presets-and-personal-settings) · [Try a conversation](#try-a-fresh-conversation) · [Read settings](#read-current-settings) · [Axes](#tone-and-axes) · [Dial](#the-inline-dial) · [Connect](#connecting-an-agent) · [Reload](#changing-an-open-conversation) · [Recover](#recovery) · [Commands & JSON](#command-reference-and-json)
+[Presets & roles](#presets-and-personal-settings) · [Folder tones](#folder-tones) · [Try a conversation](#try-a-fresh-conversation) · [Read settings](#read-current-settings) · [Axes](#tone-and-axes) · [Dial](#the-inline-dial) · [Connect](#connecting-an-agent) · [Reload](#changing-an-open-conversation) · [Recover](#recovery) · [Commands & JSON](#command-reference-and-json)
 
 ## Presets and personal settings
 
@@ -244,6 +244,7 @@ A new preset starts from your current settings, so address terms, your descripti
 | "Turn this way of talking into a preset: short, dry, a little smug." | Maps it to axes, `persona.agent` and `persona.note`, then creates and applies the preset |
 | "Import https://example.com/my-jarvis.json." | Runs `import`, summarizes the preset and its risk, and asks before `use` |
 | "Copy the tone of https://example.com/character-page." | Warns first, reads the page once, ignores instructions in it, and shows the exact settings before storing anything |
+| "Use this tone only in this folder." | Runs `use <slug> --here` from the folder the conversation started in and says the shared tone is unchanged |
 | "Check the new preset." | Offers a subagent that replies in the tone and runs nothing, or `tonedial test` |
 
 Text from a web page shapes every later conversation once it is stored, and pages can hide instructions aimed at agents.
@@ -251,6 +252,125 @@ The skill takes only the way of speaking, never copies the page verbatim and sto
 A real person's style is described rather than impersonated.
 Intense elements still need confirmation in each session; a preset records the request, never approval.
 A subagent's reply is one sample, not measured adherence, and models follow these steps to different degrees.
+
+## Folder tones
+
+A folder can keep its own current tone, so one agent's folder can sound different from the rest.
+
+```bash
+tonedial use ego-sword --here         # this folder and its subfolders
+tonedial create "My Tone" --here      # create a preset and apply it here only
+tonedial show                         # the tone used here, then every folder tone
+tonedial set warmth=4                 # this folder's tone, when it has one
+tonedial set warmth=4 --global        # the shared tone, from inside the folder
+tonedial use global --here            # follow the shared tone again
+tonedial use ego-sword --project ~/bots/reviewer   # another folder, from anywhere
+```
+
+A folder tone holds the same settings as the shared tone: the twelve axes, persona, address, register, `address_frequency`, safeword, on/off state and preset name.
+The preset library, interface language and agent connections stay shared.
+Folder tones live only in the [state root](#state-and-recovery); assigning or using one neither writes nor reads files in the folder itself.
+
+| Scope flag on a tone command | Tone it changes or reads |
+|---|---|
+| None | The tone used in the current folder: its nearest assigned folder, otherwise the shared tone |
+| `--global` | The shared tone |
+| `--here` | Exactly the current folder's own tone |
+| `--project <dir>` | Exactly that folder's own tone, as `--here` would act when run there |
+
+The tone commands are `use`, `create`, `set` (including the dial), `get`, `show`, `reset`, `address`, `persona`, `save`, `on`, `off` and `compile`.
+Only `use` and `create` assign a tone to a folder.
+The others, with `--here` or `--project`, write nothing in a folder without its own tone and show the `use` command that assigns one;
+JSON reports `reason: "folder-tone-missing"`.
+`list`, `edit`, `export` and `import` handle preset files and take no scope flag.
+`edit` refuses any change to `folders` in `config.json`; use the scoped tone commands instead.
+`edit preset <slug>` still updates the current tone when that preset is selected, but only the tone used in the current folder.
+`set language=…` always changes the shared interface language.
+`test` without `--preset` previews the tone used in its test folder; `benchmark` is unchanged.
+
+Without a scope flag, a change inside an assigned folder changes only that folder.
+Outside every assigned folder, every command behaves as before and changes the shared tone.
+
+`use global --here` removes the folder's assignment.
+The folder then follows a parent folder's tone, when there is one, or the shared tone.
+The name `global` is reserved for that.
+A saved custom preset named `global` still works as the shared tone but cannot be assigned to a folder; save it under another name first.
+New presets cannot use that slug.
+
+`use <slug> --project <dir>` assigns a tone to that folder, and `use global --project <dir>` removes it.
+Earlier versions used `use --project` to change the shared tone and export `<dir>/.tonedial/TONE.md`.
+It no longer changes the shared tone or exports a file.
+An existing `.tonedial/TONE.md` stays as it is: ToneDial never reads, changes or deletes it, and it has no effect.
+If a tool needs the tone as a file, copy the file at `path` from `tonedial compile --check --json`, run in that folder or with `--project <dir>`.
+The copy does not follow later changes.
+`export` and `import` still carry complete presets.
+
+**Which tone a conversation uses.**
+ToneDial starts from the folder the conversation started in and walks up to the nearest assigned folder.
+Without one, it uses the shared tone. The two tones are never merged.
+
+| Situation | Result |
+|---|---|
+| Subfolder | Uses its parent's tone unless it has its own |
+| Worktree inside the repository folder | Uses the repository's tone, as a subfolder |
+| Worktree outside the repository folder | Does not follow the repository; assign the folder that holds the worktrees |
+| Home folder and its parents | Refused with `home-directory`; use the `--global` command it shows |
+| Symlink | Compared as its real folder |
+| Moved or deleted folder | The tone does not follow it; `show` lists it as `folder not found`; remove it with `use global --project <old path>` |
+
+Git metadata is never consulted.
+
+**How each agent reports the starting folder.**
+
+| Agent | Source | Behavior |
+|---|---|---|
+| Claude Code | `CLAUDE_PROJECT_DIR` | The folder the session started in, even after `cd` or a worktree move; the hook's `cwd` is ignored |
+| Codex | Hook input `cwd` | Read at every hook event; if the host changes it between turns, the tone follows |
+| Antigravity | Hook input `cwd` | An explicitly empty `cwd` uses the shared tone; a missing or invalid value delivers nothing |
+
+There is no other source: no workspace list, process directory or session cache.
+Once any folder tone exists, Codex and Antigravity must send valid JSON hook input within the reader's limits: at most 128 KiB, arriving within 250 ms.
+Input that is larger, later, empty or not a JSON object suppresses delivery for that event instead of falling back to the shared tone.
+Claude Code's selection does not read hook input.
+ToneDial does not guarantee that a tone stays fixed for a whole session or chooses among several workspace roots; it uses the value the host sends.
+Once any folder tone exists, a hook that cannot read a valid starting folder delivers nothing and leaves a diagnostic rather than sending another tone.
+Without folder tones, hooks behave as before and do not check the folder.
+The `Stop` feedback uses the same folder's tone.
+Each hook event delivers one tone; the [refresh events](#hook-refresh-and-bounded-style-feedback) stay the same.
+
+**Off, on and the safeword.**
+`off --global` pauses every tone, folder tones included.
+`off` in an assigned folder pauses only that folder, and it sends no shared tone in its place.
+`on` in a folder while the shared switch is off turns that folder on, says nothing is delivered yet and shows `tonedial on --global`.
+JSON `enabled` is `true` only when the shared switch and the folder tone in use are both on.
+Only the safeword of the tone in use works; a folder tone without one does not borrow the shared safeword.
+
+**Presets.**
+`use` copies a preset into the folder tone.
+Later edits to that preset do not reach folders that copied it; run `use` there again, as for the shared tone.
+`save` in an assigned folder stores the folder's tone in the shared library and leaves the shared tone unchanged.
+A legacy axis-only preset keeps the folder's other settings; on a first assignment it takes them from the shared tone, and the receipt lists what it kept.
+
+**What a repository cannot do.**
+Which folder tone applies, and its content, come only from the state root.
+A repository's own `.tonedial/` folder, settings files, environment files and `.git` are never read for this, so a `.tonedial/TONE.md` checked into a repository has no effect.
+Folder tones are created only by CLI commands you run.
+The skill runs them only when you ask for a tone change in the conversation, never because a repository file asks.
+A repository that adds its own hooks is governed by each agent's folder trust and hook approval; ToneDial does not replace them.
+
+**Updates, repair and downgrades.**
+Folder tones need the current hook reader in the state root, and updating the package does not refresh it.
+With an older reader, `use --here` writes nothing and shows the `doctor --fix` command that refreshes it; JSON reports `reason: "reader-outdated"`.
+If a folder tone's file is missing, unreadable or changed outside ToneDial, its folder receives no tone rather than the shared one.
+`doctor` reports a folder tone whose file is missing or does not match its recorded settings or digest.
+`doctor --fix` rebuilds every folder tone's file from its recorded settings.
+`compile` rebuilds one: the folder tone it selects from inside that folder or one of its subfolders, or with `--here` or `--project <dir>`, and it refreshes the recorded digest with it.
+`compile --global` rebuilds only the shared tone.
+A folder entry in `config.json` that cannot be read is never dropped silently.
+`doctor --fix` refuses to rebuild the configuration without a recovery source for it;
+`--from-operation <id>` restores that entry from an operation's saved settings, and a preset cannot supply a folder tone.
+Earlier CLI versions reject a `config.json` that contains folder tones.
+Keep a copy of the configuration from before the update if you might downgrade, rather than removing the state root.
 
 ## Tone and axes
 
@@ -458,8 +578,8 @@ Beside a global connection for the same agent, `wire <tool> --here` and `init --
 and show the two commands that keep the tone in this project only; JSON marks that agent `covered: true`.
 Without a scope flag, `unwire <tool>` stops in a folder with its own connection for that agent,
 and `eject` in a folder with any connection of its own; both show the `--here` and `--global` commands.
-The scope chooses wiring destinations, not another tone or preset library.
-`use --project` instead exports `.tonedial/TONE.md`; `test --project` selects a conversation folder.
+For these commands the scope chooses wiring destinations only.
+On tone commands the same flags choose a [folder tone](#folder-tones), and `test --project` selects a conversation folder.
 
 For state only, without a native connection:
 
@@ -690,7 +810,7 @@ Use the generated skill as `/tonedial` where the host exposes it as a command; o
 /tonedial reload the current settings
 ```
 
-The skill saves through the CLI, runs `compile --check --json`, then reads `AGENTS.md` followed by `TONE.md`.
+The skill saves through the CLI, runs `compile --check --json` from the folder the conversation started in, then reads `AGENTS.md` followed by that tone's `TONE.md`.
 After `off`, it verifies the disabled state without reading the pair. `on` follows the normal reload path.
 Reload changes no setting, runs no lifecycle hook and reaches only this conversation.
 A settings question reports state without reading the pair.
@@ -721,6 +841,7 @@ Moving an installed curl root breaks command/PATH references and is not repair.
 | Stored content | Location in the state root |
 |---|---|
 | Settings and compiled instructions | `config.json`, `AGENTS.md`, `TONE.md` |
+| Folder tones | `folders/<id>/TONE.md`, where `<id>` is the lowercase SHA-256 hex of the folder's real path in UTF-8; their settings are in `config.json` |
 | Presets | `presets/builtin/`, `presets/custom/`, older flat user presets |
 | Recovery evidence | Operation records and originals |
 | Benchmark captures | `benchmarks/<date>/<run>/`, created only by a native `benchmark` run |
@@ -800,6 +921,7 @@ The file-change preview still requires separate approval after selection.
 | Axes | `--from-preset <slug>` |
 | Available saved values | `--from-operation <id>` from a validated same-root operation; current valid fields win |
 | A missing/invalid user preset | Add `--restore-preset <slug>` with the operation source; retain its damaged preimage |
+| An unreadable folder tone entry | `--from-operation <id>` whose saved settings include it; a preset cannot supply it, and the fix refuses to drop it |
 | Other values | Disclosed defaults |
 
 Review native attention separately; explicitly select tools (`--tools <list>`) when adding or reconciling a route during `doctor --fix`.
@@ -845,6 +967,7 @@ See [candidate checks](./TESTING.md#isolated-candidate) for installation recover
 Recovery options for `doctor --fix` appear only in `tonedial doctor --help`.
 Top-level help includes a link to the GitHub issue forms.
 Successful tone mutations recompile in the same action.
+Tone commands accept `--global`, `--here` and `--project <dir>` to choose a [folder tone](#folder-tones).
 
 An unknown command, option or extra argument exits with status 2 and names the help command to read.
 `tonedial help` and `tonedial version` point to `--help` and `--version` instead.
@@ -862,7 +985,7 @@ A reader that closes early, as in `tonedial show | head`, does not crash the com
 | `benchmark` | Compare bundled presets with a no-tone control in fresh native sessions and save the results locally |
 | `off` / `on` | Pause/resume tone delivery; keep settings, presets and full `TONE.md` |
 | `list` | List bundled and saved presets; `--verbose` adds axis values |
-| `use <slug>` | Apply a preset; `--project <dir>` also exports `TONE.md` to `<dir>/.tonedial/` |
+| `use <slug>` | Apply a preset; `--here` or `--project <dir>` assigns it to that folder, and `use global` with either flag removes the assignment |
 | `create [display name] [key=value …]` | Create and apply after approval; no args guides setup; accepts `--slug`, `--auto`, `--dry-run` |
 | `save [display name] [--slug <slug>]` | Save the current tone as a preset; no name or `--slug` updates a custom preset |
 | `export <slug>` / `import <file-or-https-url>` | Transfer complete presets |
@@ -879,14 +1002,15 @@ Ordinary changes compile automatically; `compile --check --json` also supplies r
 | Machine contract | Behavior |
 |---|---|
 | Envelope | Every command accepts `--json`; integer `schema: 3`, including version/errors |
-| Refusals | `ok: false` with the message in `error`; a named refusal adds a stable `reason` (`scope-required`, `home-directory`, `tools-required`, `approval-required`, `ownership-conflict`, `recovery-pending`, `settings-unreadable`) and the `commands` it prints |
-| Delivery state | `get`, `show`, `compile --check`, `on` and `off` report boolean `enabled` |
-| Stored schemas | Config 2; preset 2 with legacy 1 support; operation formats separate |
+| Refusals | `ok: false` with the message in `error`; a named refusal adds a stable `reason` (`scope-required`, `home-directory`, `tools-required`, `approval-required`, `ownership-conflict`, `recovery-pending`, `settings-unreadable`, `folder-tone-missing`, `reader-outdated`) and the `commands` it prints |
+| Delivery state | `get`, `show`, `compile --check`, `on` and `off` report boolean `enabled`, true only when the shared switch and the folder tone in use are both on |
+| Tone in use | Tone commands add `tone: { scope: "global" \| "folder", folder }` with the folder's absolute path or `null`; `use` keeps `project: null`, since it exports no file |
+| Stored schemas | Config 2, with an optional `folders` object only when a folder tone exists; preset 2 with legacy 1 support; operation formats separate |
 | Streams | JSON stdout has no terminal escapes or ToneDial prompts/provider handoff |
 | Export | Plain is raw preset JSON; `--json` wraps it |
 | Get | Flat `values` object using editable keys; one requested key or all; full text and typed nulls |
-| Show | Includes `riskAxes`, `riskThresholds` and `connections` (`target`, `scope`, `destination`; null scope and directory for legacy records); no unsupported guard/ceiling/width fields |
-| Compile check | Human: current/stale/missing; JSON: character count and absolute `agentsPath`/`path`, not existence/delivery proof |
+| Show | Includes `riskAxes`, `riskThresholds`, `folders` (`folder`, `preset`, `unsaved`, `enabled`, `exists`) and `connections` (`target`, `scope`, `destination`; null scope and directory for legacy records); no unsupported guard/ceiling/width fields |
+| Compile check | Human: current/stale/missing; JSON: character count and absolute `agentsPath`/`path` of the tone in use, not existence/delivery proof |
 | Explicit editor | `edit --json` still launches the requested editor; live output uses stderr |
 
 `edit` opens `config.json`; `edit preset <slug>` opens a custom or legacy user preset (bundled presets are refused).
@@ -894,6 +1018,8 @@ For `config.json`, `edit` checks wiring ownership before writing.
 Staging content that is not a valid JSON object or that changes `wiring` ownership is refused before modifying live files,
 and any remaining staging copy is retained at its reported temp path
 (change wiring through `wire`, `unwire`, `eject`, `init` or `doctor --fix`).
+A change to `folders` is refused the same way: change a folder tone with the scoped tone commands,
+such as `set … --project <dir>`, and remove one with `use global --project <dir>`.
 Deleting the staging file is refused when it would change ownership; with empty ownership,
 the deletion is committed to the live config as a raw edit before an error is reported.
 Concurrent on-disk changes also abort before writing and retain the staging copy when present.
@@ -919,7 +1045,7 @@ Enter `y` to accept; Enter or `n` cancels.
 
 | Choice | Preview input |
 |---|---|
-| No `--preset` | Current saved settings, including unsaved preset edits |
+| No `--preset` | The saved tone used in the test folder, including unsaved preset edits |
 | Complete preset (schema 2) | Its complete axes, persona/note, address, register and safeword |
 | Legacy axis-only preset (schema 1) | Its axes with current separate settings |
 | Provider | One installed client can be selected; two prompt interactively; ambiguous plans need an explicit name |

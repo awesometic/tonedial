@@ -11,7 +11,11 @@ import { tmpdir } from "node:os";
 import { run } from "../src/cli.ts";
 import { runDoctor } from "../src/commands/doctor.ts";
 import { isConfigV2, parseConfig, serializeConfig } from "../src/core/config.ts";
-import { canonicalDestination, readerPath, resolveAgentPaths, resolvePaths } from "../src/core/paths.ts";
+import { compile } from "../src/core/compile.ts";
+import { toCompileInput } from "../src/core/resolve.ts";
+import { canonicalDestination, folderArtifactPath, readerPath, resolveAgentPaths, resolvePaths } from "../src/core/paths.ts";
+import { folderView, toFolderTone } from "../src/core/folders.ts";
+import { READER_SOURCE } from "../src/core/reader.ts";
 import { catalogue } from "../src/core/i18n.ts";
 import { planSeedChanges, seedFiles } from "../src/core/seeds.ts";
 import { registrationKey } from "../src/wiring/ownership.ts";
@@ -1439,4 +1443,77 @@ for (const language of ["en", "ko"] as const) {
     assert.ok(tools.every(tool => verbose.output.includes(tool)), "verbose lost an individual agent check");
     assert.ok(!verbose.output.includes(copy.hookGroupHeading), "verbose still collapsed diagnostic evidence");
   });
+}
+
+test("doctor reports missing or altered folder tones once and approved repair rebuilds them with their assignments", async () => {
+  await retainReaderSeed();
+  const paths = resolvePaths(env);
+  const [alpha, beta] = ["alpha", "beta"].map((name) => join(scratch, name)) as [string, string];
+  for (const folder of [alpha, beta]) mkdirSync(folder);
+  const config = parseConfig(readFileSync(paths.config, "utf8"));
+  const local = toFolderTone({ ...config, axes: { ...config.axes, warmth: 5 }, safeword: "AlphaOnly", enabled: true });
+  config.folders = { [alpha]: local, [beta]: toFolderTone({ ...config, enabled: false }) };
+  writeFileSync(paths.config, serializeConfig(config));
+  const configBytes = readFileSync(paths.config, "utf8");
+  const shared = readFileSync(paths.tone, "utf8");
+
+  let report = await invoke(["doctor", "--here"]);
+  let folders = check(report, "folder tones");
+  assert.equal(folders.state, "problem");
+  assert.equal(folders.repair, "tonedial doctor --fix --here");
+  assert.equal(folders.detail, ["not written", alpha, beta].join("\n"), "one reason, every affected folder");
+  assert.equal(report.value.healthy, false);
+  assert.equal(readFileSync(paths.config, "utf8"), configBytes, "diagnosis writes nothing");
+
+  const repaired = await invoke(["doctor", "--here", "--fix", "--auto"]);
+  assert.equal(repaired.code, 0, repaired.output);
+  const after = parseConfig(readFileSync(paths.config, "utf8"));
+  assert.deepEqual(after.folders, config.folders, "assignments and their digests survive repair");
+  assert.equal(readFileSync(paths.tone, "utf8"), shared);
+  const alphaPath = folderArtifactPath(paths.root, alpha);
+  assert.match(readFileSync(alphaPath, "utf8"), /AlphaOnly/);
+  assert.equal(readFileSync(folderArtifactPath(paths.root, beta), "utf8"), compileFolder(after, beta));
+  report = await invoke(["doctor", "--here"]);
+  assert.equal(report.value.checks?.some(({ name }) => name === "folder tones"), false, report.output);
+
+  // The reader would refuse these bytes, so doctor names the folder rather than the hashed path.
+  writeFileSync(alphaPath, "Outside-Edit-Marker\n");
+  report = await invoke(["doctor", "--here"]);
+  folders = check(report, "folder tones");
+  assert.equal(folders.detail, [catalogue("en").cli.doctor.toneDisagrees, alpha].join("\n"));
+  assert.doesNotMatch(report.output, /Outside-Edit-Marker/);
+  const reader = childProcess.spawnSync(process.execPath, [readerPath(paths.root), "--provider", "codex", "--state", paths.root],
+    { input: JSON.stringify({ cwd: alpha }), encoding: "utf8", env: { PATH: "", HOME: scratch } });
+  assert.equal(reader.stdout, "");
+  assert.match(reader.stderr, /tonedial-reader:folder-artifact/);
+  assert.equal((await invoke(["doctor", "--here", "--fix", "--auto"])).code, 0);
+  const restored = childProcess.spawnSync(process.execPath, [readerPath(paths.root), "--provider", "codex", "--state", paths.root],
+    { input: JSON.stringify({ cwd: alpha }), encoding: "utf8", env: { PATH: "", HOME: scratch } });
+  assert.equal(restored.stderr, "");
+  assert.match(JSON.parse(restored.stdout).hookSpecificOutput.additionalContext, /AlphaOnly/);
+
+  // A reader left by an earlier package would deliver the shared tone in assigned folders.
+  writeFileSync(readerPath(paths.root), "// earlier reader\n");
+  report = await invoke(["doctor", "--here"]);
+  assert.equal(check(report, "reader").state, "problem");
+  assert.equal(check(report, "reader").repair, "tonedial doctor --fix --here");
+  assert.equal((await invoke(["doctor", "--here", "--fix", "--auto"])).code, 0);
+  assert.equal(readFileSync(readerPath(paths.root), "utf8"), READER_SOURCE);
+
+  // An unreadable entry with no snapshot is refused, not dropped in favour of a parent or shared tone.
+  const damaged = JSON.parse(readFileSync(paths.config, "utf8"));
+  damaged.folders[alpha].enabled = "broken";
+  const damagedBytes = JSON.stringify(damaged);
+  writeFileSync(paths.config, damagedBytes);
+  const artifactBytes = readFileSync(alphaPath, "utf8");
+  const refused = await invoke(["doctor", "--fix", "--global", "--auto"]);
+  assert.notEqual(refused.code, 0, refused.output);
+  assert.match(refused.output, /cannot be read from config\.json/);
+  assert.equal(readFileSync(paths.config, "utf8"), damagedBytes);
+  assert.equal(readFileSync(alphaPath, "utf8"), artifactBytes);
+});
+
+function compileFolder(config: ReturnType<typeof parseConfig>, folder: string): string {
+  const view = folderView(config, config.folders![folder]!);
+  return compile(toCompileInput(view));
 }

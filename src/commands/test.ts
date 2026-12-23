@@ -13,6 +13,7 @@ import { compile } from "../core/compile.ts";
 import { riskyAxes } from "../core/anchors.ts";
 import { ConfigError, PresetNotFound, isConfigV2, type Config } from "../core/config.ts";
 import { AGENT_TOOLS, connectionScopeFlag, onPath, shellQuote } from "../core/paths.ts";
+import { folderView, nearestFolder, physicalFolder } from "../core/folders.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { confirm, guardTerminal } from "../ui/prompt.ts";
 import { wrap } from "../ui/width.ts";
@@ -92,8 +93,11 @@ export async function runTest(ctx: Ctx, args: string[]): Promise<CommandResult> 
   try { targetIsDirectory = statSync(target).isDirectory(); } catch { /* Report the bounded path error below. */ }
   if (!targetIsDirectory) throw new ConfigError(copy.targetUnavailable(displayTarget));
 
-  const { change, config } = planConfig(ctx);
+  const { change, config: stored } = planConfig(ctx);
   if (change.before === null) throw new ConfigError(copy.missingConfig);
+  // The tone that applies in the target folder: its nearest folder tone, else the shared tone.
+  const folder = stored.folders === undefined ? null : nearestFolder(stored.folders, physicalFolder(target));
+  const config = folder === null ? stored : folderView(stored, stored.folders![folder]!);
   let input = toCompileInput(config);
   let preview: Preset | null = null;
   if (ctx.flags.preset != null) {

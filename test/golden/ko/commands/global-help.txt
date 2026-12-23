@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=4737; endsWithNewline=true]
+--- stdout --- [bytes=4944; endsWithNewline=true]
 tonedial — 코딩 에이전트에 캐릭터를 더하고 모든 프로젝트에서 유지합니다
 
 tonedial <command> [options]
@@ -46,10 +46,10 @@ tonedial <command> [options]
   update                   현재 설치 업데이트
 
 옵션
-  --global                 전역 범위(기본값) · --auto 실행 시 범위 명시용
-  --here                   현재 프로젝트 범위
-  --project=DIR            다른 프로젝트 디렉터리 · use: 그곳에 TONE.md
-                           내보내기
+  --global                 전체 말투 · 연결: 전역 범위(기본값) · --auto 실행
+                           시 범위 명시용
+  --here                   이 폴더의 말투 · 연결: 현재 프로젝트
+  --project=DIR            그 폴더의 말투 · 연결: 다른 프로젝트 디렉터리
   --migrate-legacy         init: 검증된 이전 상태를 옮기도록 승인
   --auto                   승인 질문 생략 · diff는 계속 표시
   --dry-run                변경 내용만 표시 · 기록하지 않음
@@ -74,9 +74,10 @@ tonedial <command> [options]
   --help                   이 화면
   doctor --fix 복구 옵션: tonedial doctor --help
 
-연결 명령은 기본적으로 전역 범위를 씁니다. 현재 프로젝트는 --here, 다른
-디렉터리는 --project DIR로 선택하세요. 질문 없이 파일을 바꾸려면 범위를 직접
-지정해 주세요.
+말투 명령은 지금 폴더에 적용되는 말투를 다룹니다. 가장 가까운 폴더 말투가
+있으면 그것을, 없으면 전체 말투를 씁니다. 연결 명령은 기본적으로 전역 범위를
+씁니다. 현재 프로젝트는 --here, 다른 디렉터리는 --project DIR로 선택하세요.
+질문 없이 파일을 바꾸려면 범위를 직접 지정해 주세요.
 명령별 도움말: tonedial <command> --help
 
 문제를 찾았거나 아이디어가 있으면 이슈로 알려 주세요:

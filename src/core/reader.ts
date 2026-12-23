@@ -6,7 +6,7 @@ import {
 } from "./paths.ts";
 import { DELIVERY_OFF_MARKER } from "./anchors.ts";
 
-export const READER_PROTOCOL_VERSION = 4 as const;
+export const READER_PROTOCOL_VERSION = 5 as const;
 export const GUIDE_FORMAT_VERSION = 1 as const;
 export const GUIDE_FORMAT_MARKER = `<!-- tonedial-guide:${GUIDE_FORMAT_VERSION} -->`;
 
@@ -35,12 +35,22 @@ export const READER_REPAIR_HINTS = {
   "delivery-marker": "regenerate the tone artifact",
   "style-marker": "regenerate the tone artifact",
   unreadable: "run tonedial doctor and resolve the reported path",
+  config: "run tonedial doctor and resolve the reported path",
+  project: "start the session in an existing folder",
+  "folder-artifact": "run tonedial doctor --fix --global",
 } as const;
 
 /**
- * A complete executable, intentionally independent of this package. It reads only the two
- * filenames derived from the explicit state root, never evaluates their text, and emits once all
- * bytes have been validated. Keep this as one concrete reader rather than a host/plugin registry.
+ * A complete executable, intentionally independent of this package. It reads only files derived
+ * from the explicit state root, never evaluates their text, and emits once all bytes have been
+ * validated. Keep this as one concrete reader rather than a host/plugin registry.
+ *
+ * Folder tones are selected only from the state root's config: the nearest physical ancestor of
+ * the session folder recorded there wins, and its artifact must match the recorded SHA-256.
+ * Claude reads its session folder from CLAUDE_PROJECT_DIR; Codex and Antigravity read each
+ * event's hook input cwd, with no session cache, so a host that changes cwd between events
+ * changes the selection. Only Antigravity's explicit empty cwd selects the shared tone.
+ * Any other missing or invalid input fails closed while folder tones exist.
  */
 export const READER_SOURCE = String.raw`#!/usr/bin/env node
 import {
@@ -53,11 +63,14 @@ import {
   realpathSync,
   statSync,
 } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 const GUIDE_FILENAME = ${JSON.stringify(CONTEXT_GUIDE_FILENAME)};
 const ARTIFACT_FILENAME = ${JSON.stringify(CONTEXT_ARTIFACT_FILENAME)};
 const LOCK_FILENAME = "operations.lock";
+const CONFIG_FILENAME = "config.json";
+const FOLDERS_DIRNAME = "folders";
 const GUIDE_MARKER = ${JSON.stringify(GUIDE_FORMAT_MARKER)};
 const DELIVERY_OFF_MARKER = ${JSON.stringify(DELIVERY_OFF_MARKER)};
 const REPAIR_HINTS = ${JSON.stringify(READER_REPAIR_HINTS)};
@@ -225,6 +238,7 @@ function safeText(root, state, path, missingCode) {
     try {
       return {
         text: new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+        bytes,
         snapshot: after,
       };
     } catch {
@@ -275,7 +289,95 @@ function readPair(state) {
     throw new ReaderFailure("pair-changed");
   }
   assertRoot(root, state);
-  return { body: guideRead.text + "\n\n" + artifactRead.text, artifact: artifactRead.text };
+  return { root, guidePath, guide: guideRead, artifactPath, artifactSnapshot: artifactRead.snapshot, artifact: artifactRead.text };
+}
+
+function unchanged(path, snapshot) {
+  let now;
+  try {
+    now = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  } catch {
+    return false;
+  }
+  return now !== undefined && now.isFile() && sameIdentity(now, snapshot) && sameMetadata(now, snapshot);
+}
+
+const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+
+// A missing or unreadable config with no folder storage keeps the shared pair the reader sent
+// before folder tones existed. With folder storage present, it fails closed instead.
+function readFolders(root, state) {
+  const path = join(state, CONFIG_FILENAME);
+  let entry;
+  let storage;
+  try {
+    entry = lstatSync(path, { throwIfNoEntry: false });
+    storage = lstatSync(join(state, FOLDERS_DIRNAME), { throwIfNoEntry: false });
+  } catch {
+    throw new ReaderFailure("config");
+  }
+  const unassigned = () => {
+    if (storage !== undefined) throw new ReaderFailure("config");
+    return null;
+  };
+  if (entry === undefined) return unassigned();
+  let read;
+  let parsed;
+  try {
+    read = safeText(root, state, path, "config");
+    parsed = JSON.parse(read.text);
+  } catch (cause) {
+    if (cause instanceof ReaderFailure && cause.code === "locked") throw cause;
+    return unassigned();
+  }
+  if (!isPlainObject(parsed)) return unassigned();
+  const folders = parsed.folders;
+  if (folders === undefined) return null;
+  if (!isPlainObject(folders)) return unassigned();
+  return Object.keys(folders).length === 0 ? null : { path, snapshot: read.snapshot, folders };
+}
+
+function sessionFolder(provider, input) {
+  let start;
+  if (provider === "claude") {
+    start = process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    if (input.diagnostic !== null) throw new ReaderFailure("input");
+    start = input.value.cwd;
+    if (provider === "antigravity" && start === "") return null;
+  }
+  if (typeof start !== "string" || start === "" || start.includes("\0") || !isAbsolute(start)) {
+    throw new ReaderFailure("project");
+  }
+  try {
+    // macOS keeps the typed case through the JS realpath; the native call returns the stored spelling.
+    const real = process.platform === "darwin" ? realpathSync.native(start) : realpathSync(start);
+    if (!statSync(real).isDirectory()) throw new ReaderFailure("project");
+    return real;
+  } catch {
+    throw new ReaderFailure("project");
+  }
+}
+
+function nearestFolder(folders, start) {
+  for (let folder = start; ; folder = dirname(folder)) {
+    if (Object.hasOwn(folders, folder)) {
+      const tone = folders[folder];
+      if (!isPlainObject(tone) || typeof tone.enabled !== "boolean" || typeof tone.sha256 !== "string" ||
+          !/^[0-9a-f]{64}$/.test(tone.sha256)) throw new ReaderFailure("config");
+      return { folder, enabled: tone.enabled, sha256: tone.sha256 };
+    }
+    if (dirname(folder) === folder) return null;
+  }
+}
+
+function readFolderArtifact(root, state, selected) {
+  const directory = createHash("sha256").update(selected.folder, "utf8").digest("hex");
+  const read = safeText(root, state, join(state, FOLDERS_DIRNAME, directory, ARTIFACT_FILENAME), "folder-artifact");
+  if (createHash("sha256").update(read.bytes).digest("hex") !== selected.sha256) {
+    throw new ReaderFailure("folder-artifact");
+  }
+  return read.text;
 }
 
 function empty(provider, event) {
@@ -309,7 +411,8 @@ function hookInput() {
       process.stdin.destroy();
       resolve(result);
     };
-    // shortcut: slow native input fails open after 250ms; widen only for measured host latency.
+    // shortcut: input slower than 250ms or over MAX_HOOK_INPUT is unusable. Stop then sends no
+    // feedback, and folder selection sends no tone; widen only for measured host latency.
     const timer = setTimeout(() => finish({ value: null, diagnostic: "input" }), 250);
     process.stdin.on("data", (chunk) => {
       total += chunk.length;
@@ -418,13 +521,42 @@ async function main() {
   try {
     const { provider, state, event } = parseArgs(args);
     const pair = readPair(state);
+    // The shared switch is checked first and stops every folder tone too.
     if (!deliveryEnabled(pair.artifact)) {
       empty(provider, event);
       return;
     }
-    const input = event === "Stop" ? await hookInput() : null;
+    let artifact = pair.artifact;
+    let input = null;
+    const assigned = readFolders(pair.root, state);
+    if (assigned !== null) {
+      if (provider !== "claude") input = await hookInput();
+      const start = sessionFolder(provider, input);
+      const selected = start === null ? null : nearestFolder(assigned.folders, start);
+      if (selected !== null) {
+        if (!selected.enabled) {
+          empty(provider, event);
+          return;
+        }
+        if (lockPresent(state)) throw new ReaderFailure("locked");
+        artifact = readFolderArtifact(pair.root, state, selected);
+        if (!deliveryEnabled(artifact)) {
+          empty(provider, event);
+          return;
+        }
+      }
+      if (lockPresent(state)) throw new ReaderFailure("locked");
+      if (!unchanged(assigned.path, assigned.snapshot)) throw new ReaderFailure("changed");
+      // The shared artifact owns the master switch, so it must still be the one read before input.
+      if (!unchanged(pair.guidePath, pair.guide.snapshot) || !unchanged(pair.artifactPath, pair.artifactSnapshot)) {
+        throw new ReaderFailure("pair-changed");
+      }
+      assertRoot(pair.root, state);
+    }
+    const body = pair.guide.text + "\n\n" + artifact;
     if (event === "Stop") {
-      const result = styleFeedback(pair, input);
+      input ??= await hookInput();
+      const result = styleFeedback({ artifact }, input);
       if (result.diagnostic !== null) {
         fail(provider, event, result.diagnostic);
         return;
@@ -438,12 +570,12 @@ async function main() {
         process.stdout.write(JSON.stringify({ decision: "block", reason: feedback }) + "\n");
       }
     } else if (provider === "antigravity") {
-      process.stdout.write(JSON.stringify({ injectSteps: [{ ephemeralMessage: pair.body }] }) + "\n");
+      process.stdout.write(JSON.stringify({ injectSteps: [{ ephemeralMessage: body }] }) + "\n");
     } else if (provider === "codex") {
       // Codex applies the handler's additionalContextLimit to JSON context, not to plain stdout.
-      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: pair.body } }) + "\n");
+      process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: event, additionalContext: body } }) + "\n");
     } else {
-      process.stdout.write(pair.body);
+      process.stdout.write(body);
     }
   } catch (cause) {
     const event = eventHint(args) === "Stop" ? "Stop" : "SessionStart";
