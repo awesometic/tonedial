@@ -24,13 +24,13 @@
     "src/ui/prompt.ts": "7fb2f40cab58fe5d8b0c596805dbb1ce7cb1d7acb22cc483492e9ce47ff7d544",
     "src/ui/style.ts": "2dc560ebc69677d391ec8ab39817c3a89545d6b8b603c080a7f6d09a75450a8e",
     "src/ui/width.ts": "eb1013f8511ccfc8b9eca78e3d74433cfcf30096b7faf71ba118a5cd42163acd",
-    "src/core/i18n.ts": "bb7ec6e32a770b2c0ff6964240be462249faf092a9d7a082e6d2d62c1946c7eb",
+    "src/core/i18n.ts": "c9e017109d119ad065fc5732667f18e970f6825113a94e1fcb987e5102d14e57",
     "src/core/anchors.ts": "8d342289ba5c52bb26be193bc4bf7bbbb38c5d2c5bc74b735b698eaea3ce573a",
     "src/core/presets.ts": "fca9c7e372d2ad8ee8ef2cfe8254af0438f9b37f390205924bb53ee42ccb215d",
     "scripts/dial-svg.ts": "eb81cde392f472ea8df8b251150afccfcf02e5adf936221a174ab17d965e13a4",
-    "src/core/locales/ja.ts": "fc66758d684f49968b4ff5539e1511d14593c8864e67765db17774b9f58fcc6f",
-    "src/core/locales/zh.ts": "b10327b2c6f52959c99e31098e2b736edc71407d9ccef25a044b7df6640f8f35",
-    "src/core/locales/es.ts": "f67655336a176ad00976128a63871672a2b54c718773c7863bbc271fd9b1284c"
+    "src/core/locales/ja.ts": "765490d2b7f3b90dd9a2c130d89e2431ea56dd96edfc324dfd76d741a769374b",
+    "src/core/locales/zh.ts": "ca31cfe368e45b6c55202653bbb7b507b0f45f66e74c960543ce84d0b0a10c6e",
+    "src/core/locales/es.ts": "79fe6fb4bb4deab5af07d85bc52eabde3d9a1888ed82f9bde3e51783fcab308b"
   },
   "svgRecipe": [
     "scripts/dial-svg.ts",
