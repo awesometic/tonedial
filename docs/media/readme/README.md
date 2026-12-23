@@ -38,6 +38,7 @@ All locale assets live in `docs/media/readme/<language>/`:
 | `dial-example.json` | Dial input/frame/image hashes |
 | `voice-examples.json` | Seven recorded replies and complete inputs/hashes |
 | `voice-examples.svg` | README: Royal Advisor + Ego Sword |
+| `bot-replies.json` (en only) | Landing page: three example bots, their first replies, conditions and hashes |
 | `voice-<preset>.svg` | Gallery: one conversation |
 | `use-cases.json` | Three README recipes, complete commands and recorded Codex replies |
 | `verbosity-comparison.svg` | README: Codex default vs complete `vibe-coder` profile |
@@ -155,6 +156,10 @@ Keep provider journals/auth material private; samples prove neither hook activat
 The public JSON retains every assistant response before the fixed question and any explicit
 intensity-approval turn, so their order can be audited without publishing the native journal.
 The consumer test checks locale links, seven raw replies/hashes, captured inputs, page text, featured selection and deterministic SVGs.
+
+`en/bot-replies.json` holds one first reply from each of three invented bots, recorded in new Claude Code conversations started in each bot's folder.
+ToneDial's own project hook delivered the tone, and the hook output held that bot's tone only.
+The landing page quotes the replies word for word, so replace the file only together with that page.
 
 The three custom recipes below each README's opening gallery are recorded separately in `use-cases.json`.
 Each locale owns its actual first completed replies to one shared question, full compiler inputs,

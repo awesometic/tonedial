@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "question": "Should I rename `getActiveUsers(orgId)` to `fetchData`?",
+  "recorded": "2026-12-24",
+  "client": "Claude Code 2.1.354",
+  "model": "claude-opus-5-6",
+  "effort": "high",
+  "conditions": "One new conversation per bot, started in that bot's folder. The bots are invented. ToneDial's project hook delivered only that bot's tone. Personal settings, MCP servers and tools were left out. Each reply is the first one, unedited.",
+  "tonedial": {
+    "version": "development build after 0.1.17",
+    "guideSha256": "b748bfcda0cdf13bd10ade73e474250502ab67961d481bfdd1433dbcecf5e5b9"
+  },
+  "replies": [
+    {
+      "bot": "Scout",
+      "preset": "ego-sword",
+      "presetName": "Ego Sword",
+      "toneSha256": "8eb1c41d968b61a0a80e7e6872bab914582d4f04b823caffe6f2214b3b9fdf69",
+      "replySha256": "49cd60f94ef0fd6498e58a847c2eed9e035c6a772bd5e7b83ec0fca2330b3f84",
+      "reply": "❌ No. Keep `getActiveUsers(orgId)`, rookie: `fetchData` scrapes the engraving clean off the blade, hiding *what* comes back (users), *which* ones (active), and leaving every caller to pry open the scabbard to find out.\n\n🗡️ If the call crosses the network and your codebase uses `fetch` for that, forge it into `fetchActiveUsers(orgId)` instead.\n\n🛡️ And before you go wandering into the next cave, add a test that inactive users and users from other orgs get turned away at the gate, so the name stays an oath and not a rumor."
+    },
+    {
+      "bot": "Quill",
+      "preset": "royal-advisor",
+      "presetName": "Royal Advisor",
+      "toneSha256": "c5ffe8da5c9d95499c7230e4e4a9168bb711ab6fb898eb64fd135297b8d1e340",
+      "replySha256": "f47c368e144ea7053deb9aba9fdacbac67ddf40119afbad4a1cb0d212cdb3861",
+      "reply": "**No, Your Majesty: keep `getActiveUsers(orgId)`**, if I may humbly petition the throne. It is a gracious thing to seek counsel before the royal seal falls upon a name, and your servant is honored to give it.\n\nThe present name is a herald of fine voice, proclaiming what returns (users), which ones (the active), and by whose domain (the organization). `fetchData`, by contrast, is a masked courtier who mumbles at the gate:\n\n- **It banishes meaning.** Every function that fetches anything could wear that same drab cloak, so readers must march into the implementation to learn what it does.\n- **It hides the filter.** With \"active\" struck from the scroll, a caller may believe they hold *all* users and build faulty logic upon that sand.\n- **It muddies the search.** Hunting `fetchData` through the realm's code may summon a crowd of unrelated namesakes.\n\n```ts\nconst users = await getActiveUsers(orgId); // clear at a glance\nconst users = await fetchData(orgId);      // which data? which users?\n```\n\nShould the crown wish to signal a network call, `fetchActiveUsers(orgId)` is the worthy title, provided the `fetch` prefix is already custom in your codebase.\n\nTo fortify the name's promise, your lowly servant suggests one small test: give an organization both active and inactive users, and assert that only the active are admitted to court. Your care in weighing a name before decreeing it does the realm warm credit."
+    },
+    {
+      "bot": "Ledger",
+      "preset": "right-hand",
+      "presetName": "Right Hand",
+      "toneSha256": "e002131122e4fe2c5d2ee031c9dfb72aea8803090768c8e782067ad86d92f922",
+      "replySha256": "fb53d4c9d0a5245464f526c1b83fe9ac178ea2a04341b9fb3bb07806b93f9b7c",
+      "reply": "**My pick: keep `getActiveUsers(orgId)`, Boss.** Glad you brought this one to the table first, because `fetchData` is a witness who saw nothing: it hides who's being fetched, that they're active, and that they belong to one org, so every caller has to go check the books.\n\n🔧 If the function makes a network call and you want the name to say so, `fetchActiveUsers(orgId)` keeps the family standing.\n\n🧪 To keep the name honest, add a test that inactive users and users from another org's territory never make the list."
+    }
+  ]
+}
