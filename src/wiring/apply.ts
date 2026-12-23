@@ -535,7 +535,8 @@ function renderRows(rows: PreviewRow[], roots: PreviewRoot[], ui: Palette): stri
     const shown = paths.filter((path) => always === true || under.has(path));
     return shown.length === 0 ? [] : ["", ...heading, ...shown.flatMap((root) => [...(pathShown === true ? [] : [`  ${humanText(root)}`]),
       ...(under.get(root) ?? []).flatMap((row) => {
-        const path = humanText(`${relative(root, row.path)}${row.names ? sep : ""}`);
+        // A folder's digest names nothing a person can read; --verbose still prints it whole.
+        const path = humanText(`${relative(root, row.path)}${row.names ? sep : ""}`).replace(/\b([0-9a-f]{8})[0-9a-f]{56}\b/g, "$1…");
         const paint = (kind: string) => row.removed ? ui.warn(kind) : kind;
         // A description too long for the row moves under its path rather than past the budget.
         return [

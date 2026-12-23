@@ -4,13 +4,17 @@
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { EventEmitter } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { run } from "../src/cli.ts";
 import { findBots, matchBots } from "../src/core/bots.ts";
 import { parseConfig } from "../src/core/config.ts";
+import { catalogue } from "../src/core/i18n.ts";
 import { resolvePaths } from "../src/core/paths.ts";
+import { chooseFromList } from "../src/ui/list.ts";
+import { palette } from "../src/ui/style.ts";
 
 let home = "";
 let out: string[] = [];
@@ -201,4 +205,36 @@ test("before setup and without bots, the screen says where it looked and what to
   rmSync(join(home, ".orca"), { recursive: true });
   assert.equal(await cli("bots"), 0, stderr());
   assert.match(text(), /Shared tone: Caring Brother · no agent connected[^]*tonedial use right-hand --here/);
+});
+
+test("a list taller than its terminal keeps the chosen row in view and refuses Enter when too small", async () => {
+  const stdin = new EventEmitter() as unknown as NodeJS.ReadStream;
+  Object.assign(stdin, { isTTY: false, isRaw: false, setRawMode: () => stdin, resume: () => stdin, pause: () => stdin });
+  const press = (name: string, extra = {}) => stdin.emit("keypress", "", { name, ...extra });
+  const drawn: string[] = [];
+  const stdout = new EventEmitter() as unknown as NodeJS.WriteStream;
+  Object.assign(stdout, { columns: 80, rows: 24, isTTY: true, write: (s: string) => (drawn.push(s), true) });
+  const last = () => drawn.filter((s) => s.includes("\n")).at(-1)!;
+  const layout = (_: unknown, selected: number) => ({ head: ["head"], foot: ["foot"],
+    body: Array.from({ length: 60 }, (_, item) => ({ item, line: `${item === selected ? ">" : " "} row-${item}` })) });
+
+  const picked = chooseFromList(palette("never", {}, false), catalogue("en").cli, 60, layout, {}, stdin, stdout);
+  press("end");
+  assert.match(last(), /> row-59\nfoot/);
+  assert.ok(last().trimEnd().split("\n").length <= 23);
+  press("down");
+  assert.match(last(), /^head\n> row-0\n/, "the list wraps around");
+  Object.assign(stdout, { rows: 12 });
+  stdout.emit("resize");
+  assert.match(last(), /60×24/);
+  press("return");
+  Object.assign(stdout, { rows: 24 });
+  stdout.emit("resize");
+  press("down");
+  press("return");
+  assert.equal(await picked, 1, "Enter on the size notice chose nothing");
+
+  const interrupted = chooseFromList(palette("never", {}, false), catalogue("en").cli, 60, layout, {}, stdin, stdout);
+  press("c", { ctrl: true });
+  await assert.rejects(interrupted, { code: "ABORT_ERR" });
 });

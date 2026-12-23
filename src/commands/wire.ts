@@ -91,6 +91,20 @@ class NativeOperationPending extends Error {
   }
 }
 
+/**
+ * One agent's connection in this scope, planned onto `config` so a caller approves it together
+ * with its own changes. The caller has checked that nothing in this scope already connects it.
+ */
+export function planConnection(ctx: Ctx, tool: AgentTool, config: ConfigV2): { changes: Change[]; actions: PlannedOperationAction[] } {
+  const delivery = planOrderedDelivery(ctx.paths, ctx.agent, tool, config.wiring, ctx.t);
+  const seeds = planSeedChanges(ctx.paths, config.managedSeeds, { native: true }, ctx.t);
+  const skills = planSelectedSkills(ctx.agent, [tool], join(ctx.paths.skill, SKILL_NAME), delivery.wiring, seeds.skillFiles, ctx.t);
+  config.wiring = skills.wiring;
+  config.managedSeeds = seeds.records;
+  config.seedVersion = SEED_VERSION;
+  return { changes: [...seeds.changes, ...delivery.checks, delivery.change], actions: skills.actions };
+}
+
 /** The new data owner does not infer permission to alter an external consumer. */
 export async function runRebuildNative(ctx: Ctx, legacy: LegacyOwnershipEvidence | null = null, previewConfig?: ConfigV2): Promise<CommandResult> {
   let tools: AgentTool[] = [];

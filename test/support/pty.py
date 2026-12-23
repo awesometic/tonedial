@@ -696,6 +696,86 @@ def create_case(root: Path, language: str, node: str, binary: Path, outcome: str
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def bots_case(root: Path, language: str, node: str, binary: Path) -> dict[str, Any]:
+    scratch = Path(tempfile.mkdtemp(prefix="tonedial-pty-bots-")).resolve()
+    try:
+        initialize(root, scratch, language, node, binary)
+        for name, agent in (("quill", "codex"), ("scout", "claude")):
+            folder = scratch / "home" / ".orca" / "bots" / name
+            folder.mkdir(parents=True)
+            (folder / "bot.json").write_text(json.dumps({"id": name, "name": name.title(), "agent": agent}))
+        # Not the whole home: the wrapper's own Python may cache bytecode under it.
+        watched = scratch / "home" / ".orca", scratch / "state"
+        # The agent-home override would send a bot's own files there instead of into its folder.
+        env = {key: value for key, value in base_env(scratch, language).items() if key != "TONEDIAL_AGENT_HOME"}
+        before = [snapshot(folder) for folder in watched]
+
+        def unchanged(step: str) -> None:
+            if [snapshot(folder) for folder in watched] != before:
+                raise ScenarioError(f"bots {step}: files changed")
+
+        with Session([node, str(binary), "bots"], scratch / "project", env) as session:
+            session.wait_for([b"q quit", "q 나가기".encode()])
+            session.send(b"\x03")
+            if session.wait() != 130:
+                raise ScenarioError("bots: Ctrl+C did not interrupt")
+            require_termios(session, "bots interrupt")
+            unchanged("interrupt")
+
+        def open_preview(session: Session, start: int, down: int) -> None:
+            session.wait_for([b"q quit", "q 나가기".encode()], since=start)
+            start = session.mark()
+            session.send(b"\r")
+            session.wait_for([b"SOUL.md"], since=start)
+            for _ in range(down):
+                start = session.mark()
+                session.send(b"\x1b[B")
+                session.wait_for([b"SOUL.md"], since=start)
+            start = session.mark()
+            session.send(b"\r")
+            session.wait_for([b"[y/N]"], since=start)
+            if b".codex/hooks.json" not in session.output[start:]:
+                raise ScenarioError("bots: approval omitted the connection file")
+
+        with Session([node, str(binary), "bots"], scratch / "project", env) as session:
+            open_preview(session, 0, 1)
+            unchanged("preview")
+            start = session.mark()
+            session.send(b"n\n")
+            # A declined preview returns to the preset list, Esc to the bots, q leaves.
+            session.wait_for([b"SOUL.md"], since=start)
+            start = session.mark()
+            session.send(b"\x1b")
+            session.wait_for([b"q quit", "q 나가기".encode()], since=start)
+            session.send(b"q")
+            if session.wait() != 0:
+                raise ScenarioError("bots decline: unsuccessful exit")
+            require_termios(session, "bots decline")
+            require_cursor(session, "bots decline")
+            unchanged("decline")
+
+        with Session([node, str(binary), "bots"], scratch / "project", env) as session:
+            open_preview(session, 0, 1)
+            start = session.mark()
+            session.send(b"y\n")
+            session.wait_for([b"[y/N]"], since=start)
+            if b"/hooks" not in session.output[start:]:
+                raise ScenarioError("bots: receipt omitted the step left in Codex")
+            session.send(b"n\n")
+            if session.wait(8) != 0:
+                raise ScenarioError("bots approve: unsuccessful exit")
+            require_termios(session, "bots approve")
+        quill = scratch / "home" / ".orca" / "bots" / "quill"
+        config = json.loads((scratch / "state" / "config.json").read_text())
+        if list(config.get("folders", {})) != [str(quill)]:
+            raise ScenarioError("bots: the tone was not recorded for the chosen folder alone")
+        if not (quill / ".codex" / "hooks.json").is_file() or (quill.parent / "scout" / ".claude").exists():
+            raise ScenarioError("bots: the connection did not stay with the chosen bot")
+        return {"written": True, "termiosRestored": True}
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
 def recovery_case(root: Path, language: str, node: str, binary: Path) -> dict[str, Any]:
     scratch = Path(tempfile.mkdtemp(prefix="tonedial-pty-recovery-")).resolve()
     try:
@@ -791,6 +871,7 @@ def run_all(root: Path, language: str, node: str, binary: Path) -> dict[str, Any
         "create-cancel": lambda: create_case(root, language, node, binary, "cancel"),
         "create-interrupt": lambda: create_case(root, language, node, binary, "interrupt"),
         "create-approval-interrupt": lambda: create_case(root, language, node, binary, "approval-interrupt"),
+        "bots": lambda: bots_case(root, language, node, binary),
         "recovery-selection": lambda: recovery_case(root, language, node, binary),
         "invalid-recovery-selection": lambda: invalid_recovery_case(root, language, node, binary),
     }

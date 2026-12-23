@@ -10,10 +10,12 @@ import { folderView, nearestFolder } from "../core/folders.ts";
 import { AGENT_TOOLS } from "../core/paths.ts";
 import { inspectPresetLibrary, type PresetLibrary } from "../core/presets.ts";
 import { humanText, nextStep } from "../ui/format.ts";
+import { SCREEN_MIN, screenSize } from "../ui/screen.ts";
 import type { Palette } from "../ui/style.ts";
 import { maxCells, padEnd, truncate, wrap } from "../ui/width.ts";
 import { connectionStatus, type ConnectionStatus } from "../wiring/status.ts";
 import { TARGETS } from "../wiring/targets.ts";
+import { browseBots } from "./bot-screen.ts";
 import { botRef, planConfig, unsavedEdits } from "./compile.ts";
 
 type RowTone = {
@@ -208,5 +210,9 @@ function botsJson(state: BotState): Record<string, unknown> {
 export async function runBots(ctx: Ctx): Promise<CommandResult> {
   const state = readBots(ctx);
   const empty = state.fresh || state.rows.length === 1;
+  if (!empty && ctx.canPrompt && process.env["TERM"] !== "dumb") {
+    const { columns: width, rows } = screenSize(process.stdout);
+    if (width >= SCREEN_MIN.columns && rows >= SCREEN_MIN.rows) return browseBots(ctx, state);
+  }
   return { lines: empty ? emptyScreen(ctx, state) : plainList(ctx, state), json: botsJson(state) };
 }

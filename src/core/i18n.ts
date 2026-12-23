@@ -162,6 +162,58 @@ export type Messages = {
     setupFirst: string;
     sharedNow: (name: string, agents: string | null) => string;
     elsewhere: string;
+    /** The arrow-key list. */
+    tooSmall: string;
+    keys: string;
+    pickKeys: string;
+    help: readonly string[];
+    noTone: string;
+    noAgent: string;
+    enterConnects: (agent: string) => string;
+    hookOff: (agent: string) => string;
+    offHere: string;
+    moved: string;
+    /** Choosing a tone for one place. */
+    presetColumn: string;
+    addressColumn: string;
+    inUse: string;
+    startFrom: string;
+    createNew: string;
+    createNewNote: string;
+    followShared: (shared: string) => string;
+    followSharedNote: string;
+    soul: string;
+    newPreset: string;
+    createIntroduction: (preset: string) => string;
+    nextDial: string;
+    /** The one review before writing. */
+    toneChange: (from: string, to: string) => string;
+    toneKept: (tone: string) => string;
+    connectionPlan: (agent: string) => string;
+    losesEdits: string;
+    botFolder: string;
+    recordsTone: string;
+    recordsBoth: string;
+    /** What was configured. */
+    followsShared: (name: string) => string;
+    recordRemoved: (name: string) => string;
+    connectedBot: (name: string) => string;
+    savedAs: (slug: string) => string;
+    hookConfigured: (agent: string) => string;
+    oneStep: string;
+    codexStep: string;
+    claudeStep: string;
+    notObserved: string;
+    another: string;
+    /** A bot whose folder is gone. */
+    missingFolder: (tone: string) => string;
+    moveTone: string;
+    removeRecord: string;
+    leaveRecord: string;
+    presetStays: string;
+    moveWhere: (tone: string) => string;
+    moveReplaces: string;
+    recordUnreadable: string;
   };
   /** Folder tones: which tone a command acts on and what stays unchanged. */
   folder: {
@@ -866,6 +918,69 @@ const enMessages: Messages = {
     setupFirst: "Choose the shared tone first, then set each bot.",
     sharedNow: (name, agents) => `Shared tone: ${name} · ${agents === null ? "no agent connected" : `connected: ${agents}`}`,
     elsewhere: "For a bot kept elsewhere, set its tone from its own folder.",
+    tooSmall: "This list needs a terminal of at least 60×24. Enlarge it, or press q and use the commands with --bot.",
+    keys: "↑↓ move   Enter open   ? help   q quit",
+    pickKeys: "↑↓ move   Enter choose   Esc back",
+    help: [
+      "ToneDial · bots",
+      "",
+      "Each row is one place with its tone and whether an agent delivers it.",
+      "Enter opens a row to choose or create a tone. Every file change is shown for approval first.",
+      "\"shared\" marks a place without a tone of its own.",
+      "",
+      "↑↓ or j k   move",
+      "Home End    first or last row",
+      "Enter       open",
+      "Esc or q    back or quit",
+      "Ctrl+C      quit without saving",
+      "",
+      "Without this screen: tonedial use <slug> --bot <name>",
+      "",
+      "Press ? to close.",
+    ],
+    noTone: "No tone of its own.",
+    noAgent: "No agent is connected, so nothing is delivered.",
+    enterConnects: (agent) => `Has a tone, but ${agent} is not connected, so nothing is delivered. Press Enter to connect.`,
+    hookOff: (agent) => `The ToneDial hook is turned off in ${agent}, so nothing is delivered. Turn it on in ${agent}.`,
+    offHere: "Off here only. The shared tone is not sent in its place.",
+    moved: "Moved or deleted. A tone does not follow a moved folder. Press Enter to move the tone or remove the record.",
+    presetColumn: "Preset",
+    addressColumn: "Self / user address",
+    inUse: "in use",
+    startFrom: "Choose a preset to start from.",
+    createNew: "Create a new preset",
+    createNewNote: "Start from an existing preset, then change its name, address, role and axes.",
+    followShared: (shared) => `Follow the shared tone (${shared})`,
+    followSharedNote: "Removes this place's own tone. Presets in the library stay.",
+    soul: "Role and language rules in SOUL.md win over the tone. ToneDial never edits SOUL.md.",
+    newPreset: "new preset",
+    createIntroduction: (preset) => `Starts from ${preset}. Enter keeps the current value; "" clears it. It is saved to the shared library, so other bots can use it too.`,
+    nextDial: "Next: tune the axes. Ctrl+C leaves without saving.",
+    toneChange: (from, to) => `Tone: ${from} → ${to}`,
+    toneKept: (tone) => `Tone: ${tone}, unchanged`,
+    connectionPlan: (agent) => `Connection: ${agent}, this bot only`,
+    losesEdits: "The current tone has edits that are not saved as a preset. They will be lost.",
+    botFolder: "Bot folder",
+    recordsTone: "records the tone",
+    recordsBoth: "records the tone and connection",
+    followsShared: (name) => `${name} now follows the shared tone`,
+    recordRemoved: (name) => `Record removed for ${name}`,
+    connectedBot: (name) => `Connection configured for ${name}`,
+    savedAs: (slug) => `The preset is in the shared library as ${slug}.`,
+    hookConfigured: (agent) => `${agent}: hook configured, this bot only`,
+    oneStep: "One step left",
+    codexStep: "Open /hooks in Codex, review the ToneDial hook and enable it. No tone is delivered until then.",
+    claudeStep: "Start Claude Code in this folder. If it asks whether you trust the folder, review and accept. No tone is delivered until then.",
+    notObserved: "Applies to new conversations. Actual delivery has not been checked yet.",
+    another: "Set another bot?",
+    missingFolder: (tone) => `This folder is missing. Its tone was ${tone}.`,
+    moveTone: "Move the tone to another bot",
+    removeRecord: "Remove the record",
+    leaveRecord: "Leave it",
+    presetStays: "Removing the record keeps the preset in the library.",
+    moveWhere: (tone) => `Choose the bot that takes over ${tone}.`,
+    moveReplaces: "The chosen bot's current tone is replaced. Its preset stays in the library.",
+    recordUnreadable: "This bot's record cannot be read, so ToneDial cannot tell which agent it runs.",
   },
   folder: {
     thisFolder: "Tone for this folder",
@@ -1766,6 +1881,69 @@ const koMessages: Messages = {
     setupFirst: "전체 말투를 먼저 정하면 이어서 봇마다 정할 수 있습니다.",
     sharedNow: (name, agents) => `전체 말투: ${name} · ${agents === null ? "연결된 에이전트 없음" : `연결: ${agents}`}`,
     elsewhere: "다른 곳에 있는 봇은 그 봇의 폴더에서 말투를 정하세요.",
+    tooSmall: "이 목록은 60×24 이상인 터미널이 필요합니다. 창을 키우거나 q를 누르고 --bot 명령을 쓰세요.",
+    keys: "↑↓ 이동   Enter 열기   ? 도움말   q 나가기",
+    pickKeys: "↑↓ 이동   Enter 고르기   Esc 뒤로",
+    help: [
+      "ToneDial · bots",
+      "",
+      "한 줄이 한 곳입니다. 그곳의 말투와 에이전트 연결 상태를 보여 줍니다.",
+      "Enter로 열어 말투를 고르거나 새로 만듭니다. 바뀔 파일은 항상 먼저 보여 주고 승인을 받습니다.",
+      "'전체'는 따로 정한 말투가 없다는 뜻입니다.",
+      "",
+      "↑↓ 또는 j k   이동",
+      "Home End      처음 또는 끝",
+      "Enter         열기",
+      "Esc 또는 q    뒤로 또는 나가기",
+      "Ctrl+C        저장하지 않고 나가기",
+      "",
+      "이 화면 없이 정하기: tonedial use <slug> --bot <이름>",
+      "",
+      "?를 누르면 닫습니다.",
+    ],
+    noTone: "따로 정한 말투가 없습니다.",
+    noAgent: "연결된 에이전트가 없어 전달되지 않습니다.",
+    enterConnects: (agent) => `말투는 정했지만 ${agent} 연결이 없어 전달되지 않습니다. Enter를 누르면 연결합니다.`,
+    hookOff: (agent) => `${agent}에서 ToneDial 훅이 꺼져 있어 전달되지 않습니다. ${agent}에서 켜세요.`,
+    offHere: "이곳만 꺼져 있습니다. 전체 말투도 대신 전달하지 않습니다.",
+    moved: "폴더를 옮겼거나 지웠습니다. 말투는 옮긴 폴더를 따라가지 않습니다. Enter를 누르면 말투를 옮기거나 기록을 지울 수 있습니다.",
+    presetColumn: "프리셋",
+    addressColumn: "자기 호칭 / 사용자 호칭",
+    inUse: "사용 중",
+    startFrom: "바탕으로 쓸 프리셋을 고르세요.",
+    createNew: "새 프리셋 만들기",
+    createNewNote: "있는 프리셋을 바탕으로 이름, 호칭, 역할, 말투 축을 바꿉니다.",
+    followShared: (shared) => `전체 말투 따르기 (${shared})`,
+    followSharedNote: "이곳에 따로 정한 말투를 지웁니다. 보관함의 프리셋은 남습니다.",
+    soul: "SOUL.md의 역할·언어 규칙이 말투보다 우선합니다. ToneDial은 SOUL.md를 바꾸지 않습니다.",
+    newPreset: "새 프리셋",
+    createIntroduction: (preset) => `${preset}에서 시작합니다. Enter는 지금 값을 유지하고 ""는 비웁니다. 공통 보관함에 저장하므로 다른 봇에서도 고를 수 있습니다.`,
+    nextDial: "다음은 말투 축 조정입니다. Ctrl+C를 누르면 저장하지 않고 나갑니다.",
+    toneChange: (from, to) => `말투: ${from} → ${to}`,
+    toneKept: (tone) => `말투: ${tone}, 그대로`,
+    connectionPlan: (agent) => `연결: ${agent}, 이 봇에서만`,
+    losesEdits: "지금 말투에 프리셋으로 저장하지 않은 변경이 있습니다. 적용하면 사라집니다.",
+    botFolder: "봇 폴더",
+    recordsTone: "말투 기록",
+    recordsBoth: "말투와 연결 기록",
+    followsShared: (name) => `${name}: 이제 전체 말투를 따름`,
+    recordRemoved: (name) => `${name}의 기록 삭제됨`,
+    connectedBot: (name) => `${name}의 연결 설정됨`,
+    savedAs: (slug) => `프리셋은 공통 보관함에 저장됐습니다. slug: ${slug}`,
+    hookConfigured: (agent) => `${agent}: 훅 설정됨, 이 봇에서만`,
+    oneStep: "남은 단계",
+    codexStep: "Codex에서 /hooks를 열어 ToneDial 훅을 검토하고 켜세요. 켜기 전에는 말투가 전달되지 않습니다.",
+    claudeStep: "이 폴더에서 Claude Code를 시작하세요. 폴더를 신뢰하는지 물으면 확인하고 수락하세요. 그 전에는 말투가 전달되지 않습니다.",
+    notObserved: "새 대화부터 적용됩니다. 실제 전달은 아직 확인하지 않았습니다.",
+    another: "다른 봇도 정할까요?",
+    missingFolder: (tone) => `이 폴더가 없습니다. 정해 둔 말투: ${tone}`,
+    moveTone: "다른 봇에 옮기기",
+    removeRecord: "기록 지우기",
+    leaveRecord: "그대로 두기",
+    presetStays: "기록을 지워도 보관함의 프리셋은 남습니다.",
+    moveWhere: (tone) => `말투를 옮길 봇을 고르세요. 옮길 말투: ${tone}`,
+    moveReplaces: "고른 봇의 지금 말투를 바꿉니다. 보관함의 프리셋은 남습니다.",
+    recordUnreadable: "이 봇의 기록을 읽을 수 없어 어떤 에이전트를 쓰는지 알 수 없습니다.",
   },
   folder: {
     thisFolder: "이 폴더의 말투",
