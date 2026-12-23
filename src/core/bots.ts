@@ -10,9 +10,9 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { physicalFolder } from "./folders.ts";
 import { AGENT_TOOLS, type AgentTool } from "./paths.ts";
 
-export const BOT_TOOLS = ["orca", "hermes"] as const;
+export const BOT_TOOLS = ["orca", "hermes", "openclaw"] as const;
 export type BotTool = (typeof BOT_TOOLS)[number];
-export const BOT_TOOL_LABELS: Record<BotTool, string> = { orca: "Orca", hermes: "Hermes" };
+export const BOT_TOOL_LABELS: Record<BotTool, string> = { orca: "Orca", hermes: "Hermes", openclaw: "OpenClaw" };
 
 export type Bot = {
   /** `tool:id`, which names one bot even when two tools use the same folder name. */
@@ -106,14 +106,69 @@ function hermesBots(env: NodeJS.ProcessEnv, home: string): ToolBots {
   return { bots, search: { tool: "hermes", path: root, state: searchState(children(root)) }, kept };
 }
 
+const expand = (path: string, env: NodeJS.ProcessEnv): string => resolve(path.replace(/^~(?=$|[/\\])/, env.HOME?.trim() || homedir()));
+const openclawState = (env: NodeJS.ProcessEnv): string => expand(env.OPENCLAW_STATE_DIR?.trim() || "~/.openclaw", env);
+const object = (value: unknown): Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+/**
+ * OpenClaw's settings, which can hold credentials: callers take only bot ids, workspace folders and
+ * the hook switch, and never show or keep anything else. `{}` when there is no file; null when it
+ * is not plain JSON, which OpenClaw also accepts.
+ */
+export function openclawSettings(env: NodeJS.ProcessEnv): Record<string, unknown> | null {
+  const path = env.OPENCLAW_CONFIG_PATH?.trim() ? expand(env.OPENCLAW_CONFIG_PATH.trim(), env) : join(openclawState(env), "openclaw.json");
+  if (!existsSync(path)) return {};
+  try {
+    const parsed: unknown = JSON.parse(readRecord(path, 1024 * 1024) ?? "null");
+    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
+const AGENT_ID = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+
+/** OpenClaw gives each agent a workspace folder, and loads hooks for all of them from its state folder. */
+function openclawBots(env: NodeJS.ProcessEnv): ToolBots {
+  const state = openclawState(env);
+  const names = children(state);
+  const search: BotSearch = { tool: "openclaw", path: state, state: searchState(names) };
+  if (names === undefined || names === null) return { bots: [], search, kept: null };
+  const settings = openclawSettings(env);
+  const agents = object(object(settings).agents);
+  const defaults = text(object(agents.defaults).workspace);
+  const listed = (Array.isArray(agents.list) ? agents.list.map((entry) => [object(entry).id, object(entry)] as const)
+    : Object.entries(object(agents.entries)).map(([id, entry]) => [id, object(entry)] as const))
+    .map(([id, entry]) => ({ id: typeof id === "string" ? id.trim().toLowerCase() : "", entry })).filter(({ id }) => AGENT_ID.test(id));
+  // Unreadable settings still leave the folders OpenClaw made, named after their agents.
+  if (settings === null) {
+    listed.push(...names.filter((name) => name.startsWith("workspace-")).map((name) => name.slice("workspace-".length))
+      .filter((id) => AGENT_ID.test(id)).map((id) => ({ id, entry: { workspace: join(state, `workspace-${id}`) } })));
+  }
+  if (!listed.length || settings === null) listed.unshift({ id: "main", entry: { workspace: defaults ?? join(state, "workspace") } });
+  // Ids that differ only in letter case name one agent.
+  const unique = listed.filter(({ id }, index) => listed.findIndex((other) => other.id === id) === index);
+  const marked = unique.filter(({ entry }) => entry.default === true);
+  const owner = marked.length === 1 ? marked[0] : unique.length === 1 ? unique[0] : undefined;
+  const bots = unique.map((agent): Bot => {
+    const { id, entry } = agent;
+    const shared = agent === owner ? defaults ?? join(state, "workspace") : defaults ? join(defaults, id) : join(state, `workspace-${id}`);
+    const folder = physical(expand(text(entry.workspace) ?? shared, env));
+    return { id: `openclaw:${id}`, tool: "openclaw", name: id, agent: null, folder, host: physical(state), exists: isDirectory(folder), unreadable: settings === null };
+  });
+  return { bots, search, kept: null };
+}
+
 /**
  * Every bot in the known locations, then assigned folders that are gone but sat where a tool keeps
  * its bots. `assigned` is the folder list of the saved settings.
  */
 export function findBots(env: NodeJS.ProcessEnv, assigned: readonly string[] = []): BotScan {
   const home = resolve(env.HOME?.trim() || homedir());
-  const tools = [orcaBots(home), hermesBots(env, home)];
-  const bots = tools.flatMap((tool) => tool.bots);
+  const tools = [orcaBots(home), hermesBots(env, home), openclawBots(env)];
+  // An OpenClaw agent that never ran has no workspace yet, so there is no folder to give a tone.
+  const bots = tools.flatMap((tool) => tool.bots).filter((bot) => bot.exists || assigned.includes(bot.folder));
   for (const folder of assigned) {
     if (isDirectory(folder) || bots.some((bot) => bot.folder === folder)) continue;
     const owner = tools.find(({ kept }) => kept !== null && dirname(folder) === physical(kept));
