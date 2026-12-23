@@ -18,7 +18,8 @@
   "imageSha256": "60829554c5e092f562122cb207d4a44562ce154543a12872b731a08f18d3f8ad",
   "inputs": {
     "scripts/dial-frame.ts": "71ba709632f41d76e5d36bdcf7bdcdb864459b56b9e351622d6e54117dc1205a",
-    "src/ui/dial.ts": "cbe95dc50b173c82c136dfd53d929b3132adf5f096301d17f29c6dcafc32e92c",
+    "src/ui/dial.ts": "39a61079650411357d29f53942fbc1905d431c26c84b4a785bf2a3ec0e9ccb51",
+    "src/ui/screen.ts": "3ebfe0045aab61bc4822e6e5424c38d8d3d061d93bd20feb673466b8d91b4010",
     "src/ui/gauge.ts": "707397dd97dd4239b420e454356509cac4c95e797999c6d46b56a164c8243b85",
     "src/ui/prompt.ts": "7fb2f40cab58fe5d8b0c596805dbb1ce7cb1d7acb22cc483492e9ce47ff7d544",
     "src/ui/style.ts": "2dc560ebc69677d391ec8ab39817c3a89545d6b8b603c080a7f6d09a75450a8e",
