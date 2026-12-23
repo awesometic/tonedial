@@ -10,6 +10,7 @@ import { OwnershipConflict, isConfigV2, type Config, type ConfigV2, type WiringR
 import type { Messages } from "../core/i18n.ts";
 import { canonicalDestination, readerPath, type Paths } from "../core/paths.ts";
 import { planChange, type Change } from "./apply.ts";
+import { HERMES } from "./hermes.ts";
 import { assertRecordedTextAccess, contentHash, detachRegistration, recordFileChange, registrationKey } from "./ownership.ts";
 import type { ConnectionStatus } from "./status.ts";
 
@@ -34,7 +35,7 @@ export type BotHost = {
   switched: (bot: Bot, env: NodeJS.ProcessEnv) => HostSwitch;
 };
 
-export const BOT_HOSTS: Partial<Record<BotTool, BotHost>> = {};
+export const BOT_HOSTS: Partial<Record<BotTool, BotHost>> = { hermes: HERMES };
 
 export const botHost = (bot: Bot | null | undefined): BotHost | null => bot && bot.host !== null ? BOT_HOSTS[bot.tool] ?? null : null;
 

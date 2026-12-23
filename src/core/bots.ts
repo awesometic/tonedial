@@ -10,9 +10,9 @@ import { basename, dirname, join, resolve, sep } from "node:path";
 import { physicalFolder } from "./folders.ts";
 import { AGENT_TOOLS, type AgentTool } from "./paths.ts";
 
-export const BOT_TOOLS = ["orca"] as const;
+export const BOT_TOOLS = ["orca", "hermes"] as const;
 export type BotTool = (typeof BOT_TOOLS)[number];
-export const BOT_TOOL_LABELS: Record<BotTool, string> = { orca: "Orca" };
+export const BOT_TOOL_LABELS: Record<BotTool, string> = { orca: "Orca", hermes: "Hermes" };
 
 export type Bot = {
   /** `tool:id`, which names one bot even when two tools use the same folder name. */
@@ -92,13 +92,27 @@ function orcaBots(home: string): ToolBots {
   return { bots, search: { tool: "orca", path: root, state: searchState(names) }, kept: root };
 }
 
+const HERMES_MARKS = ["config.yaml", ".env", "SOUL.md", "profile.yaml", "auth.json", "state.db"];
+
+/** Hermes runs a default bot in its own folder and named ones under `profiles`. Only their presence is read. */
+function hermesBots(env: NodeJS.ProcessEnv, home: string): ToolBots {
+  const set = resolve(env.HERMES_HOME?.trim() || join(home, ".hermes"));
+  const root = basename(dirname(set)) === "profiles" ? dirname(dirname(set)) : set;
+  const kept = join(root, "profiles");
+  const bot = (id: string, path: string): Bot[] => HERMES_MARKS.some((mark) => existsSync(join(path, mark)))
+    ? [{ id: `hermes:${id}`, tool: "hermes", name: id, agent: null, folder: physical(path), host: physical(path), exists: true, unreadable: false }] : [];
+  const bots = [...bot("default", root),
+    ...(children(kept) ?? []).filter((id) => /^[a-z0-9][a-z0-9_-]{0,63}$/.test(id)).flatMap((id) => bot(id, join(kept, id)))];
+  return { bots, search: { tool: "hermes", path: root, state: searchState(children(root)) }, kept };
+}
+
 /**
  * Every bot in the known locations, then assigned folders that are gone but sat where a tool keeps
  * its bots. `assigned` is the folder list of the saved settings.
  */
 export function findBots(env: NodeJS.ProcessEnv, assigned: readonly string[] = []): BotScan {
   const home = resolve(env.HOME?.trim() || homedir());
-  const tools = [orcaBots(home)];
+  const tools = [orcaBots(home), hermesBots(env, home)];
   const bots = tools.flatMap((tool) => tool.bots);
   for (const folder of assigned) {
     if (isDirectory(folder) || bots.some((bot) => bot.folder === folder)) continue;
