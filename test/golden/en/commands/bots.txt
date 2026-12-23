@@ -1,0 +1,16 @@
+status: 0
+--- stdout --- [bytes=467; endsWithNewline=true]
+ToneDial · bots                                                         2 bots
+
+  Name            Tone                       Connection     Agent
+  Orca
+  Quill           Caring Brother (shared)    not connected  Codex CLI
+  Scout           Right Hand                 not connected  Claude Code
+
+  Shared tone     Caring Brother             not connected
+
+  Connection is read from settings files. Actual delivery was not checked.
+
+  tonedial use <slug> --bot quill
+--- stderr --- [bytes=0; endsWithNewline=false]
+

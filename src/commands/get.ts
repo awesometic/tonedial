@@ -18,7 +18,7 @@ export function settingHelp(key: SettableKey, copy: Catalogue): string[] {
 }
 
 export function runGet(ctx: Ctx, args: string[]): CommandResult {
-  const { change, config } = planTone(ctx);
+  const { change, config } = planTone(ctx, { effective: true });
   if (change.before === null) throw new ConfigError(ctx.t.test.missingConfig);
   const all = settingValues(config);
   const [requested] = args;

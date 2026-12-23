@@ -23,7 +23,7 @@ import { connections, riders, type Connection } from "../wiring/scopes.ts";
 import { inspectContextConsumers } from "../wiring/targets.ts";
 
 export function runShow(ctx: Ctx, args: string[]): CommandResult {
-  const { change: configChange, config } = planTone(ctx);
+  const { change: configChange, config } = planTone(ctx, { effective: true });
   const ui = ctx.ui;
   const [slug] = args;
   const library = inspectPresetLibrary(ctx.paths.presets, ctx.t);

@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=4496; endsWithNewline=true]
+--- stdout --- [bytes=4629; endsWithNewline=true]
 tonedial — give your coding agent a character and keep it in every project
 
 tonedial <command> [options]
@@ -37,6 +37,7 @@ Preset library
   edit [preset <slug>]     open settings or a preset in $EDITOR
 
 Connections
+  bots                     list bots and set a tone for each
   init                     set up and refresh bundled files
   wire [tool]              connect an agent in the chosen scope · no args
                            prompts
@@ -55,6 +56,7 @@ Options
   --here                   this folder's tone · connections: current project
   --project=DIR            that folder's tone · connections: another project
                            directory
+  --bot=NAME               one bot's tone · connections: that bot only
   --migrate-legacy         init: approve validated older state
   --auto                   skip approval prompt · always show diff
   --dry-run                show changes · write nothing

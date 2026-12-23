@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=4944; endsWithNewline=true]
+--- stdout --- [bytes=5095; endsWithNewline=true]
 tonedial — 코딩 에이전트에 캐릭터를 더하고 모든 프로젝트에서 유지합니다
 
 tonedial <command> [options]
@@ -35,6 +35,7 @@ tonedial <command> [options]
   edit [preset <slug>]     설정이나 프리셋을 $EDITOR로 열기
 
 연결
+  bots                     봇 목록 확인과 봇마다 말투 정하기
   init                     초기 설정과 기본 파일 갱신
   wire [tool]              선택한 범위에 에이전트 연결 · 인자 없으면 직접 선택
   unwire [tool]            에이전트 연결 해제 · 인자 없으면 직접 선택
@@ -50,6 +51,7 @@ tonedial <command> [options]
                            시 범위 명시용
   --here                   이 폴더의 말투 · 연결: 현재 프로젝트
   --project=DIR            그 폴더의 말투 · 연결: 다른 프로젝트 디렉터리
+  --bot=NAME               봇 하나의 말투 · 연결: 그 봇에서만
   --migrate-legacy         init: 검증된 이전 상태를 옮기도록 승인
   --auto                   승인 질문 생략 · diff는 계속 표시
   --dry-run                변경 내용만 표시 · 기록하지 않음

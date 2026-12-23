@@ -135,6 +135,34 @@ export type Messages = {
     offNotice: string;
     status: (enabled: boolean) => string;
   };
+  /** Bots: named folders that other tools keep, each with a tone of its own. */
+  bots: {
+    ambiguous: (name: string, count: number) => string;
+    notFound: (name: string) => string;
+    toneOf: (name: string) => string;
+    applied: (name: string, preset: string) => string;
+    unsupportedAgent: (agent: string | null) => string;
+    connectedNow: (agent: string) => string;
+    notConnectedYet: (agent: string) => string;
+    connectionAttention: (agent: string) => string;
+    count: (count: number) => string;
+    columns: { name: string; tone: string; connection: string; agent: string };
+    projects: string;
+    /** Notes in parentheses after a tone's name. */
+    inherited: string;
+    fromParent: string;
+    edited: string;
+    state: Record<"connected" | "not-connected" | "needs-attention" | "hook-off", string>;
+    searched: Record<"found" | "missing" | "unreadable", string>;
+    configuredOnly: string;
+    allOff: string;
+    none: string;
+    checked: string;
+    foundBeforeSetup: (count: number) => string;
+    setupFirst: string;
+    sharedNow: (name: string, agents: string | null) => string;
+    elsewhere: string;
+  };
   /** Folder tones: which tone a command acts on and what stays unchanged. */
   folder: {
     thisFolder: string;
@@ -634,12 +662,12 @@ export type Messages = {
     /** Introduces the first-run commands someone who has just installed this should run. */
     firstSteps: string;
     examples: string;
-    commands: { on: string; off: string; init: string; set: string; get: string; address: string; persona: string; reset: string; show: string; create: string; save: string; list: string; edit: string; use: string; compile: string; export: string; import: string; wire: string; unwire: string; doctor: string; update: string; eject: string; test: string; benchmark: string };
-    flags: { global: string; here: string; project: string; migrateLegacy: string; auto: string; dryRun: string; lang: string; commands: string; tools: string; fix: string; rollback: string; quarantineOperation: string; fromOperation: string; fromPreset: string; restorePreset: string; preset: string; slug: string; acceptUsage: string; presets: string; models: string; requestLanguage: string; out: string; explain: string; check: string; json: string; verbose: string; color: string; version: string; help: string };
+    commands: { on: string; off: string; init: string; set: string; get: string; address: string; persona: string; reset: string; show: string; create: string; save: string; list: string; edit: string; use: string; compile: string; export: string; import: string; wire: string; unwire: string; doctor: string; update: string; eject: string; test: string; benchmark: string; bots: string };
+    flags: { global: string; here: string; project: string; bot: string; migrateLegacy: string; auto: string; dryRun: string; lang: string; commands: string; tools: string; fix: string; rollback: string; quarantineOperation: string; fromOperation: string; fromPreset: string; restorePreset: string; preset: string; slug: string; acceptUsage: string; presets: string; models: string; requestLanguage: string; out: string; explain: string; check: string; json: string; verbose: string; color: string; version: string; help: string };
     /** Tone commands' scope flags, shared by every tone command's help. */
-    toneFlags: { global: string; here: string; project: string };
+    toneFlags: { global: string; here: string; project: string; bot: string };
     /** Connection commands' scope flags, where the shared rows also describe tone scopes. */
-    connectionFlags: { global: string; here: string; project: string };
+    connectionFlags: { global: string; here: string; project: string; bot: string };
     /** One command's help, where a shared flag means something narrower than its global row. */
     commandFlags: Partial<Record<keyof Messages["help"]["commands"], Partial<Record<keyof Messages["help"]["flags"], string>>>>;
   };
@@ -810,6 +838,34 @@ const enMessages: Messages = {
     openConversation: "Open conversations may retain an earlier tone. Use a new conversation to compare without ToneDial.",
     offNotice: "ToneDial is off, so new conversations get no tone until you turn it back on.",
     status: (enabled) => `ToneDial ${enabled ? "on" : "off"}`,
+  },
+  bots: {
+    ambiguous: (name, count) => `${count} bots are named ${name}, so nothing was changed. Rerun with one of them:`,
+    notFound: (name) => `No bot is named ${name}. To see the bots ToneDial found:`,
+    toneOf: (name) => `Tone for ${name}`,
+    applied: (name, preset) => `${preset} applied to ${name}`,
+    unsupportedAgent: (agent) => agent === null
+      ? "This bot's record names no agent, so ToneDial cannot tell whether the tone is delivered."
+      : `ToneDial does not connect ${agent}, so this tone is not delivered.`,
+    connectedNow: (agent) => `${agent} connected · applies to new conversations`,
+    notConnectedYet: (agent) => `${agent} is not connected, so nothing is delivered yet.`,
+    connectionAttention: (agent) => `The ToneDial hook for ${agent} needs attention, so this tone may not be delivered.`,
+    count: (count) => `${count} bot${count === 1 ? "" : "s"}`,
+    columns: { name: "Name", tone: "Tone", connection: "Connection", agent: "Agent" },
+    projects: "Projects",
+    inherited: "shared",
+    fromParent: "parent folder",
+    edited: "edited",
+    state: { connected: "connected", "not-connected": "not connected", "needs-attention": "check hook", "hook-off": "hook off" },
+    searched: { found: "found", missing: "not found", unreadable: "cannot be read" },
+    configuredOnly: "Connection is read from settings files. Actual delivery was not checked.",
+    allOff: "ToneDial is off, so no bot receives a tone.",
+    none: "No bots found.",
+    checked: "Checked",
+    foundBeforeSetup: (count) => `Found ${count} bot${count === 1 ? "" : "s"}. ToneDial is not set up yet.`,
+    setupFirst: "Choose the shared tone first, then set each bot.",
+    sharedNow: (name, agents) => `Shared tone: ${name} · ${agents === null ? "no agent connected" : `connected: ${agents}`}`,
+    elsewhere: "For a bot kept elsewhere, set its tone from its own folder.",
   },
   folder: {
     thisFolder: "Tone for this folder",
@@ -1337,6 +1393,7 @@ const enMessages: Messages = {
     firstSteps: "To get started, set up, preview and adjust your tone, then connect an agent:",
     examples: "Examples",
     commands: {
+      bots: "list bots and set a tone for each",
       benchmark: "compare bundled presets against a no-tone control",
       on: "resume saved tone delivery",
       off: "pause tone delivery · keep settings and TONE.md",
@@ -1371,6 +1428,7 @@ const enMessages: Messages = {
       global: "shared tone · connections: global scope (default) · state it for --auto writes",
       here: "this folder's tone · connections: current project",
       project: "that folder's tone · connections: another project directory",
+      bot: "one bot's tone · connections: that bot only",
       migrateLegacy: "init: approve validated older state",
       auto: "skip approval prompt · always show diff",
       dryRun: "show changes · write nothing",
@@ -1393,8 +1451,8 @@ const enMessages: Messages = {
       version: "version · --verbose adds Node and schema",
       help: "this text",
     },
-    toneFlags: { global: "the shared tone, even in a folder with its own tone", here: "this folder's own tone · use/create assign one", project: "that folder's own tone" },
-    connectionFlags: { global: "global scope (default) · state it for --auto writes", here: "current project scope", project: "another project directory" },
+    toneFlags: { global: "the shared tone, even in a folder with its own tone", here: "this folder's own tone · use/create assign one", project: "that folder's own tone", bot: "one bot's own tone, by name · use/create assign one" },
+    connectionFlags: { global: "global scope (default) · state it for --auto writes", here: "current project scope", project: "another project directory", bot: "that bot only, by name" },
     commandFlags: {
       test: { dryRun: "show the launch plan · start nothing", project: "folder the conversation runs in" },
       update: { auto: "run the update without asking" },
@@ -1680,6 +1738,34 @@ const koMessages: Messages = {
     openConversation: "열린 대화에는 이전 말투가 남을 수 있습니다. ToneDial 없이 비교하려면 새 대화를 여세요.",
     offNotice: "ToneDial이 꺼져 있어 다시 켜기 전까지 새 대화에는 말투가 전달되지 않습니다.",
     status: (enabled) => `ToneDial ${enabled ? "켜짐" : "꺼짐"}`,
+  },
+  bots: {
+    ambiguous: (name, count) => `이름이 ${name}인 봇이 ${count}개 있어 아무것도 바꾸지 않았습니다. 하나를 골라 다시 실행하세요:`,
+    notFound: (name) => `이름이 ${name}인 봇이 없습니다. 찾은 봇을 보려면:`,
+    toneOf: (name) => `${name}의 말투`,
+    applied: (name, preset) => `${name}에 ${preset} 적용됨`,
+    unsupportedAgent: (agent) => agent === null
+      ? "이 봇의 기록에 에이전트가 없어 말투가 전달되는지 알 수 없습니다."
+      : `ToneDial이 연결할 수 없는 에이전트(${agent})라서 이 말투는 전달되지 않습니다.`,
+    connectedNow: (agent) => `${agent} 연결됨 · 새 대화부터 적용`,
+    notConnectedYet: (agent) => `${agent} 연결이 없어 아직 전달되지 않습니다.`,
+    connectionAttention: (agent) => `${agent}의 ToneDial 훅을 확인해야 합니다. 이 말투가 전달되지 않을 수 있습니다.`,
+    count: (count) => `봇 ${count}개`,
+    columns: { name: "이름", tone: "말투", connection: "연결", agent: "에이전트" },
+    projects: "프로젝트",
+    inherited: "전체",
+    fromParent: "상위 폴더",
+    edited: "변경됨",
+    state: { connected: "연결됨", "not-connected": "연결 안 됨", "needs-attention": "확인 필요", "hook-off": "훅 꺼짐" },
+    searched: { found: "찾음", missing: "없음", unreadable: "읽을 수 없음" },
+    configuredOnly: "연결은 설정 파일 기준입니다. 실제 전달은 확인하지 않았습니다.",
+    allOff: "ToneDial이 꺼져 있어 어느 봇에도 말투가 전달되지 않습니다.",
+    none: "봇을 찾지 못했습니다.",
+    checked: "확인한 위치",
+    foundBeforeSetup: (count) => `봇 ${count}개를 찾았습니다. 아직 초기 설정 전입니다.`,
+    setupFirst: "전체 말투를 먼저 정하면 이어서 봇마다 정할 수 있습니다.",
+    sharedNow: (name, agents) => `전체 말투: ${name} · ${agents === null ? "연결된 에이전트 없음" : `연결: ${agents}`}`,
+    elsewhere: "다른 곳에 있는 봇은 그 봇의 폴더에서 말투를 정하세요.",
   },
   folder: {
     thisFolder: "이 폴더의 말투",
@@ -2209,6 +2295,7 @@ const koMessages: Messages = {
     firstSteps: "처음이라면 초기 설정, 미리보기, 말투 조정, 에이전트 연결 순서로 진행하세요:",
     examples: "사용 예",
     commands: {
+      bots: "봇 목록 확인과 봇마다 말투 정하기",
       benchmark: "번들 프리셋과 말투를 적용하지 않은 대조군 비교",
       on: "저장한 말투 전달 재개",
       off: "말투 전달 일시 중지 · 설정·TONE.md 유지",
@@ -2243,6 +2330,7 @@ const koMessages: Messages = {
       global: "전체 말투 · 연결: 전역 범위(기본값) · --auto 실행 시 범위 명시용",
       here: "이 폴더의 말투 · 연결: 현재 프로젝트",
       project: "그 폴더의 말투 · 연결: 다른 프로젝트 디렉터리",
+      bot: "봇 하나의 말투 · 연결: 그 봇에서만",
       migrateLegacy: "init: 검증된 이전 상태를 옮기도록 승인",
       auto: "승인 질문 생략 · diff는 계속 표시",
       dryRun: "변경 내용만 표시 · 기록하지 않음",
@@ -2265,8 +2353,8 @@ const koMessages: Messages = {
       version: "버전 · --verbose로 Node와 스키마 확인",
       help: "이 화면",
     },
-    toneFlags: { global: "폴더에 따로 지정한 말투가 있어도 전체 말투", here: "이 폴더의 말투 · use/create는 새로 지정", project: "그 폴더의 말투" },
-    connectionFlags: { global: "전역 범위(기본값) · --auto 실행 시 범위 명시용", here: "현재 프로젝트 범위", project: "다른 프로젝트 디렉터리" },
+    toneFlags: { global: "폴더에 따로 지정한 말투가 있어도 전체 말투", here: "이 폴더의 말투 · use/create는 새로 지정", project: "그 폴더의 말투", bot: "이름으로 고른 봇의 말투 · use/create는 새로 지정" },
+    connectionFlags: { global: "전역 범위(기본값) · --auto 실행 시 범위 명시용", here: "현재 프로젝트 범위", project: "다른 프로젝트 디렉터리", bot: "이름으로 고른 봇에서만" },
     commandFlags: {
       test: { dryRun: "실행 계획만 표시 · 아무것도 시작하지 않음", project: "대화를 실행할 폴더" },
       update: { auto: "묻지 않고 업데이트 실행" },

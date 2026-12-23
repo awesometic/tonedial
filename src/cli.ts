@@ -2,11 +2,8 @@
 
 import { parseArgs } from "node:util";
 
-import { ConfigError, OwnershipConflict, PresetNotFound, SETTING_KEYS, SettingsUnreadable, ToolsRequired, isConfigV2, nearest } from "./core/config.ts";
+import { ConfigError, OwnershipConflict, PresetNotFound, SETTING_KEYS, SettingsUnreadable, ToolsRequired, nearest } from "./core/config.ts";
 import { AXIS_ORDER } from "./core/anchors.ts";
-import { compile } from "./core/compile.ts";
-import { toCompileInput } from "./core/resolve.ts";
-import { inspectContextLayout } from "./core/seeds.ts";
 import { OperationError, inspectOperations } from "./core/operations.ts";
 import { RegionError } from "./wiring/region.ts";
 import { connectionScopeFlag, installShape, resolveAgentPaths, resolvePaths, shellQuote, type AgentPaths, type Paths } from "./core/paths.ts";
@@ -14,12 +11,14 @@ import { catalogue, configLanguage, detectLanguage, messages, type Catalogue, ty
 import { isColourMode, palette, type Palette } from "./ui/style.ts";
 import { cells, maxCells, resolveBudget, wrap } from "./ui/width.ts";
 import { interactive } from "./ui/prompt.ts";
+import { BOT_TOOL_LABELS, findBots, matchBots, type Bot } from "./core/bots.ts";
 import { humanText, isCopyableLine, isRiskNotice, nextStep, riskNotice } from "./ui/format.ts";
 import { ApprovalRequired, type Change } from "./wiring/apply.ts";
 import { ScopeRequired, projectIsHome } from "./wiring/scopes.ts";
 
-import { planConfig, runCompile, type ToneTarget } from "./commands/compile.ts";
+import { planConfig, requireCurrentState, runCompile, type ToneTarget } from "./commands/compile.ts";
 import { runExport, runImport } from "./commands/transfer.ts";
+import { runBots } from "./commands/bots.ts";
 import { runList } from "./commands/list.ts";
 import { runEdit } from "./commands/edit.ts";
 import { runUpdate } from "./commands/update.ts";
@@ -55,6 +54,8 @@ export type Flags = {
   /** Expand human-readable help, diagnostics, and approval previews. Never changes JSON. */
   verbose: boolean;
   project: string | null;
+  /** One bot by name. It is resolved to its folder once, and `project` then holds that folder. */
+  bot?: string | null;
   check: boolean;
   explain: boolean;
   /** Explicit global selection. The effective connection default is resolved separately. */
@@ -94,11 +95,11 @@ export type Flags = {
   tools: string | null;
 };
 
-const FLAG_NAMES = ["project", "check", "explain", "global", "here", "migrateLegacy", "auto", "dryRun", "fix", "rollback", "quarantineOperation", "fromOperation", "fromPreset", "restorePreset", "preset", "slug", "acceptUsage", "presets", "models", "requestLanguage", "out", "lang", "commands", "tools"] as const;
+const FLAG_NAMES = ["project", "bot", "check", "explain", "global", "here", "migrateLegacy", "auto", "dryRun", "fix", "rollback", "quarantineOperation", "fromOperation", "fromPreset", "restorePreset", "preset", "slug", "acceptUsage", "presets", "models", "requestLanguage", "out", "lang", "commands", "tools"] as const;
 
 /** Command-line spelling for each flag, where it differs from the field name. */
 const FLAG_SPELLING: Record<(typeof FLAG_NAMES)[number], string> = {
-  project: "project", check: "check", explain: "explain",
+  project: "project", bot: "bot", check: "check", explain: "explain",
   global: "global", auto: "auto", dryRun: "dry-run", fix: "fix", lang: "lang", commands: "commands",
   tools: "tools", rollback: "rollback", here: "here", migrateLegacy: "migrate-legacy",
   quarantineOperation: "quarantine-operation",
@@ -141,6 +142,8 @@ export type Ctx = {
   env: NodeJS.ProcessEnv;
   /** What this invocation says, in the language the config names. Resolved once, like `ui`. */
   t: Messages;
+  /** The bot `--bot` named, already resolved to the folder this invocation acts on. */
+  bot?: Bot;
   /** The parsed output mode, also needed when a command hands stdio to an external editor. */
   asJson: boolean;
   /** JSON and non-terminal calls never ask questions. */
@@ -160,7 +163,7 @@ export type Ctx = {
 };
 
 /** Tone commands select the shared tone or one folder's tone with these. */
-const TONE_SCOPE = ["global", "here", "project"] as const;
+const TONE_SCOPE = ["global", "here", "project", "bot"] as const;
 
 /** Each command declares its accepted flags and positional limit; null means unlimited. */
 const COMMANDS: Record<
@@ -183,17 +186,18 @@ const COMMANDS: Record<
   create: { run: runCreate, flags: ["slug", "auto", "dryRun", ...TONE_SCOPE], max: null, context: "state" },
   save: { run: runSave, flags: ["slug", ...TONE_SCOPE], max: null, context: "state" },
   list: { run: runList, flags: [], max: 0 },
+  bots: { run: runBots, flags: [], max: 0 },
   edit: { run: runEdit, flags: ["dryRun"], max: 2, context: "state" },
   update: { run: runUpdate, flags: ["global", "auto", "dryRun"], max: 0 },
   use: { run: runUse, flags: [...TONE_SCOPE], max: 1, context: "state" },
   compile: { run: runCompile, flags: ["check", ...TONE_SCOPE], max: 0, context: "state" },
   export: { run: runExport, flags: [], max: 1 },
   import: { run: runImport, flags: [], max: 1, context: "state" },
-  wire: { run: runWire, flags: ["global", "here", "project", "auto", "dryRun", "tools"], max: 1, context: "state" },
-  unwire: { run: runUnwire, flags: ["global", "here", "project", "auto", "dryRun"], max: 1 },
+  wire: { run: runWire, flags: ["global", "here", "project", "bot", "auto", "dryRun", "tools"], max: 1, context: "state" },
+  unwire: { run: runUnwire, flags: ["global", "here", "project", "bot", "auto", "dryRun"], max: 1 },
   init: { run: runInit, flags: ["global", "here", "project", "migrateLegacy", "auto", "dryRun", "lang", "commands", "tools"], max: 0, context: "setup" },
   // Doctor checks mutation permission after its recovery-first diagnosis, even with bad config.
-  doctor: { run: runDoctor, flags: ["global", "here", "project", "auto", "dryRun", "fix", "rollback", "quarantineOperation", "fromOperation", "fromPreset", "restorePreset", "tools"], max: 0 },
+  doctor: { run: runDoctor, flags: ["global", "here", "project", "bot", "auto", "dryRun", "fix", "rollback", "quarantineOperation", "fromOperation", "fromPreset", "restorePreset", "tools"], max: 0 },
   eject: { run: runEject, flags: ["global", "here", "project", "auto", "dryRun"], max: 0 },
 };
 
@@ -240,6 +244,7 @@ const COMMAND_GROUPS: [keyof Messages["help"]["groups"], CommandRow[]][] = [
     ["edit", "edit [preset <slug>]"],
   ]],
   ["agents", [
+    ["bots", "bots"],
     ["init", "init"],
     ["wire", "wire [tool]"],
     ["unwire", "unwire [tool]"],
@@ -269,9 +274,10 @@ const COMMAND_EXAMPLES: Record<keyof Messages["help"]["commands"], readonly stri
     'tonedial create Jarvis "persona.note=Dry wit" --auto'],
   save: ["tonedial save", 'tonedial save "My Tone"'],
   list: ["tonedial list"],
+  bots: ["tonedial bots", "tonedial use right-hand --bot scout", "tonedial wire --bot scout"],
   edit: ["tonedial edit", "tonedial edit preset my-tone"],
   update: ["tonedial update --dry-run"],
-  use: ["tonedial use caring-brother", "tonedial use ego-sword --here", "tonedial use global --here"],
+  use: ["tonedial use caring-brother", "tonedial use ego-sword --here", "tonedial use right-hand --bot scout", "tonedial use global --here"],
   compile: ["tonedial compile --check"],
   export: ["tonedial export caring-brother > caring-brother.json"],
   import: ["tonedial import ./caring-brother.json", "tonedial import https://example.com/my-tone.json"],
@@ -287,6 +293,7 @@ const FLAG_SYNTAX: [keyof Messages["help"]["flags"], string][] = [
   ["global", "--global"],
   ["here", "--here"],
   ["project", "--project=DIR"],
+  ["bot", "--bot=NAME"],
   ["migrateLegacy", "--migrate-legacy"],
   ["auto", "--auto"],
   ["dryRun", "--dry-run"],
@@ -487,6 +494,7 @@ export async function run(
     version: { type: "boolean", default: false },
     color: { type: "string", default: "auto" },
     project: { type: "string" },
+    bot: { type: "string" },
     check: { type: "boolean", default: false },
     explain: { type: "boolean", default: false },
     global: { type: "boolean", default: false },
@@ -613,6 +621,7 @@ export async function run(
   const flags: Flags = {
     verbose: parsed.values.verbose === true,
     project: typeof parsed.values.project === "string" ? parsed.values.project : null,
+    bot: parsed.values.bot ?? null,
     check: parsed.values.check === true,
     explain: parsed.values.explain === true,
     global: parsed.values.global === true,
@@ -650,7 +659,7 @@ export async function run(
   }
   // Two destination flags name two destinations, and `resolveAgentPaths` would silently keep the
   // home. For `eject` that is not cosmetic — it changes which files come out.
-  if (Number(flags.global) + Number(flags.here === true) + Number(flags.project !== null) > 1) {
+  if (Number(flags.global) + Number(flags.here === true) + Number(flags.project !== null) + Number(flags.bot != null) > 1) {
     return fail(asJson, say.errors.twoDestinations, 2, uiErr);
   }
   if (flags.project !== null && flags.project.trim() === "") {
@@ -671,40 +680,30 @@ export async function run(
   let ctx: Ctx | null = null;
   try {
     const connection = CONNECTION_COMMANDS.includes(name);
-    const scopeExplicit = flags.global || flags.here === true || flags.project !== null;
-    const agent = resolveAgentPaths({ ...flags, global: flags.global || (connection && !scopeExplicit) }, env, cwd);
     const paths = resolvePaths(env);
     const t = messages(paths.config, env);
-    ctx = { paths, cwd, flags, ui, agent, env, t, asJson, canPrompt: !asJson && interactive(), scopeExplicit,
-      rerun: rerunCommand(name, rest, flags, connection && flags.rollback === null ? connectionScopeFlag(agent, cwd) : null),
+    let bot: Bot | undefined;
+    if (flags.bot != null) {
+      bot = selectBot(flags.bot, env, { paths, t }, (id) => rerunCommand(name, rest, { ...flags, bot: id }, null));
+      if (!bot.exists && name === "wire") throw new ConfigError(t.folder.missingFolder(bot.folder));
+      flags.project = bot.folder;
+    }
+    const scopeExplicit = flags.global || flags.here === true || flags.project !== null;
+    const agent = resolveAgentPaths({ ...flags, global: flags.global || (connection && !scopeExplicit) }, env, cwd);
+    ctx = { paths, cwd, flags, ui, agent, env, t, asJson, canPrompt: !asJson && interactive(), scopeExplicit, ...(bot ? { bot } : {}),
+      rerun: rerunCommand(name, rest, flags, connection && flags.rollback === null && !bot ? connectionScopeFlag(agent, cwd) : null),
       ...(TONE_COMMANDS.includes(name) ? { rerunGlobal: rerunCommand(name, rest, flags, "--global") } : {}) };
     // Init and doctor own recovery-first diagnosis before enforcing ordinary write intent.
     if (connection && name !== "doctor" && name !== "init" && flags.auto && !flags.dryRun && !scopeExplicit) {
       throw new ScopeRequired(t);
     }
-    const scopeLabel = agent.live ? t.wiring.scopeGlobal : t.wiring.scopeHere;
+    const scopeLabel = bot ? `${BOT_TOOL_LABELS[bot.tool]} · ${humanText(bot.name)}` : agent.live ? t.wiring.scopeGlobal : t.wiring.scopeHere;
     const introduction = connection && name !== "init" && flags.rollback === null && !asJson
       ? [`  ${scopeLabel}`, `  ${humanText(agent.root)}`] : [];
     ctx.scopeShown = introduction.length > 0;
     const contextExempt = name === "compile" && flags.check;
     if (command.context !== undefined && command.context !== "setup" && !contextExempt) {
-      const { change, config } = planConfig(ctx);
-      const layout = inspectContextLayout(paths, change, t, {
-        config: change.before === null ? null : config,
-        expectedArtifact: compile(toCompileInput(config)),
-        instructionRoots: [agent.root, cwd, ...(env.HOME ? [env.HOME] : []),
-          ...(isConfigV2(config) ? Object.values(config.wiring.registrations).map(registration => registration.destination) : [])],
-      });
-      if (layout.cause === "overlap") throw new ConfigError(t.errors.stateInstructionOverlap(paths.root));
-      // The steps name the scope a plain `doctor` from here inspects: the command's own, or global.
-      const doctorScope = connectionScopeFlag(connection ? agent : resolveAgentPaths({ global: true, project: null }, env, cwd), cwd);
-      if (layout.cause === "operation") throw recoveryPendingError(paths, t, doctorScope);
-      if (layout.kind === "legacy" || layout.kind === "conflict" ||
-          layout.kind === "fresh") {
-        throw new ConfigError(t.errors.contextLayout(layout.kind, paths.root, `tonedial doctor ${doctorScope} --json`,
-        `tonedial doctor --fix ${doctorScope}`));
-      }
-      ctx.contextChecks = layout.checks;
+      requireCurrentState(ctx, connection);
     }
     // Disconnecting reads no settings, so it skips the gate above, but a held operation lock still
     // refuses its write. Say so now, with the commands for it, rather than after a preview.
@@ -841,11 +840,26 @@ function operationHeld(paths: Paths): boolean {
 function rerunCommand(name: string, args: string[], flags: Flags, scope: string | null): string {
   const quote = (value: string) => /^[\w@%+=:,./-]+$/.test(value) ? value : `"${shellQuote(value)}"`;
   const options = FLAG_NAMES.flatMap((flag) => {
-    if (flag === "auto" || flag === "dryRun" || scope !== null && (flag === "global" || flag === "here" || flag === "project")) return [];
+    if (flag === "auto" || flag === "dryRun" || scope !== null && (flag === "global" || flag === "here" || flag === "project" || flag === "bot")) return [];
+    // `--bot` filled in the folder it stands for.
+    if (flag === "project" && flags.bot != null) return [];
     const value = flags[flag];
     return value === true ? [`--${FLAG_SPELLING[flag]}`] : typeof value === "string" ? [`--${FLAG_SPELLING[flag]} ${quote(value)}`] : [];
   });
   return ["tonedial", name, ...args.map(quote), ...options, ...(scope === null ? [] : [scope])].join(" ");
+}
+
+/** The one bot a `--bot` name means. More than one, or none, changes nothing and names the choices. */
+function selectBot(query: string, env: NodeJS.ProcessEnv, ctx: Pick<Ctx, "paths" | "t">, rerun: (id: string) => string): Bot {
+  let assigned: string[] = [];
+  // Unreadable settings are the command's own refusal; they only hide bots whose folder is gone.
+  try { assigned = Object.keys(planConfig(ctx).config.folders ?? {}); } catch { /* reported by the command */ }
+  const { bots } = findBots(env, assigned);
+  const found = matchBots(bots, query);
+  if (found.length === 1) return found[0]!;
+  const commands = found.length ? found.map(({ id }) => rerun(id)) : ["tonedial bots"];
+  throw new ConfigError(`${found.length ? ctx.t.bots.ambiguous(query, found.length) : ctx.t.bots.notFound(query)}\n${commands.map((command) => `  ${command}`).join("\n")}`,
+    { reason: found.length ? "bot-ambiguous" : "bot-not-found", commands });
 }
 
 /** A named refusal adds its `reason` and the commands it offers; other failures carry neither. */

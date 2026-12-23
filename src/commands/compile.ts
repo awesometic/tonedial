@@ -6,15 +6,19 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { compile, measure, type SizeReport } from "../core/compile.ts";
 import { ConfigError, SettingsUnreadable, defaultConfig, isConfigV2, parseConfig, serializeConfig, type Config } from "../core/config.ts";
+import { botAgent, findBots, matchBots, type Bot } from "../core/bots.ts";
 import { coversHome, folderView, nearestFolder, physicalFolder, toFolderTone } from "../core/folders.ts";
-import { folderArtifactPath, readerPath, shellQuote } from "../core/paths.ts";
+import { connectionScopeFlag, folderArtifactPath, readerPath, resolveAgentPaths, shellQuote } from "../core/paths.ts";
 import { READER_SOURCE } from "../core/reader.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { assertPresetSelection, matchesPreset, resolvePreset, type PresetLibrary } from "../core/presets.ts";
-import { contextArtifactTargets, GUIDE_MD } from "../core/seeds.ts";
+import { contextArtifactTargets, GUIDE_MD, inspectContextLayout } from "../core/seeds.ts";
+import { recoveryPendingError } from "./rebuild.ts";
 import { claudeContextCap, humanText, nextStep, num, offNotice } from "../ui/format.ts";
 import { wrap } from "../ui/width.ts";
-import { captureRawEntry, gate, planChange, rawReadChange, rawReadCheck, type Change } from "../wiring/apply.ts";
+import { connectionStatus } from "../wiring/status.ts";
+import { TARGETS } from "../wiring/targets.ts";
+import { captureRawEntry, gate, planChange, rawReadChange, rawReadCheck, type Change, type GateOptions } from "../wiring/apply.ts";
 
 type ArtifactChange = Change & { contextCompanions?: Change[] };
 
@@ -48,7 +52,7 @@ export function unsavedEdits(ctx: Ctx, config: Config, library: PresetLibrary, b
 }
 
 /** Capture the config before any command reads or transforms it. */
-export function planConfig(ctx: Ctx): { change: Change; config: Config } {
+export function planConfig(ctx: Pick<Ctx, "paths" | "t">): { change: Change; config: Config } {
   try {
     const change = planChange(ctx.paths.config, (before) => before, ctx.t, undefined, ctx.paths.root);
     const config = change.before === null ? defaultConfig() : parseConfig(change.before, ctx.t);
@@ -58,6 +62,31 @@ export function planConfig(ctx: Ctx): { change: Change; config: Config } {
     if (cause instanceof ConfigError) throw new SettingsUnreadable(cause.message, ctx.paths.config, ctx.t, cause);
     throw cause;
   }
+}
+
+/**
+ * Refuse a state root that cannot take a write, and bind what was read here to that write. A command
+ * that writes more than once calls this again before each one.
+ */
+export function requireCurrentState(ctx: Ctx, connection = false): void {
+  const { paths, agent, cwd, env, t } = ctx;
+  const { change, config } = planConfig(ctx);
+  const layout = inspectContextLayout(paths, change, t, {
+    config: change.before === null ? null : config,
+    expectedArtifact: compile(toCompileInput(config)),
+    instructionRoots: [agent.root, cwd, ...(env.HOME ? [env.HOME] : []),
+      ...(isConfigV2(config) ? Object.values(config.wiring.registrations).map(registration => registration.destination) : [])],
+  });
+  if (layout.cause === "overlap") throw new ConfigError(t.errors.stateInstructionOverlap(paths.root));
+  // The steps name the scope a plain `doctor` from here inspects: the command's own, or global.
+  const doctorScope = connectionScopeFlag(connection ? agent : resolveAgentPaths({ global: true, project: null }, env, cwd), cwd);
+  if (layout.cause === "operation") throw recoveryPendingError(paths, t, doctorScope);
+  if (layout.kind === "legacy" || layout.kind === "conflict" ||
+      layout.kind === "fresh") {
+    throw new ConfigError(t.errors.contextLayout(layout.kind, paths.root, `tonedial doctor ${doctorScope} --json`,
+    `tonedial doctor --fix ${doctorScope}`));
+  }
+  ctx.contextChecks = layout.checks;
 }
 
 /** Which tone a tone command reads and writes, settled once by `planTone`. */
@@ -79,7 +108,7 @@ export type ToneTarget = {
  * working folder, else the shared tone. Only `assign` (use, create) may create a folder tone;
  * every other command refuses a folder that has none before anything is written.
  */
-export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolean; shared?: boolean } = {}): { change: Change; config: Config } {
+export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolean; shared?: boolean; effective?: boolean } = {}): { change: Change; config: Config } {
   const planned = planConfig(ctx);
   const { config } = planned;
   const { flags } = ctx;
@@ -88,9 +117,10 @@ export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolea
   // Without folder tones or a folder flag, the working folder is never resolved, exactly as before.
   const here = flags.here === true || config.folders !== undefined ? physicalFolder(ctx.cwd) : null;
   const nearest = here === null ? null : nearestFolder(config.folders, here);
-  const folder = shared ? null : exact
-    ? flags.here === true ? here : physicalFolder(resolve(ctx.cwd, flags.project!))
-    : nearest;
+  const named = !exact ? null : flags.here === true ? here : physicalFolder(resolve(ctx.cwd, flags.project!));
+  // Reading a bot without a tone of its own shows the tone its conversations receive.
+  const inherits = options.effective === true && ctx.bot !== undefined && config.folders?.[named!] === undefined;
+  const folder = shared ? null : inherits ? nearestFolder(config.folders, named!) : exact ? named : nearest;
   const flag = flags.global ? "--global" : exact ? flags.here === true ? "--here" : "--project" : null;
   ctx.tone = { folder, stored: structuredClone(config), flag, shadowed: folder === null ? nearest : null, created: false };
   if (folder === null) return planned;
@@ -145,9 +175,9 @@ export function serializeTone(ctx: Ctx, config: Config): string {
   return serializeConfig(stored, ctx.t);
 }
 
-/** The stored config without the selected folder's tone. */
-export function serializeRelease(ctx: Ctx): string {
-  const stored = structuredClone(ctx.tone!.stored);
+/** The stored config without the selected folder's tone, with any connection `config` gained. */
+export function serializeRelease(ctx: Ctx, config: Config = ctx.tone!.stored): string {
+  const stored = { ...structuredClone(ctx.tone!.stored), wiring: config.wiring, managedSeeds: config.managedSeeds, seedVersion: config.seedVersion };
   delete stored.folders?.[ctx.tone!.folder!];
   if (stored.folders !== undefined && Object.keys(stored.folders).length === 0) delete stored.folders;
   return serializeConfig(stored, ctx.t);
@@ -167,7 +197,7 @@ export function deliveryEnabled(ctx: Ctx, config: Config): boolean {
 /** The scope a receipt reports first: this folder and its path, or the shared tone where a folder tone applies. */
 export function scopeLines(ctx: Ctx): string[] {
   const target = ctx.tone;
-  if (target?.folder) return [`  ${ctx.ui.bold(ctx.t.folder.thisFolder)}`, `  ${humanText(target.folder)}`];
+  if (target?.folder) return [`  ${ctx.ui.bold(botName(ctx) ?? ctx.t.folder.thisFolder)}`, `  ${humanText(target.folder)}`];
   return target?.shadowed ? [`  ${ctx.ui.bold(ctx.t.folder.shared)}`] : [];
 }
 
@@ -180,8 +210,47 @@ export function scopeNotes(ctx: Ctx, assigned = false): string[] {
 
 /** The scope flag as typed, quoted for a follow-up command; empty when the tone was found from the working folder. */
 export function scopeFlag(ctx: Ctx): string {
+  if (ctx.flags.bot != null) return botFlag(ctx.flags.bot);
   const flag = ctx.tone?.flag ?? null;
   return flag === "--project" ? `--project "${shellQuote(ctx.flags.project!)}"` : flag ?? "";
+}
+
+/** `--bot NAME`, quoted only when the shell needs it. */
+export function botFlag(name: string): string {
+  return `--bot ${/^[\w@%+=:,./-]+$/.test(name) ? name : `"${shellQuote(name)}"`}`;
+}
+
+/** The bot whose own folder tone this command acts on, however the folder was named. */
+export function toneBot(ctx: Ctx): Bot | null {
+  const folder = ctx.tone?.folder ?? null;
+  if (folder === null) return null;
+  return ctx.bot ?? findBots(ctx.env, [folder]).bots.find((bot) => bot.folder === folder) ?? null;
+}
+
+function botName(ctx: Ctx): string | null {
+  const bot = toneBot(ctx);
+  return bot === null ? null : ctx.t.bots.toneOf(humanText(bot.name));
+}
+
+/** The shortest name that still means this bot alone. */
+export function botRef(bots: readonly Bot[], bot: Bot): string {
+  const short = bot.id.slice(bot.tool.length + 1);
+  return matchBots(bots, short).length === 1 ? short : bot.id;
+}
+
+/** After a bot's tone changed: whether its agent is set up to receive it, and the command when it is not. */
+export function botConnectionLines(ctx: Ctx, config: Config, bot: Bot): string[] {
+  const line = (text: string, paint = (value: string) => value) => wrap(text, ctx.ui.width - 2).map((part) => `  ${paint(part)}`);
+  const agent = botAgent(bot);
+  if (agent === null) return line(ctx.t.bots.unsupportedAgent(bot.agent === null ? null : humanText(bot.agent)), ctx.ui.warn);
+  const { label } = TARGETS[agent];
+  const { state, scope } = connectionStatus(ctx.paths, config, agent, bot.folder, ctx.env, ctx.t);
+  if (state === "connected") return line(ctx.t.bots.connectedNow(label));
+  const flag = scope === "global" ? "--global" : botFlag(ctx.flags.bot ?? botRef(findBots(ctx.env).bots, bot));
+  return [
+    ...line(state === "not-connected" ? ctx.t.bots.notConnectedYet(label) : ctx.t.bots.connectionAttention(label), ctx.ui.warn),
+    ...nextStep(state === "not-connected" ? `tonedial wire ${agent} ${flag}` : `tonedial doctor ${flag}`, ctx.ui).slice(1),
+  ];
 }
 
 /** A follow-up command that acts on the same tone as this one. */
@@ -227,6 +296,7 @@ export async function applyPlanned(
   changes: Change[],
   finalChanges: Change[] = [],
   review = false,
+  preview: Partial<GateOptions> = {},
 ): Promise<Awaited<ReturnType<typeof gate>>> {
   const artifact = changes.find((change) => (change as ArtifactChange).contextCompanions !== undefined) as ArtifactChange | undefined;
   const synchronized = [...changes];
@@ -245,6 +315,7 @@ export async function applyPlanned(
     auto: !review || ctx.flags.auto,
     verbose: review && ctx.flags.verbose,
     ui: ctx.ui,
+    ...preview,
   });
   return result;
 }
