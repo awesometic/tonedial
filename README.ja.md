@@ -34,6 +34,7 @@ tonedial wire --bot scout
 | ボットの場所 | 口調の届き方 |
 | --- | --- |
 | Orca | そのボットのフォルダーだけに入るClaude Code、Codex、Antigravityのフック |
+| Hermes | そのボットのフォルダーに入る小さなプラグイン。Hermesのコマンドで有効にします |
 
 ほかのフォルダーにも `--here` で個別の口調を設定できます。[ボットの説明](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

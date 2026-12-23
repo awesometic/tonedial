@@ -34,6 +34,7 @@ tonedial wire --bot scout
 | 机器人所在位置 | 语气如何送达 |
 | --- | --- |
 | Orca | 仅安装在该机器人文件夹中的 Claude Code、Codex 或 Antigravity 钩子 |
+| Hermes | 安装在该机器人文件夹中的小插件，用 Hermes 自带的命令启用 |
 
 其他文件夹也可以用 `--here` 单独设置语气。[机器人说明](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

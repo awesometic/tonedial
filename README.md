@@ -34,6 +34,7 @@ A bot without its own tone follows the shared one.
 | Bots in | How the tone arrives |
 | --- | --- |
 | Orca | A Claude Code, Codex or Antigravity hook in that bot's folder only |
+| Hermes | A small plugin in that bot's folder, switched on with Hermes's own command |
 
 Any other folder can have its own tone with `--here`. [Bots](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

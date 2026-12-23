@@ -34,6 +34,7 @@ Un bot sin tono propio sigue el tono compartido.
 | Bots en | Cómo llega el tono |
 | --- | --- |
 | Orca | Un hook de Claude Code, Codex o Antigravity solo en la carpeta de ese bot |
+| Hermes | Un pequeño plugin en la carpeta de ese bot, que se activa con el comando de Hermes |
 
 Cualquier otra carpeta puede tener su propio tono con `--here`. [Bots](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

@@ -47,6 +47,9 @@ Keep changes within the requested boundary and preserve unrelated edits.
 - Separate generated configuration, observed native activation, delivered context and model adherence in output and documentation.
   A written hook, successful `doctor` check or model preview proves only what was observed.
   Native preview instructions and tool flags do not establish OS filesystem isolation.
+  ToneDial switches on no agent hook. A bot run by its own tool is the one exception: its enable or disable command
+  is shown in the preview and runs only under that approval, without a shell and without showing its output.
+  Its settings may hold credentials: read only what locates bots and the switch, and never keep, print or edit them.
 - Preserve user settings, custom presets, unknown provider settings, foreign handlers and ambiguous ownership evidence.
   Show proposed file changes and obtain the required approval before mutation; `--auto` supplies that approval without hiding the preview.
   Remove only identified owned content in the selected scope, and keep `doctor --fix`, removal and recovery consistent with new wiring.

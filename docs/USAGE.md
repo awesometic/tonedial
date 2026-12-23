@@ -270,6 +270,7 @@ tonedial use global --bot scout        # follow the shared tone again
 | Tool | Bots found | How the tone arrives |
 |---|---|---|
 | Orca | Each folder with a `bot.json` in `~/.orca/bots` | The hook of the agent named in `bot.json`, in that bot's folder only |
+| Hermes | `default` and each named profile in `~/.hermes`, or in `HERMES_HOME` | A plugin in that bot's folder |
 
 A bot whose agent ToneDial does not support is listed, keeps the tone you give it and is reported as not delivered.
 A bot's tone is a [folder tone](#folder-tones) for its folder, and every rule there applies.
@@ -288,6 +289,33 @@ In a pipe, a smaller terminal or with `--json`, the same rows are printed instea
 When two bots share a name, nothing changes and the command lists the exact names, such as `orca:scout`, to rerun with.
 JSON reports `reason: "bot-ambiguous"` or `"bot-not-found"` with those commands.
 `--bot` works with the [tone commands](#folder-tones), `wire`, `unwire` and `doctor`, and cannot be combined with `--global`, `--here` or `--project`.
+
+**Bots that run in their own tool.**
+These bots hold their conversations inside their tool, so ToneDial adds a small extension there instead of an agent hook.
+The tool's own command switches it on, and the preview shows that command beside the files.
+One approval covers both; `--auto` supplies it and `--dry-run` runs nothing.
+ToneDial runs the command directly, never through a shell, and does not show its output, which may quote the tool's settings.
+It never edits the tool's settings file or `SOUL.md`.
+When the command is missing or fails, the files stay, the bot is reported as switched off and the command is printed for you to run.
+
+`unwire --bot <name>` runs the tool's command that switches the extension off, then removes the files.
+If that command fails, nothing is removed; if it is no longer installed, the files go and the command is printed.
+The command acts on the folder the tool uses now, so a bot connected under another folder is refused with the variable to set.
+A file you wrote or edited is never replaced or removed; `doctor --bot <name>` names it.
+Files that match what ToneDial writes are recorded again when their record was lost.
+JSON reports the command as `command.shown` with `command.result`: `done`, `failed`, `missing` or `not-run`.
+
+A role, name or language set in `SOUL.md` should win over the tone.
+The guide sent with the tone asks for that, but a model may not always follow it.
+
+| Tool | Files | Command |
+|---|---|---|
+| Hermes | `plugins/tonedial/` in the bot's folder | `hermes -p <name> plugins enable tonedial` |
+
+The Hermes plugin adds the tone to a turn only when the conversation does not already carry the current one:
+at the start, after the tone changes and after Hermes compacts the messages that held it.
+A bot without its own tone uses the tone of the folder it works in, then the shared one.
+After `unwire`, a Python cache folder may remain in `plugins/tonedial/`; it does nothing.
 
 **Moved or deleted bots.**
 A tone does not follow a moved folder.
@@ -696,7 +724,9 @@ Open `/hooks` in Codex, review the ToneDial command and enable it; new conversat
 | Antigravity IDE | Agent panel `… → Customizations → Hooks` |
 | Antigravity Desktop | `Settings → Customizations → Hooks` |
 
-ToneDial never grants trust; a saved approval hash does not establish current Codex trust.
+ToneDial never grants trust or switches on an agent's hook.
+The one exception is a [bot that runs in its own tool](#bots), whose command runs only after you approve it.
+A saved approval hash does not establish current Codex trust.
 Skill discovery can expose the skill without installing its automatic hook.
 Configuration, reader health, trust, activation, delivered context and model adherence are separate observations.
 **`doctor` checks configuration and controlled reader health; actual native activation remains unverified.**
@@ -1052,7 +1082,7 @@ Ordinary changes compile automatically; `compile --check --json` also supplies r
 | Machine contract | Behavior |
 |---|---|
 | Envelope | Every command accepts `--json`; integer `schema: 3`, including version/errors |
-| Refusals | `ok: false` with the message in `error`; a named refusal adds a stable `reason` (`scope-required`, `home-directory`, `tools-required`, `approval-required`, `ownership-conflict`, `recovery-pending`, `settings-unreadable`, `folder-tone-missing`, `reader-outdated`, `bot-ambiguous`, `bot-not-found`) and the `commands` it prints |
+| Refusals | `ok: false` with the message in `error`; a named refusal adds a stable `reason` (`scope-required`, `home-directory`, `tools-required`, `approval-required`, `ownership-conflict`, `recovery-pending`, `settings-unreadable`, `folder-tone-missing`, `reader-outdated`, `bot-ambiguous`, `bot-not-found`, `tool-command-failed`) and the `commands` it prints |
 | Delivery state | `get`, `show`, `compile --check`, `on` and `off` report boolean `enabled`, true only when the shared switch and the folder tone in use are both on |
 | Tone in use | Tone commands add `tone: { scope: "global" \| "folder", folder }` with the folder's absolute path or `null`; `use` keeps `project: null`, since it exports no file |
 | Stored schemas | Config 2, with an optional `folders` object only when a folder tone exists; preset 2 with legacy 1 support; operation formats separate |

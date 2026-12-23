@@ -35,6 +35,7 @@ tonedial wire --bot scout
 | 봇이 있는 곳 | 말투가 전달되는 방식 |
 | --- | --- |
 | Orca | 그 봇의 폴더에만 설치되는 Claude Code, Codex, Antigravity 훅 |
+| Hermes | 그 봇의 폴더에 설치되는 작은 플러그인. Hermes 명령으로 켭니다 |
 
 다른 폴더에도 `--here`로 말투를 따로 정할 수 있습니다. [봇 안내](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

@@ -103,6 +103,8 @@ Preserve these boundaries:
 
 This covers agents that run hooks.
 A tool that only keeps folders for them needs a finder in `src/core/bots.ts` and nothing here.
+A tool that runs its bots itself also needs an entry in `src/wiring/bot-hosts.ts`:
+its extension files, its enable and disable commands, and how to read its switch without keeping or showing any other setting.
 
 Verify the actual host contract before adding an adapter.
 Use the [connection reference](./docs/USAGE.md#connecting-an-agent) alongside this checklist.
