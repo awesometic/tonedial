@@ -93,12 +93,16 @@ Preserve these boundaries:
   Legacy axis-only profiles preserve separate settings; language/wiring remain global.
 - **Shared state:** tone changes recompile immediately; connection scope selects connections, not a separate library.
   A folder tone is another current tone in the state root, chosen by the starting folder and never by repository files.
+  A bot is a name for such a folder: `src/core/bots.ts` finds it on every run and nothing stores a list.
 - **Owned writes:** preserve user data and foreign settings/handlers.
   Generated markers do not authorize unrelated overwrites.
 - **Evidence:** generated config, host activation, delivered context and model adherence are distinct claims.
 - **Skill parity:** audit generated skill guidance and seed provenance whenever its exposed CLI contract changes; see [AGENTS.md](./AGENTS.md).
 
 ## New native hosts
+
+This covers agents that run hooks.
+A tool that only keeps folders for them needs a finder in `src/core/bots.ts` and nothing here.
 
 Verify the actual host contract before adding an adapter.
 Use the [connection reference](./docs/USAGE.md#connecting-an-agent) alongside this checklist.

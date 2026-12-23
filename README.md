@@ -1,8 +1,8 @@
 # ToneDial
 
-**Give your coding agent a character.**
+**A different tone for each bot.**
 
-ToneDial is a CLI that gives Claude Code, Codex and Antigravity a persona and tone you choose and reuse across projects.
+ToneDial is a CLI that gives your bots, and the Claude Code, Codex or Antigravity behind them, a persona and tone you choose.
 Pick one of seven characters or tune twelve tone axes; ToneDial compiles them into a `TONE.md` file on your machine, deterministically and without a model call.
 Each agent's hooks deliver it to new conversations, and a ToneDial skill changes or reloads it mid-conversation.
 Tone changes manner only; permissions and approval prompts stay as your agent sets them.
@@ -13,6 +13,29 @@ Tone changes manner only; permissions and approval prompts stay as your agent se
 
 > **In development:** The effect of each tone axis may be weaker than expected, and adjacent levels may sound similar.
 > Results vary by model, language, and conversation context, even with the same settings.
+
+## Give each bot its own tone
+
+ToneDial finds the bots you keep, so you can set each one by name:
+
+```bash
+tonedial bots
+tonedial use right-hand --bot scout
+tonedial wire --bot scout
+```
+
+1. `bots` lists every bot with its tone and whether it is connected.
+   In a terminal, Enter picks or creates a tone and connects that bot, with every file change shown for approval first.
+2. `use --bot` gives one bot a tone; the others keep theirs.
+3. `wire --bot` connects only that bot.
+
+A bot without its own tone follows the shared one.
+
+| Bots in | How the tone arrives |
+| --- | --- |
+| Orca | A Claude Code, Codex or Antigravity hook in that bot's folder only |
+
+Any other folder can have its own tone with `--here`. [Bots](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## Hear it first
 
@@ -51,6 +74,7 @@ tonedial wire
 
 1. `init` asks for a character, how it addresses you and an optional safeword, then shows the files it will write for approval.
    `--tools none` connects no agent yet.
+   When it finds bots, it offers to set their tones next.
 2. `test` opens one fresh Claude Code or Codex conversation with that tone, after asking to use your provider account.
    Without either client, skip to `wire`.
 3. `set` opens the dial; Enter applies your changes.

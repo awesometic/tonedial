@@ -1,7 +1,7 @@
 {
   "name": "tonedial",
   "version": "0.1.17",
-  "description": "Give your coding agent a character. Pick one of 7 presets or tune 12 tone axes, then connect Claude Code, Codex or Antigravity.",
+  "description": "Give each bot its own tone. Pick one of 7 characters or tune 12 tone axes for Claude Code, Codex or Antigravity.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -37,6 +37,8 @@
     "codex",
     "codex-cli",
     "antigravity",
+    "orca",
+    "bots",
     "coding-agent",
     "ai-agent",
     "agent-hooks",

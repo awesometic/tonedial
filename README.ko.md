@@ -1,8 +1,8 @@
 # ToneDial
 
-**코딩 에이전트에 캐릭터를 더하세요.**
+**봇마다 다른 말투를 정하세요.**
 
-ToneDial은 Claude Code, Codex, Antigravity에 직접 고른 페르소나와 말투를 입혀 여러 프로젝트에서 다시 쓰게 해 주는 CLI입니다.
+ToneDial은 봇과 그 봇이 쓰는 Claude Code, Codex, Antigravity에 직접 고른 페르소나와 말투를 입히는 CLI입니다.
 캐릭터 7개 중 하나를 고르거나 말투 축 12개를 조절하면, ToneDial이 모델 호출 없이 로컬에서 `TONE.md` 파일로 컴파일합니다.
 같은 설정이면 결과도 항상 같습니다.
 각 에이전트의 훅이 새 대화에 말투를 전달하고, 대화 중에는 ToneDial 스킬로 말투를 바꾸거나 다시 불러올 수 있습니다.
@@ -14,6 +14,29 @@ ToneDial은 Claude Code, Codex, Antigravity에 직접 고른 페르소나와 말
 
 > **개발 중:** 각 말투 축의 효과가 기대만큼 드러나지 않거나 인접한 단계가 비슷하게 느껴질 수 있습니다.
 > 같은 설정도 모델, 언어, 대화 맥락에 따라 다르게 나타납니다.
+
+## 봇마다 말투 정하기
+
+ToneDial이 설치된 봇을 찾아 주므로 이름으로 하나씩 정할 수 있습니다.
+
+```bash
+tonedial bots
+tonedial use right-hand --bot scout
+tonedial wire --bot scout
+```
+
+1. `bots`는 모든 봇의 말투와 연결 상태를 보여 줍니다.
+   터미널에서는 Enter로 말투를 고르거나 새로 만들고, 바뀔 파일을 확인한 뒤 그 봇을 바로 연결합니다.
+2. `use --bot`은 봇 하나의 말투만 정합니다. 다른 봇의 말투는 그대로입니다.
+3. `wire --bot`은 그 봇만 연결합니다.
+
+말투를 따로 정하지 않은 봇은 전체 말투를 따릅니다.
+
+| 봇이 있는 곳 | 말투가 전달되는 방식 |
+| --- | --- |
+| Orca | 그 봇의 폴더에만 설치되는 Claude Code, Codex, Antigravity 훅 |
+
+다른 폴더에도 `--here`로 말투를 따로 정할 수 있습니다. [봇 안내](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## 답변부터 보세요
 
@@ -52,6 +75,7 @@ tonedial wire
 
 1. `init`은 캐릭터, 사용자를 부를 호칭, 선택 사항인 세이프워드를 물은 뒤 작성할 파일을 보여 주고 승인을 받습니다.
    `--tools none`이므로 아직 에이전트는 연결하지 않습니다.
+   봇을 찾으면 이어서 봇마다 말투를 정할지 묻습니다.
 2. `test`는 프로바이더 계정을 사용해도 되는지 물은 뒤, 그 말투로 Claude Code나 Codex 새 대화를 하나 엽니다.
    두 클라이언트가 모두 없다면 `wire`로 건너뛰세요.
 3. `set`은 다이얼을 열고, Enter를 누르면 변경 내용을 적용합니다.
