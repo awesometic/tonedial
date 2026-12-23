@@ -148,6 +148,12 @@ class Session:
         labels = ", ".join(repr(needle.decode("utf-8", "replace")) for needle in wanted)
         raise ScenarioError(f"timed out waiting for {labels}; output tail={self.output[-1200:].decode('utf-8', 'replace')!r}")
 
+    def wait_for_role_retry(self, start: int) -> None:
+        # Node 22 redraws the prompt while echoing long input, before validation.
+        deadline = time.monotonic() + 5
+        output = self.wait_for([b"201"], since=start)
+        self.wait_for([b"  > "], since=output.index(b"201", start) + 3, timeout=deadline - time.monotonic())
+
     def wait_until_running(self, timeout: float = 1.0) -> bool:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
@@ -584,8 +590,8 @@ def persona_case(root: Path, language: str, node: str, binary: Path, interrupt: 
             session.wait_for([b"  > "])
             start = session.mark()
             session.send(("😀" * 201 + "\n").encode())
-            session.wait_for([b"  > "], since=start)
-            if b"201" not in session.output[start:] or snapshot(state) != before:
+            session.wait_for_role_retry(start)
+            if snapshot(state) != before:
                 raise ScenarioError("persona retry did not reject 201 code points without writing")
             start = session.mark()
             session.send(b"Fictional reviewer\n")
@@ -643,8 +649,8 @@ def create_case(root: Path, language: str, node: str, binary: Path, outcome: str
                     if outcome == "retry" and index == 4:
                         start = session.mark()
                         session.send(("x" * 201 + "\n").encode())
-                        session.wait_for([b"  > "], since=start)
-                        if b"201" not in session.output[start:] or snapshot(state) != before:
+                        session.wait_for_role_retry(start)
+                        if snapshot(state) != before:
                             raise ScenarioError("create role retry lost its error or wrote state")
                     start = session.mark()
                     session.send(answer)
