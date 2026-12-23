@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=4293; endsWithNewline=true]
+--- stdout --- [bytes=4496; endsWithNewline=true]
 tonedial — give your coding agent a character and keep it in every project
 
 tonedial <command> [options]
@@ -50,10 +50,11 @@ Maintenance
   update                   update this install
 
 Options
-  --global                 global scope (default) · state it for --auto writes
-  --here                   current project scope
-  --project=DIR            another project directory · use: export TONE.md
-                           there
+  --global                 shared tone · connections: global scope (default)
+                           · state it for --auto writes
+  --here                   this folder's tone · connections: current project
+  --project=DIR            that folder's tone · connections: another project
+                           directory
   --migrate-legacy         init: approve validated older state
   --auto                   skip approval prompt · always show diff
   --dry-run                show changes · write nothing
@@ -78,8 +79,10 @@ Options
   --help                   this text
   Recovery options for doctor --fix: tonedial doctor --help
 
-Connection commands use the global scope unless you pass --here (current
-project) or --project DIR. Unattended writes need the scope stated explicitly.
+Tone commands act on the tone that applies in the current folder: its nearest
+folder tone, else the shared tone. Connection commands use the global scope
+unless you pass --here (current project) or --project DIR. Unattended writes
+need the scope stated explicitly.
 Command help: tonedial <command> --help
 
 Found a problem or have an idea? Open an issue:

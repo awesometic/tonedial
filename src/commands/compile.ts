@@ -1,15 +1,20 @@
 // Recompile the artifact from the current state, or report its size without writing.
 
 import type { CommandResult, Ctx } from "../cli.ts";
-import { lstatSync } from "node:fs";
+import { lstatSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
 import { compile, measure, type SizeReport } from "../core/compile.ts";
-import { ConfigError, SettingsUnreadable, defaultConfig, isConfigV2, parseConfig, type Config } from "../core/config.ts";
+import { ConfigError, SettingsUnreadable, defaultConfig, isConfigV2, parseConfig, serializeConfig, type Config } from "../core/config.ts";
+import { coversHome, folderView, nearestFolder, physicalFolder, toFolderTone } from "../core/folders.ts";
+import { folderArtifactPath, readerPath, shellQuote } from "../core/paths.ts";
+import { READER_SOURCE } from "../core/reader.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { assertPresetSelection, matchesPreset, resolvePreset, type PresetLibrary } from "../core/presets.ts";
 import { contextArtifactTargets, GUIDE_MD } from "../core/seeds.ts";
-import { claudeContextCap, humanText, nextStep, num } from "../ui/format.ts";
+import { claudeContextCap, humanText, nextStep, num, offNotice } from "../ui/format.ts";
 import { wrap } from "../ui/width.ts";
-import { captureRawEntry, gate, planChange, rawReadChange, type Change } from "../wiring/apply.ts";
+import { captureRawEntry, gate, planChange, rawReadChange, rawReadCheck, type Change } from "../wiring/apply.ts";
 
 type ArtifactChange = Change & { contextCompanions?: Change[] };
 
@@ -36,7 +41,7 @@ export function unsavedEdits(ctx: Ctx, config: Config, library: PresetLibrary, b
   }
   return {
     needsSave: before !== null && (config.unsaved || saved == null || !matchesPreset(config, saved)),
-    saveCommand: saved && !saved.bundled ? "tonedial save" : 'tonedial save "My Tone"',
+    saveCommand: scoped(ctx, saved && !saved.bundled ? "tonedial save" : 'tonedial save "My Tone"'),
     name: config.preset === null ? null : saved?.displayName ?? config.preset,
     restorable,
   };
@@ -55,10 +60,154 @@ export function planConfig(ctx: Ctx): { change: Change; config: Config } {
   }
 }
 
+/** Which tone a tone command reads and writes, settled once by `planTone`. */
+export type ToneTarget = {
+  /** The physical folder whose tone is selected; null selects the shared tone. */
+  folder: string | null;
+  /** The stored config the folder view was taken from, so shared settings write back unchanged. */
+  stored: Config;
+  /** The scope flag the person typed, carried into follow-up commands. */
+  flag: "--global" | "--here" | "--project" | null;
+  /** A folder tone that applies here although the shared tone was selected. */
+  shadowed: string | null;
+  /** This command creates the folder's tone. */
+  created: boolean;
+};
+
+/**
+ * The tone a command acts on: an explicit scope, else the nearest folder tone at or above the
+ * working folder, else the shared tone. Only `assign` (use, create) may create a folder tone;
+ * every other command refuses a folder that has none before anything is written.
+ */
+export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolean; shared?: boolean } = {}): { change: Change; config: Config } {
+  const planned = planConfig(ctx);
+  const { config } = planned;
+  const { flags } = ctx;
+  const shared = flags.global || options.shared === true;
+  const exact = !shared && (flags.here === true || flags.project !== null);
+  // Without folder tones or a folder flag, the working folder is never resolved, exactly as before.
+  const here = flags.here === true || config.folders !== undefined ? physicalFolder(ctx.cwd) : null;
+  const nearest = here === null ? null : nearestFolder(config.folders, here);
+  const folder = shared ? null : exact
+    ? flags.here === true ? here : physicalFolder(resolve(ctx.cwd, flags.project!))
+    : nearest;
+  const flag = flags.global ? "--global" : exact ? flags.here === true ? "--here" : "--project" : null;
+  ctx.tone = { folder, stored: structuredClone(config), flag, shadowed: folder === null ? nearest : null, created: false };
+  if (folder === null) return planned;
+  if (exact && coversHome(folder, physicalFolder(ctx.env.HOME?.trim() || homedir()))) {
+    const command = ctx.rerunGlobal ?? "tonedial show --global";
+    throw new ConfigError(`${ctx.t.folder.home}\n  ${command}`, { reason: "home-directory", commands: [command] });
+  }
+  const entry = config.folders?.[folder];
+  if (entry === undefined && options.release) return planned;
+  if (entry === undefined && !options.assign) {
+    const command = `tonedial use <slug> ${scopeFlag(ctx)}`;
+    throw new ConfigError(`${ctx.t.folder.missing}\n  ${command}`, { reason: "folder-tone-missing", commands: [command] });
+  }
+  // A tone for a folder that does not exist would apply nowhere; a moved folder's tone can still be released.
+  if (entry === undefined && !isDirectory(folder)) throw new ConfigError(ctx.t.folder.missingFolder(folder));
+  // Every assignment needs a reader that delivers folder tones; the gate rechecks it with the writes.
+  if (options.assign) ctx.contextChecks = [...(ctx.contextChecks ?? []), readerCheck(ctx, config)];
+  if (entry !== undefined) return { change: planned.change, config: folderView(config, entry) };
+  // A new folder tone starts from the shared tone, switched on: the shared switch still governs delivery.
+  ctx.tone.created = true;
+  return { change: planned.change, config: { ...config, enabled: true } };
+}
+
+function isDirectory(path: string): boolean {
+  try { return statSync(path).isDirectory(); } catch { return false; }
+}
+
+/**
+ * An installed reader that predates folder tones would deliver the shared tone in that folder,
+ * so every folder assignment needs the exact current reader. State-only setup has no reader to update.
+ */
+function readerCheck(ctx: Ctx, config: Config): Change {
+  const capture = captureRawEntry(readerPath(ctx.paths.root), ctx.t, { within: ctx.paths.root });
+  const installed = config.managedSeeds.reader !== undefined ||
+    (isConfigV2(config) && Object.keys(config.wiring.registrations).length > 0);
+  const current = capture.type === "regular" ? capture.bytes!.equals(Buffer.from(READER_SOURCE))
+    : capture.type === "missing" && !installed;
+  if (!current) {
+    const command = "tonedial doctor --fix --global";
+    throw new ConfigError(`${ctx.t.folder.readerOutdated}\n  ${command}`, { reason: "reader-outdated", commands: [command] });
+  }
+  return rawReadCheck(capture, ctx.t);
+}
+
+/** Serialize a tone command's result: a folder tone into its entry, shared settings unchanged otherwise. */
+export function serializeTone(ctx: Ctx, config: Config): string {
+  const folder = ctx.tone?.folder ?? null;
+  if (folder === null) return serializeConfig(config, ctx.t);
+  const stored = { ...structuredClone(ctx.tone!.stored), language: config.language, wiring: config.wiring,
+    managedSeeds: config.managedSeeds, seedVersion: config.seedVersion };
+  stored.folders = { ...stored.folders, [folder]: toFolderTone(config) };
+  return serializeConfig(stored, ctx.t);
+}
+
+/** The stored config without the selected folder's tone. */
+export function serializeRelease(ctx: Ctx): string {
+  const stored = structuredClone(ctx.tone!.stored);
+  delete stored.folders?.[ctx.tone!.folder!];
+  if (stored.folders !== undefined && Object.keys(stored.folders).length === 0) delete stored.folders;
+  return serializeConfig(stored, ctx.t);
+}
+
+/** Where the selected tone's artifact lives. */
+export function tonePath(ctx: Ctx): string {
+  const folder = ctx.tone?.folder ?? null;
+  return folder === null ? ctx.paths.tone : folderArtifactPath(ctx.paths.root, folder);
+}
+
+/** Delivery reaches a folder only while both the shared switch and the folder's own are on. */
+export function deliveryEnabled(ctx: Ctx, config: Config): boolean {
+  return config.enabled && (ctx.tone?.folder ? ctx.tone.stored.enabled : true);
+}
+
+/** The scope a receipt reports first: this folder and its path, or the shared tone where a folder tone applies. */
+export function scopeLines(ctx: Ctx): string[] {
+  const target = ctx.tone;
+  if (target?.folder) return [`  ${ctx.ui.bold(ctx.t.folder.thisFolder)}`, `  ${humanText(target.folder)}`];
+  return target?.shadowed ? [`  ${ctx.ui.bold(ctx.t.folder.shared)}`] : [];
+}
+
+/** After a write: what stays as it was in the other scope. */
+export function scopeNotes(ctx: Ctx, assigned = false): string[] {
+  const target = ctx.tone;
+  const note = target?.folder ? assigned ? ctx.t.folder.assigned : null : target?.shadowed ? ctx.t.folder.sharedKept : null;
+  return note === null ? [] : wrap(note, ctx.ui.width - 2).map((line) => `  ${ctx.ui.dim(line)}`);
+}
+
+/** The scope flag as typed, quoted for a follow-up command; empty when the tone was found from the working folder. */
+export function scopeFlag(ctx: Ctx): string {
+  const flag = ctx.tone?.flag ?? null;
+  return flag === "--project" ? `--project "${shellQuote(ctx.flags.project!)}"` : flag ?? "";
+}
+
+/** A follow-up command that acts on the same tone as this one. */
+export function scoped(ctx: Ctx, command: string): string {
+  return `${command} ${scopeFlag(ctx)}`.trimEnd();
+}
+
+/** The command that resumes this scope's delivery; a paused shared switch is resumed first. */
+export function resumeCommand(ctx: Ctx): string {
+  if (ctx.tone?.folder && !ctx.tone.stored.enabled) return "tonedial on --global";
+  return scoped(ctx, "tonedial on");
+}
+
+/** The paused notice with the command that resumes this scope. */
+export function toneOffNotice(ctx: Ctx, config: Config): string[] {
+  return offNotice(deliveryEnabled(ctx, config), ctx.t, ctx.ui, resumeCommand(ctx));
+}
+
 /** Compile a candidate config and plan the artifact without writing either resource. */
 export function planArtifact(ctx: Ctx, config: Config): { change: Change; artifact: string; size: SizeReport } {
   const artifact = compile(toCompileInput(config));
   const size = measure(artifact);
+  if (ctx.tone?.folder) {
+    const change: ArtifactChange = { ...planChange(tonePath(ctx), () => artifact, ctx.t, undefined, ctx.paths.root), contextCompanions: [] };
+    return { change, artifact, size };
+  }
   const targets = contextArtifactTargets(ctx.paths, ctx.t);
   const change: ArtifactChange = { ...artifactChange(ctx, targets[0]!, artifact),
     contextCompanions: targets.slice(1).map((target) => artifactChange(ctx, target, artifact)) };
@@ -102,7 +251,8 @@ export async function applyPlanned(
 
 export async function runCompile(ctx: Ctx): Promise<CommandResult> {
   const check = ctx.flags.check;
-  const { change: configChange, config } = planConfig(ctx);
+  const { change: configChange, config } = planTone(ctx);
+  const path = tonePath(ctx);
   let size: SizeReport;
   let status = ctx.t.artifact.wouldWrite;
   let current = false;
@@ -114,7 +264,7 @@ export async function runCompile(ctx: Ctx): Promise<CommandResult> {
     if (!ctx.asJson) {
       try {
         const root = lstatSync(ctx.paths.root, { throwIfNoEntry: false });
-        const actual = root === undefined ? null : captureRawEntry(ctx.paths.tone, ctx.t, {
+        const actual = root === undefined ? null : captureRawEntry(path, ctx.t, {
           within: ctx.paths.root, allowLink: true, allowDirectory: true,
         });
         current = actual?.type === "regular" && actual.bytes!.equals(Buffer.from(expected));
@@ -132,7 +282,9 @@ export async function runCompile(ctx: Ctx): Promise<CommandResult> {
     status = current ? ctx.t.artifact.current : ctx.t.artifact.generated;
     // `compile --check` is explicitly read-only; the regular form still uses the same
     // operation owner as every other direct state mutation.
-    await applyPlanned(ctx, [configChange, planned.change]);
+    // A folder entry records its artifact digest, so rebuilding a folder tone also refreshes it.
+    await applyPlanned(ctx, [configChange, planned.change],
+      ctx.tone?.folder ? [{ ...configChange, after: serializeTone(ctx, config) }] : []);
   }
 
   return {
@@ -140,17 +292,18 @@ export async function runCompile(ctx: Ctx): Promise<CommandResult> {
     // unbreakable token a user copies, and a hard wrap in the middle of one makes it useless —
     // so this is the one line left to the terminal's own soft wrap rather than to the budget.
     lines: [
+      ...scopeLines(ctx),
       ...wrap(status, ctx.ui.width - 2).map(line => `  ${ctx.ui.bold((!check || current ? ctx.ui.success : ctx.ui.warn)(line))}`),
-      `  ${humanText(ctx.paths.tone)}`,
+      `  ${humanText(path)}`,
       // The status line already names TONE.md; under --check this is the size the saved settings
       // compile to, which a stale file on disk does not share.
       `  ${ctx.ui.dim(ctx.t.artifact.compiledSize(num(size.chars)))}`,
       ...(check ? [`  ${ctx.ui.dim(ctx.t.artifact.checkOnly)}`] : []),
       // A file that could not be compared is for doctor to look at, not for compile to overwrite.
       ...nextStep(status === ctx.t.artifact.uninspected ? "tonedial doctor"
-        : check && !current ? "tonedial compile" : "tonedial show", ctx.ui),
+        : scoped(ctx, check && !current ? "tonedial compile" : "tonedial show"), ctx.ui),
     ],
-    json: { path: ctx.paths.tone, agentsPath: ctx.paths.agents, enabled: config.enabled, written: !check, ...size },
+    json: { path, agentsPath: ctx.paths.agents, enabled: deliveryEnabled(ctx, config), written: !check, ...size },
     warnings: contextCapWarnings(config, size.chars, ctx.t),
   };
 }

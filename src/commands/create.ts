@@ -11,13 +11,13 @@ import { dial } from "../ui/dial.ts";
 import { combination, humanText, riskWarnings } from "../ui/format.ts";
 import { guardTerminal } from "../ui/prompt.ts";
 import { wrap } from "../ui/width.ts";
-import { planConfig } from "./compile.ts";
+import { planTone } from "./compile.ts";
 import { savePreset } from "./save.ts";
 import { applyAssignments, settingsWarnings } from "./set.ts";
 
 export async function runCreate(ctx: Ctx, args: string[]): Promise<CommandResult> {
   try {
-    const state = planConfig(ctx);
+    const state = planTone(ctx, { assign: true });
     const { config } = state;
     const defaults = defaultProfileSettings(ctx.t).persona;
     config.persona.address = { self_ref: config.persona.address?.self_ref ?? defaults.address!.self_ref,

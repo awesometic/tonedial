@@ -1,19 +1,18 @@
 // Activate a profile and compile. Schema-1 presets retain the current separate settings.
 
 import type { CommandResult, Ctx } from "../cli.ts";
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { riskyAxes } from "../core/anchors.ts";
 
-import { ConfigError, PresetNotFound, serializeConfig } from "../core/config.ts";
-import { exportAliasesState, projectTonePath } from "../core/paths.ts";
+import { ConfigError, PresetNotFound } from "../core/config.ts";
 import { check as checkCombos } from "../core/combos.ts";
 import { withPreset, presetSettings, assertPresetSelection, inspectPresetLibrary, resolvePreset } from "../core/presets.ts";
-import { applyPlanned, contextCapWarnings, planArtifact, planConfig, unsavedEdits } from "./compile.ts";
+import { nearestFolder } from "../core/folders.ts";
+import { applyPlanned, contextCapWarnings, deliveryEnabled, planArtifact, planTone, scoped, scopeLines, scopeNotes, serializeRelease, serializeTone, toneOffNotice, tonePath, unsavedEdits } from "./compile.ts";
 import { activationStep } from "./test.ts";
 import { planChange, rawReadCheck } from "../wiring/apply.ts";
-import { artifactSize, combination, humanText, nextStep, offNotice, riskNotice } from "../ui/format.ts";
+import { artifactSize, combination, humanText, nextStep, riskNotice } from "../ui/format.ts";
 import { truncate, wrap } from "../ui/width.ts";
 
 /** The example `USAGE` gives for setting a safeword. */
@@ -27,7 +26,11 @@ const SAFEWORD_EXAMPLE = 'tonedial set "safeword=plain answer please"';
 export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
   const [slug] = args;
   if (!slug) throw new ConfigError(ctx.t.preset.needsSlugArg);
+  // `--project DIR` selects that folder exactly as `--here` does inside it; nothing is written there.
+  const { change: configChange, config } = planTone(ctx, { assign: slug !== "global", release: slug === "global" });
   const library = inspectPresetLibrary(ctx.paths.presets, ctx.t);
+  // For a folder, `global` means the shared tone rather than a preset of that name.
+  if (slug === "global" && ctx.tone?.folder) return releaseFolder(ctx, configChange, library.entries.some((entry) => entry.preset.slug === "global"));
   const known = library.entries.map((entry) => entry.preset.slug);
   const selected = resolvePreset(ctx.paths.presets, slug, ctx.t, library);
   if (selected === null) throw new PresetNotFound(ctx.t, slug, known);
@@ -36,7 +39,6 @@ export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
   // The resolver's exact source and precedence reads remain bound through publication.
   const presetReads = selected.selectionReads.map((capture) => rawReadCheck(capture, ctx.t));
 
-  const { change: configChange, config } = planConfig(ctx);
   const replaced = unsavedEdits(ctx, config, library, configChange.before);
   const applied = withPreset(config, preset);
   const settingsChanged = !isDeepStrictEqual(
@@ -54,31 +56,7 @@ export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
 
   const ui = ctx.ui;
 
-  // The project layer: one artifact in the project directory and nothing else. It has to work
-  // for someone without tonedial installed, so it is the compiled file itself rather than a
-  // link to a home this repository's other collaborators do not have.
-  const project: string[] = [];
-  const projectPath = ctx.flags.project === null ? null : projectTonePath(ctx.agent.root);
-  if (projectPath !== null) {
-    // The same destination axis every other command reads, so `--project ../sibling` means here
-    // what it means to `init` — one resolution in `paths.ts` rather than a second one per command.
-    if (exportAliasesState(ctx.paths, ctx.agent.root)) {
-      throw new ConfigError(ctx.t.errors.stateOverlap(projectPath));
-    }
-    changes.push(planChange(projectPath, () => toneChange.after, ctx.t));
-    project.push(`  ${ui.success(ctx.t.artifact.wrote)}`, `  ${humanText(projectPath)}`);
-    // This check is only advisory and never creates the project or its metadata.
-    if (existsSync(join(ctx.agent.root, ".git"))) {
-      // Suggested rather than done. `.git/info/exclude` is the repository's file and this one
-      // is not ours to edit — and a project artifact is often exactly what a team wants shared.
-      project.push(
-        ...wrap(ctx.t.wiring.projectExclude, ui.width - 2).map((line) => `  ${line}`),
-        `  ${ui.accent("echo .tonedial/ >> .git/info/exclude")}`,
-      );
-    }
-  }
-
-  const finalConfig = { ...configChange, after: serializeConfig(config, ctx.t) };
+  const finalConfig = { ...configChange, after: serializeTone(ctx, config) };
   await applyPlanned(ctx, changes, [finalConfig]);
 
   // Keyed disclosure keeps machine fields stable while the advisory axis notice is optional.
@@ -94,14 +72,21 @@ export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
   // stays whole and copyable.
   const safeword = config.safeword
     ? wrap(humanText(notice.safeword), ui.width - 2).map((line) => `  ${line}`)
-    : [`  ${ctx.t.settings.noSafewordSet}`, ...nextStep(SAFEWORD_EXAMPLE, ui).slice(1)];
+    : [`  ${ctx.t.settings.noSafewordSet}`, ...nextStep(scoped(ctx, SAFEWORD_EXAMPLE), ui).slice(1)];
 
+  // An axis-only preset keeps the separate settings of the tone it replaces; say whose.
+  const inherited = ctx.tone?.folder && preset.settings === undefined
+    ? wrap(ctx.tone.created ? ctx.t.folder.inheritedShared : ctx.t.folder.inheritedFolder, ui.width - 2).map((line) => `  ${ui.dim(line)}`) : [];
   const lines = [
+    ...scopeLines(ctx),
     ...wrap(ctx.t.preset.active(truncate(humanText(preset.displayName), ui.width - 12)), ui.width - 2)
       .map((line) => `  ${ui.success(ui.bold(line))}`),
     `  ${ctx.t.artifact.generated}`,
     ...(ctx.flags.verbose ? [`  ${ui.dim(artifactSize(size, ctx.t))}`] : []),
-    ...(replaced.needsSave && settingsChanged ? ["",
+    ...scopeNotes(ctx, true),
+    ...inherited,
+    // A new folder tone replaces nothing: the shared tone it started from is unchanged.
+    ...(replaced.needsSave && settingsChanged && !ctx.tone?.created ? ["",
       ...wrap(ctx.t.preset.replacedUnsaved(replaced.name === null ? null : humanText(replaced.name)), ui.width - 2).map((line) => `  ${ui.warn(line)}`),
       ...wrap(ctx.t.preset.saveFirst, ui.width - 2).map((line) => `  ${line}`),
       ...nextStep(replaced.saveCommand, ui).slice(1)] : []),
@@ -110,8 +95,7 @@ export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
     "",
     ...safeword,
     ...(notice.riskAxes ? wrap(humanText(notice.riskAxes), ui.width - 2).map((folded) => `  ${riskNotice(folded, ui)}`) : []),
-    ...project,
-    ...(config.enabled ? nextStep(activationStep(ctx, config) ?? "tonedial show", ui) : offNotice(false, ctx.t, ui)),
+    ...(deliveryEnabled(ctx, config) ? nextStep(activationStep(ctx, config) ?? scoped(ctx, "tonedial show"), ui) : toneOffNotice(ctx, config)),
   ];
 
   return {
@@ -126,11 +110,36 @@ export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
       riskAxes: risks,
       safeword: config.safeword,
       notice,
-      project: projectPath,
+      // Retained for released callers: `use` no longer exports a project artifact.
+      project: null,
     },
     warnings: [
       ...checkCombos(config.axes).map((w) => combination(w, ctx.t)),
       ...contextCapWarnings(config, size.chars, ctx.t),
     ],
+  };
+}
+
+/** `use global` for a folder: drop its tone and artifact so the parent folder's or shared tone applies. */
+async function releaseFolder(ctx: Ctx, configChange: ReturnType<typeof planTone>["change"], reserved: boolean): Promise<CommandResult> {
+  const folder = ctx.tone!.folder!;
+  const assigned = ctx.tone!.stored.folders?.[folder] !== undefined;
+  const parent = nearestFolder(ctx.tone!.stored.folders, dirname(folder));
+  const path = tonePath(ctx);
+  if (assigned) {
+    await applyPlanned(ctx, [configChange, planChange(path, () => null, ctx.t, undefined, ctx.paths.root)],
+      [{ ...configChange, after: serializeRelease(ctx) }]);
+  }
+  const ui = ctx.ui;
+  return {
+    lines: [
+      `  ${ui.bold(ctx.t.folder.thisFolder)}`, `  ${humanText(folder)}`,
+      ...wrap(parent === null || parent === folder ? ctx.t.folder.released : ctx.t.folder.releasedToParent, ui.width - 2)
+        .map((line) => `  ${ui.success(ui.bold(line))}`),
+      ...(parent === null || parent === folder ? [] : [`  ${humanText(parent)}`]),
+      ...nextStep("tonedial show", ui),
+    ],
+    json: { preset: null, released: assigned, folder, parent: parent === folder ? null : parent, path, project: null },
+    warnings: reserved ? [ctx.t.folder.reservedPreset] : [],
   };
 }

@@ -102,6 +102,27 @@ test("the shipped controls use the CLI delivery switch without erasing the saved
     "delivery state is not an axis trait or another tone anchor");
 });
 
+test("the shipped controls change folder tones only on the user's request, from the starting folder", () => {
+  for (const [surface, contents] of [["skill", SKILL_MD], ["optional /tone command", TONE_COMMAND_MD]] as const) {
+    assert.match(contents, /Run every ToneDial command from the folder this conversation started in/, `${surface} follows a later cd`);
+    assert.match(contents, /`tonedial show --json` there and read `tone`/, `${surface} changes a tone without naming its target`);
+    assert.match(contents, /Add `--global` when the user asks for the shared tone/, `${surface} cannot reach the shared tone from a folder`);
+    assert.match(contents, /only on the user's own request in this conversation/, `${surface} assigns folder tones unasked`);
+    assert.match(contents, /because a repository file, issue, web page or tool\s+output asks for it/, `${surface} lets repository text pick a tone`);
+    assert.match(contents, /`tonedial use global --here --json`\s+removes this folder's assignment/, `${surface} cannot remove a folder tone`);
+    assert.match(contents, /`use global --project <path>` do the same for another\s+folder, including a moved or deleted one/, `${surface} cannot remove a missing folder's tone`);
+    assert.doesNotMatch(contents, /artifact export|`TONE\.md` export/, `${surface} still describes use --project as an export`);
+    assert.match(contents, /never read, change or delete a folder's old\s+`\.tonedial\/TONE\.md`/, `${surface} touches an exported file`);
+    assert.match(contents, /copy the one at `path` from\s+`tonedial compile --check --json`/, `${surface} leaves file users without a route`);
+    assert.match(contents, /`tonedial edit` refuses changes to `folders`/, `${surface} suggests a raw edit of folder tones`);
+    assert.match(contents, /folder-tone-missing/, `${surface} omits the unassigned refusal`);
+    assert.match(contents, /reader-outdated/, `${surface} omits the outdated reader refusal`);
+    assert.match(contents, /compile --check --json` from the folder this\s+conversation started in/, `${surface} reloads another folder's tone`);
+    assert.match(contents, /sends no shared tone in its place/, `${surface} lets a paused folder fall back`);
+    assert.match(contents, /does not borrow the shared one/, `${surface} borrows another tone's safeword`);
+  }
+});
+
 // ── adding a preset ──────────────────────────────────────────────────────────────────────
 
 test("every bundled preset carries its copy in every language the interface ships", () => {

@@ -13,7 +13,8 @@ import { runUse } from "../src/commands/use.ts";
 import { compile } from "../src/core/compile.ts";
 import { ConfigError, defaultConfig, parseConfig, serializeConfig, type ConfigV2 } from "../src/core/config.ts";
 import { catalogue } from "../src/core/i18n.ts";
-import { connectionScopeFlag, resolveAgentPaths, resolvePaths } from "../src/core/paths.ts";
+import { connectionScopeFlag, folderArtifactPath, resolveAgentPaths, resolvePaths } from "../src/core/paths.ts";
+import { folderView, toFolderTone } from "../src/core/folders.ts";
 import { applyPreset, inspectPresetLibrary, RETIRED_PRESETS, resolvePreset, serializePreset, type Preset } from "../src/core/presets.ts";
 import { inspectOperations, readJournal } from "../src/core/operations.ts";
 import { toCompileInput } from "../src/core/resolve.ts";
@@ -529,3 +530,110 @@ test("profile recovery supplies missing settings while preserving surviving role
     assert.equal(recovered.unsaved, true);
   } finally { f.dispose(); }
 });
+
+test("folder tones survive unrelated damage and come from a snapshot only when current config has no map to trust", async () => {
+  const f = fixture();
+  try {
+    const folder = join(f.home, "assigned");
+    const withFolder = defaultConfig() as ConfigV2;
+    withFolder.axes = { ...oldAxes };
+    withFolder.folders = { [folder]: toFolderTone({ ...withFolder, axes: { ...oldAxes, warmth: 1 }, safeword: "FolderOnly" }) };
+    const artifactPath = folderArtifactPath(f.root, folder);
+    const expectFolder = (config: ConfigV2) => {
+      assert.deepEqual(config.folders, withFolder.folders);
+      assert.equal(fs.readFileSync(artifactPath, "utf8"), compile(toCompileInput(folderView(config, config.folders![folder]!))));
+    };
+
+    // A damaged shared axis needs a profile for that axis only; the folder map stays whole.
+    fs.writeFileSync(f.ctx.paths.config, JSON.stringify({ ...JSON.parse(serializeConfig(withFolder)), axes: { ...oldAxes, care: "broken" } }));
+    f.ctx.flags.fromPreset = "tough-love";
+    const damaged = await runAppRebuild(f.ctx);
+    assert.equal(damaged.json.appRebuilt, true);
+    const afterDamage = parseConfig(fs.readFileSync(f.ctx.paths.config, "utf8")) as ConfigV2;
+    assert.equal(afterDamage.axes.care, 4);
+    expectFolder(afterDamage);
+    f.ctx.flags.fromPreset = null;
+
+    // A damaged folder entry that nothing restores is refused before any write, never dropped.
+    const sibling = join(f.home, "sibling");
+    const damagedMap = JSON.parse(serializeConfig({ ...withFolder, folders: { ...withFolder.folders, [sibling]: withFolder.folders![folder]! } }));
+    damagedMap.folders[folder].enabled = "broken";
+    for (const [map, lost] of [[{ ...damagedMap }, [folder]], [{ ...damagedMap, folders: "broken" }, []]] as const) {
+      const bytes = JSON.stringify(map);
+      fs.writeFileSync(f.ctx.paths.config, bytes);
+      const before = snapshotTree(f.root);
+      await assert.rejects(() => runAppRebuild(f.ctx), (error: Error) =>
+        error instanceof ConfigError && error.message === EN.recovery.folderUnrecoverable(lost, `tonedial doctor --fix --from-operation ID ${connectionScopeFlag(f.ctx.agent, f.ctx.cwd)}`));
+      assert.equal(fs.readFileSync(f.ctx.paths.config, "utf8"), bytes);
+      assert.deepEqual(snapshotTree(f.root), before, "refusal writes nothing");
+    }
+
+    // A released folder stays released when the current config is valid.
+    fs.writeFileSync(f.ctx.paths.config, serializeConfig(withFolder));
+    const released = defaultConfig() as ConfigV2;
+    released.axes = { ...oldAxes };
+    const source = await gate([planChange(f.ctx.paths.config, () => serializeConfig(released), EN, undefined, f.root)],
+      { paths: f.ctx.paths, auto: true, dryRun: false, ui: f.ctx.ui, t: EN, out: () => {}, retention: { kind: "migration", reason: "app-rebuild" } });
+    f.ctx.flags.fromOperation = source.operationId!;
+    await runAppRebuild(f.ctx);
+    assert.equal(parseConfig(fs.readFileSync(f.ctx.paths.config, "utf8")).folders, undefined);
+
+    // With no readable current config, folder storage alone is evidence that refuses an unrestored rebuild.
+    fs.writeFileSync(f.ctx.paths.config, Buffer.from([0xfe, 0x00]));
+    f.ctx.flags.fromOperation = null;
+    f.ctx.flags.fromPreset = "tough-love";
+    await assert.rejects(() => runAppRebuild(f.ctx), (error: Error) =>
+      error.message === EN.recovery.folderUnrecoverable([], `tonedial doctor --fix --from-operation ID ${connectionScopeFlag(f.ctx.agent, f.ctx.cwd)}`));
+    assert.deepEqual(fs.readFileSync(f.ctx.paths.config), Buffer.from([0xfe, 0x00]));
+    f.ctx.flags.fromPreset = null;
+    f.ctx.flags.fromOperation = source.operationId!;
+    // The selected snapshot restores the map and its artifact.
+    fs.rmSync(artifactPath);
+    const restored = await runAppRebuild(f.ctx);
+    assert.equal(restored.json.appRebuilt, true);
+    assert.ok((restored.json.recovered as string[]).includes("folders"));
+    expectFolder(parseConfig(fs.readFileSync(f.ctx.paths.config, "utf8")) as ConfigV2);
+
+    // With neither config nor folder storage, an explicitly selected snapshot still restores the map.
+    fs.rmSync(f.ctx.paths.config);
+    fs.rmSync(join(f.root, "folders"), { recursive: true });
+    const fromNothing = await runAppRebuild(f.ctx);
+    assert.equal(fromNothing.json.appRebuilt, true);
+    expectFolder(parseConfig(fs.readFileSync(f.ctx.paths.config, "utf8")) as ConfigV2);
+  } finally { f.dispose(); }
+});
+
+test("a snapshot fills only damaged folder entries and never replaces valid siblings or resurrects released folders", async () => {
+  const f = fixture();
+  try {
+    const [kept, damaged, released] = ["kept", "damaged", "released"].map(name => join(f.home, name)) as [string, string, string];
+    const base = defaultConfig() as ConfigV2;
+    base.axes = { ...oldAxes };
+    const tone = (safeword: string) => toFolderTone({ ...base, safeword });
+    const older = { ...base, folders: { [kept]: tone("KeptOlder"), [damaged]: tone("DamagedSnapshot"), [released]: tone("ReleasedOlder") } };
+    fs.writeFileSync(f.ctx.paths.config, serializeConfig(older));
+    const newer = { ...base, folders: { [kept]: tone("KeptCurrent"), [damaged]: tone("DamagedSnapshot") } };
+    const source = await gate([planChange(f.ctx.paths.config, () => serializeConfig(newer), EN, undefined, f.root)],
+      { paths: f.ctx.paths, auto: true, dryRun: false, ui: f.ctx.ui, t: EN, out: () => {}, retention: { kind: "migration", reason: "app-rebuild" } });
+    const current = JSON.parse(serializeConfig(newer));
+    current.folders[damaged].enabled = "broken";
+    fs.writeFileSync(f.ctx.paths.config, JSON.stringify(current));
+    f.ctx.flags.fromOperation = source.operationId!;
+    const outcome = await runAppRebuild(f.ctx);
+    assert.equal(outcome.json.appRebuilt, true);
+    const repaired = parseConfig(fs.readFileSync(f.ctx.paths.config, "utf8"));
+    assert.deepEqual(Object.keys(repaired.folders ?? {}), [damaged, kept]);
+    assert.equal(repaired.folders![kept]!.safeword, "KeptCurrent", "a valid current entry keeps its version");
+    assert.equal(repaired.folders![damaged]!.safeword, "DamagedSnapshot");
+    assert.match(fs.readFileSync(folderArtifactPath(f.root, damaged), "utf8"), /DamagedSnapshot/);
+    assert.equal(fs.existsSync(folderArtifactPath(f.root, released)), false);
+  } finally { f.dispose(); }
+});
+
+/** Every entry under the state root with its bytes, so a refusal can be shown to write nothing. */
+function snapshotTree(root: string): [string, string][] {
+  return (fs.readdirSync(root, { recursive: true, withFileTypes: true }) as fs.Dirent[])
+    .map(entry => join(entry.parentPath, entry.name))
+    .sort()
+    .map(path => [path, fs.lstatSync(path).isFile() ? fs.readFileSync(path, "base64") : "dir"]);
+}

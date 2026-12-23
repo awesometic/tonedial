@@ -18,7 +18,7 @@ import { humanText, isCopyableLine, isRiskNotice, nextStep, riskNotice } from ".
 import { ApprovalRequired, type Change } from "./wiring/apply.ts";
 import { ScopeRequired, projectIsHome } from "./wiring/scopes.ts";
 
-import { planConfig, runCompile } from "./commands/compile.ts";
+import { planConfig, runCompile, type ToneTarget } from "./commands/compile.ts";
 import { runExport, runImport } from "./commands/transfer.ts";
 import { runList } from "./commands/list.ts";
 import { runEdit } from "./commands/edit.ts";
@@ -44,7 +44,7 @@ export const JSON_SCHEMA = 3;
  * run time is the one thing that breaks all three binary packagers at once. A test asserts this
  * equals the manifest, which is the cheap half of the trade.
  */
-export const VERSION = "0.1.16";
+export const VERSION = "0.1.17";
 
 /** Command flags are declared centrally and parsed strictly, so a typo fails rather than
  *  being silently dropped — which is what a permissive parse did to `--project`. */
@@ -153,33 +153,40 @@ export type Ctx = {
   rerun?: string;
   /** Read-only context evidence revalidated with the command's eventual writes. */
   contextChecks?: readonly Change[];
+  /** The tone a tone command selected; set by `planTone`. */
+  tone?: ToneTarget;
+  /** This invocation with the shared-tone scope, offered where a folder cannot hold a tone. */
+  rerunGlobal?: string;
 };
+
+/** Tone commands select the shared tone or one folder's tone with these. */
+const TONE_SCOPE = ["global", "here", "project"] as const;
 
 /** Each command declares its accepted flags and positional limit; null means unlimited. */
 const COMMANDS: Record<
   string,
   { run: (ctx: Ctx, args: string[]) => CommandResult | Promise<CommandResult>; flags: (typeof FLAG_NAMES)[number][]; max: number | null; context?: "state" | "setup" }
 > = {
-  on: { run: runOn, flags: [], max: 0, context: "state" },
-  off: { run: runOff, flags: [], max: 0, context: "state" },
-  set: { run: runSet, flags: [], max: null, context: "state" },
-  get: { run: runGet, flags: [], max: 1 },
+  on: { run: runOn, flags: [...TONE_SCOPE], max: 0, context: "state" },
+  off: { run: runOff, flags: [...TONE_SCOPE], max: 0, context: "state" },
+  set: { run: runSet, flags: [...TONE_SCOPE], max: null, context: "state" },
+  get: { run: runGet, flags: [...TONE_SCOPE], max: 1 },
   benchmark: {
     run: async (ctx) => (await import("./commands/benchmark.ts")).runBenchmark(ctx),
     flags: ["presets", "models", "requestLanguage", "out", "acceptUsage", "dryRun"], max: 0,
   },
   test: { run: runTest, flags: ["project", "dryRun", "preset", "acceptUsage"], max: 1 },
-  address: { run: runAddress, flags: [], max: 2, context: "state" },
-  persona: { run: runPersona, flags: [], max: 2, context: "state" },
-  reset: { run: runReset, flags: [], max: 1, context: "state" },
-  show: { run: runShow, flags: ["explain"], max: 1 },
-  create: { run: runCreate, flags: ["slug", "auto", "dryRun"], max: null, context: "state" },
-  save: { run: runSave, flags: ["slug"], max: null, context: "state" },
+  address: { run: runAddress, flags: [...TONE_SCOPE], max: 2, context: "state" },
+  persona: { run: runPersona, flags: [...TONE_SCOPE], max: 2, context: "state" },
+  reset: { run: runReset, flags: [...TONE_SCOPE], max: 1, context: "state" },
+  show: { run: runShow, flags: ["explain", ...TONE_SCOPE], max: 1 },
+  create: { run: runCreate, flags: ["slug", "auto", "dryRun", ...TONE_SCOPE], max: null, context: "state" },
+  save: { run: runSave, flags: ["slug", ...TONE_SCOPE], max: null, context: "state" },
   list: { run: runList, flags: [], max: 0 },
   edit: { run: runEdit, flags: ["dryRun"], max: 2, context: "state" },
   update: { run: runUpdate, flags: ["global", "auto", "dryRun"], max: 0 },
-  use: { run: runUse, flags: ["project"], max: 1, context: "state" },
-  compile: { run: runCompile, flags: ["check"], max: 0, context: "state" },
+  use: { run: runUse, flags: [...TONE_SCOPE], max: 1, context: "state" },
+  compile: { run: runCompile, flags: ["check", ...TONE_SCOPE], max: 0, context: "state" },
   export: { run: runExport, flags: [], max: 1 },
   import: { run: runImport, flags: [], max: 1, context: "state" },
   wire: { run: runWire, flags: ["global", "here", "project", "auto", "dryRun", "tools"], max: 1, context: "state" },
@@ -191,6 +198,7 @@ const COMMANDS: Record<
 };
 
 const CONNECTION_COMMANDS = ["init", "wire", "doctor", "unwire", "eject"];
+const TONE_COMMANDS = ["use", "create", "set", "get", "show", "reset", "address", "persona", "save", "on", "off", "compile"];
 /** Commands that present a plan or ask for approval carry a title; short receipts start with their result. */
 const TITLED_COMMANDS = [...CONNECTION_COMMANDS, "update", "create", "save", "import", "edit", "test", "benchmark"];
 
@@ -249,21 +257,21 @@ const COMMAND_SYNTAX: CommandRow[] = COMMAND_GROUPS.flatMap(([, rows]) => rows);
 const COMMAND_EXAMPLES: Record<keyof Messages["help"]["commands"], readonly string[]> = {
   on: ["tonedial on"],
   off: ["tonedial off"],
-  set: ["tonedial set", "tonedial set warmth=5 critique=4", "tonedial set persona.agent=reviewer", "tonedial set address_frequency=rarely"],
+  set: ["tonedial set", "tonedial set warmth=5 critique=4", "tonedial set warmth=4 --global", "tonedial set persona.agent=reviewer", "tonedial set address_frequency=rarely"],
   get: ["tonedial get", "tonedial get language", "tonedial get speech_level --json", "tonedial get address_frequency"],
   benchmark: ["tonedial benchmark --presets all --models all --dry-run"],
   test: ["tonedial test codex --dry-run", "tonedial test claude --project .", "tonedial test codex --preset my-tone --accept-usage"],
   address: ['tonedial address "assistant" "friend"', "tonedial set address_frequency=rarely"],
   persona: ["tonedial persona", 'tonedial persona "Fictional reviewer" "Developer"'],
   reset: ["tonedial reset", "tonedial reset warmth"],
-  show: ["tonedial show", "tonedial show --explain"],
+  show: ["tonedial show", "tonedial show --explain", "tonedial show --global"],
   create: ["tonedial create", "tonedial create Jarvis address_frequency=rarely --auto",
     'tonedial create Jarvis "persona.note=Dry wit" --auto'],
   save: ["tonedial save", 'tonedial save "My Tone"'],
   list: ["tonedial list"],
   edit: ["tonedial edit", "tonedial edit preset my-tone"],
   update: ["tonedial update --dry-run"],
-  use: ["tonedial use caring-brother"],
+  use: ["tonedial use caring-brother", "tonedial use ego-sword --here", "tonedial use global --here"],
   compile: ["tonedial compile --check"],
   export: ["tonedial export caring-brother > caring-brother.json"],
   import: ["tonedial import ./caring-brother.json", "tonedial import https://example.com/my-tone.json"],
@@ -399,7 +407,9 @@ function commandUsage(name: string, copy: Catalogue, ui: Palette): string {
     "color",
     "help",
   ] as (keyof Messages["help"]["flags"])[];
-  const overrides = t.help.commandFlags[name as keyof Messages["help"]["commands"]] ?? {};
+  // Tone commands share one meaning for the scope flags; a command's own row still wins.
+  const overrides = { ...(TONE_COMMANDS.includes(name) ? t.help.toneFlags : {}),
+    ...t.help.commandFlags[name as keyof Messages["help"]["commands"]] };
   // A shared row's `compile:` or `use:` clause names the command it applies to. Inside one
   // command's help, its own label is noise and another command's clause does not apply.
   // `doctor --fix:` stays, since it names the flag the option also needs.
@@ -666,7 +676,8 @@ export async function run(
     const paths = resolvePaths(env);
     const t = messages(paths.config, env);
     ctx = { paths, cwd, flags, ui, agent, env, t, asJson, canPrompt: !asJson && interactive(), scopeExplicit,
-      rerun: rerunCommand(name, rest, flags, connection && flags.rollback === null ? connectionScopeFlag(agent, cwd) : null) };
+      rerun: rerunCommand(name, rest, flags, connection && flags.rollback === null ? connectionScopeFlag(agent, cwd) : null),
+      ...(TONE_COMMANDS.includes(name) ? { rerunGlobal: rerunCommand(name, rest, flags, "--global") } : {}) };
     // Init and doctor own recovery-first diagnosis before enforcing ordinary write intent.
     if (connection && name !== "doctor" && name !== "init" && flags.auto && !flags.dryRun && !scopeExplicit) {
       throw new ScopeRequired(t);
@@ -727,8 +738,10 @@ export async function run(
       if (pending) process.stdout.write = write;
     }
     if (asJson) {
+      // Every tone command names the tone it read or wrote, so a caller can confirm its target.
+      const tone = ctx.tone === undefined ? {} : { tone: { scope: ctx.tone.folder === null ? "global" : "folder", folder: ctx.tone.folder } };
       process.stdout.write(
-        `${JSON.stringify({ ...result.json, schema: JSON_SCHEMA, ok: true, warnings: result.warnings ?? [] }, null, 2)}\n`,
+        `${JSON.stringify({ ...result.json, ...tone, schema: JSON_SCHEMA, ok: true, warnings: result.warnings ?? [] }, null, 2)}\n`,
       );
     } else {
       flush();

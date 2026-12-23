@@ -2,7 +2,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { accessSync, constants, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { accessSync, constants, linkSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -305,7 +305,7 @@ export async function latestRelease(registry: string, t: Messages, installed: st
   const source = urlIdentity(registry, t);
   // The full packument, not `/tonedial/latest`: only it carries the `time` map.
   const body = await getBounded(`${registry}/tonedial`, METADATA_BOUNDS, t);
-  let raw: { "dist-tags"?: { latest?: unknown }; versions?: Record<string, { dist?: { tarball?: unknown; integrity?: unknown } }>; time?: unknown };
+  let raw: { "dist-tags"?: { latest?: unknown }; versions?: Record<string, { version?: unknown; dist?: { tarball?: unknown; integrity?: unknown } }>; time?: unknown };
   try {
     raw = JSON.parse(decodeUtf8(body, t)) as typeof raw;
   } catch (cause) {
@@ -317,8 +317,11 @@ export async function latestRelease(registry: string, t: Messages, installed: st
     throw new ConfigError(t.config.fetchFailed(source, t.update.notAPackage));
   }
   const latest = latestVersion(raw["dist-tags"]?.latest, raw.time, installed);
-  const dist = latest === null ? undefined : raw.versions?.[latest.version]?.dist;
-  if (latest === null || typeof dist?.tarball !== "string" || typeof dist.integrity !== "string") {
+  const manifest = latest === null ? undefined : raw.versions?.[latest.version];
+  const dist = manifest?.dist;
+  // A manifest that names another version contradicts the tag it was listed under.
+  if (latest === null || (manifest?.version !== undefined && manifest.version !== latest.version) ||
+      typeof dist?.tarball !== "string" || typeof dist.integrity !== "string") {
     throw new ConfigError(t.config.fetchFailed(source, t.update.notAPackage));
   }
   return { ...latest, tarball: dist.tarball, integrity: dist.integrity };
@@ -345,12 +348,80 @@ export async function downloadRelease(release: Release, t: Messages): Promise<Ui
 }
 
 /**
+ * A verified release whose package declared the installed version instead of the advertised one.
+ * Remembered by advertised version and integrity so the same release is not downloaded again;
+ * a changed hash, a new release or another installed version downloads as usual.
+ */
+const SAME_RELEASE_FILE = "update-same-release.json";
+
+type SameRelease = Pick<Release, "version" | "integrity"> & { installed: string };
+
+/**
+ * The recorded release, `undefined` when nothing is there, or `null` for anything this did not
+ * write: an unsafe state root, a link, a directory or foreign content is never read as a record.
+ */
+function sameReleaseRecord(root: string): SameRelease | null | undefined {
+  const parent = lstatSync(root, { throwIfNoEntry: false });
+  if (!parent?.isDirectory() || parent.isSymbolicLink()) return null;
+  const stat = lstatSync(join(root, SAME_RELEASE_FILE), { throwIfNoEntry: false });
+  if (stat === undefined) return undefined;
+  if (!stat.isFile() || stat.nlink !== 1 || stat.size > 4096) return null;
+  try {
+    const raw = JSON.parse(readFileSync(join(root, SAME_RELEASE_FILE), "utf8")) as Record<string, unknown> | null;
+    const keys = raw !== null && typeof raw === "object" && !Array.isArray(raw) ? Object.keys(raw).sort().join() : "";
+    return keys === "installed,integrity,version" && Object.values(raw!).every(value => typeof value === "string") ? raw as SameRelease : null;
+  } catch {
+    return null;
+  }
+}
+
+export function knownSameRelease(paths: Pick<Paths, "root">, release: SameRelease): boolean {
+  try {
+    const record = sameReleaseRecord(paths.root);
+    return record?.version === release.version && record.integrity === release.integrity && record.installed === release.installed;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Record a release, replacing only a record this wrote. No cleanup follows a real update: the
+ * record is keyed by the installed version, so it cannot match the release that replaced it.
+ */
+export function rememberSameRelease(paths: Pick<Paths, "root">, release: SameRelease): void {
+  const path = join(paths.root, SAME_RELEASE_FILE);
+  const temp = join(paths.root, `.${SAME_RELEASE_FILE}.${process.pid}.tmp`);
+  let staged = false;
+  try {
+    const existing = sameReleaseRecord(paths.root);
+    if (existing === null) return;
+    // Exclusive create: a planted entry at the staging name is never followed or truncated.
+    writeFileSync(temp, `${JSON.stringify({ version: release.version, integrity: release.integrity, installed: release.installed })}\n`, { flag: "wx", mode: 0o600 });
+    staged = true;
+    if (existing === undefined) {
+      // `link` refuses an entry that appeared since the check, where `rename` would replace it.
+      linkSync(temp, path);
+    } else if (sameReleaseRecord(paths.root) !== null) {
+      renameSync(temp, path);
+      staged = false;
+    }
+  } catch (cause) {
+    // Only a saved download is lost; the update outcome stands.
+    if (!(cause as NodeJS.ErrnoException).code) throw cause;
+  } finally {
+    if (staged) rmSync(temp, { force: true });
+  }
+}
+
+/**
  * Unpack the release and hand the candidate to the new release's installer entry point.
+ * A package declaring the installed version is not launched and returns `false`; any other
+ * version than the advertised one is refused before installation.
  *
  * `--no-same-owner` and `--no-same-permissions` for the reason `install.sh` gives: a tarball
  * unpacked as root could otherwise carry setuid bits into a directory this then moves.
  */
-export function installRelease(paths: Paths, tarball: Uint8Array, t: Messages): void {
+export function installRelease(paths: Paths, tarball: Uint8Array, t: Messages, expected: { advertised: string; installed: string }): boolean {
   const staging = mkdtempSync(join(tmpdir(), "tonedial-update-"));
   try {
     const archive = join(staging, "package.tgz");
@@ -376,6 +447,11 @@ export function installRelease(paths: Paths, tarball: Uint8Array, t: Messages): 
         !lstatSync(join(unpacked, "dist", "install.js"), { throwIfNoEntry: false })?.isFile()) {
       throw new ConfigError(t.update.notAPackage);
     }
+    const declared = installedVersion({ lib: unpacked });
+    if (declared !== expected.advertised) {
+      if (declared === expected.installed) return false;
+      throw new ConfigError(t.update.notAPackage);
+    }
     // The candidate is the only process allowed to acquire operations.lock, move lib, write the
     // absolute shim, verify both entry points, and roll back. Keeping this launch here means a
     // curl update and a fresh curl install have one transaction owner; this parent only owns the
@@ -389,6 +465,7 @@ export function installRelease(paths: Paths, tarball: Uint8Array, t: Messages): 
       const reason = (result.stderr || result.stdout || "installation failed").trim();
       throw new ConfigError(t.update.swapFailed(reason));
     }
+    return true;
   } finally {
     rmSync(staging, { recursive: true, force: true });
   }

@@ -1,7 +1,7 @@
 // Active tone or preset preview. Axes lead; settings sit beside them when wide and below
 // them when narrow. A nonempty artifact and recorded connections never prove native loading.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
 
 import type { CommandResult, Ctx } from "../cli.ts";
@@ -15,14 +15,15 @@ import { inspectContextLayout } from "../core/seeds.ts";
 import { AGENT_TOOLS } from "../core/paths.ts";
 import { catalogue, isLanguage, type Messages } from "../core/i18n.ts";
 import { explainBlock, gaugeBlock, gaugeHeader } from "../ui/gauge.ts";
-import { planConfig, unsavedEdits } from "./compile.ts";
+import { folderView } from "../core/folders.ts";
+import { deliveryEnabled, planTone, resumeCommand, scoped, scopeLines, tonePath, unsavedEdits } from "./compile.ts";
 import { artifactSize, combination, humanText, isCopyableLine, nextStep, riskWarnings, scopeToken } from "../ui/format.ts";
 import { maxCells, truncate, wrap } from "../ui/width.ts";
 import { connections, riders, type Connection } from "../wiring/scopes.ts";
 import { inspectContextConsumers } from "../wiring/targets.ts";
 
 export function runShow(ctx: Ctx, args: string[]): CommandResult {
-  const { change: configChange, config } = planConfig(ctx);
+  const { change: configChange, config } = planTone(ctx);
   const ui = ctx.ui;
   const [slug] = args;
   const library = inspectPresetLibrary(ctx.paths.presets, ctx.t);
@@ -46,7 +47,7 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
   // The config's presence cannot distinguish a prepared root from a legacy one. Use the same
   // layout decision as the mutation gate so fresh, prepared, and legacy roots stay distinct.
   let layout: ReturnType<typeof inspectContextLayout> | null = null;
-  if (!artifactOnDisk) {
+  if (!artifactOnDisk && !ctx.tone?.folder) {
     const known = inspectContextConsumers(ctx.paths, ctx.agent, config, ctx.env, ctx.t);
     layout = inspectContextLayout(ctx.paths, configChange, ctx.t, {
       config: configChange.before === null ? null : config,
@@ -80,8 +81,12 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
     for (const folded of wrap(sizeLabel, ui.width)) lines.push(ui.dim(folded));
   }
   // Paused delivery is the first thing to know about a tone that seems to have no effect.
-  const paused = preview === null && !config.enabled;
+  const enabled = deliveryEnabled(ctx, config);
+  const paused = preview === null && !enabled;
+  lines.push(...scopeLines(ctx));
   if (paused) lines.push(...wrap(ctx.t.delivery.offNotice, ui.width - 2).map((line) => `  ${ui.warn(line)}`));
+  // A folder artifact is rebuilt by compile in that folder; doctor names it too.
+  if (!artifactOnDisk && ctx.tone?.folder) lines.push(...wrap(ctx.t.artifact.notWritten, ui.width - 2).map((line) => `  ${ui.warn(line)}`));
 
   const { "persona.age": age, "persona.gender": gender, "persona.note": note,
     "persona.self_ref": selfRef, "persona.user_ref": userRef, "persona.user": user, "persona.agent": agent } = values;
@@ -157,6 +162,15 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
     lines.push(...gauges, "", ...details.map((line) => `  ${line}`));
   }
   lines.push("");
+  const folders = folderList(ctx, configChange.before, library);
+  if (folders.length) {
+    lines.push(`  ${ui.bold(ctx.t.folder.listHeading)}`);
+    for (const folder of folders) {
+      const label = [folder.name, ctx.t.folder.state(folder.enabled), ...(folder.exists ? [] : [ctx.t.folder.notFound])].join(" · ");
+      lines.push(...wrap(label, ui.width - 2).map((line) => `  ${folder.exists ? line : ui.warn(line)}`), `  ${humanText(folder.folder)}`);
+    }
+    lines.push("");
+  }
 
   if (ctx.flags.explain || ctx.flags.verbose) {
     // The hints are per-language and the language is a user setting, so `--explain` is the one
@@ -173,8 +187,8 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
     const [first, ...rest] = wrap(legend, ui.width - (moved ? 4 : 2));
     if (legend) lines.push(`  ${moved ? "* " : ""}${ui.dim(first!)}`, ...rest.map((line) => `  ${moved ? "  " : ""}${ui.dim(line)}`));
     lines.push(
-      ...nextStep(preview ? `tonedial use ${preview.slug}` : fresh ? "tonedial init --tools none --global"
-        : needsSave ? saveCommand : paused ? "tonedial on" : "tonedial show --explain", ui).slice(1));
+      ...nextStep(preview ? scoped(ctx, `tonedial use ${preview.slug}`) : fresh ? "tonedial init --tools none --global"
+        : needsSave ? saveCommand : paused ? resumeCommand(ctx) : scoped(ctx, "tonedial show --explain"), ui).slice(1));
   }
 
   const combinations = checkCombos(axes);
@@ -187,7 +201,7 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
     json: {
       preset: preview ? preview.slug : config.preset,
       preview: preview !== null,
-      enabled: config.enabled,
+      enabled,
       activeKnown: preview !== null || !activeConflict,
       // Layered rather than flattened: the skill has to tell a forbidden contradiction from a
       // cosmetic one, and a joined string cannot carry that.
@@ -208,6 +222,7 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
       chars: size.chars,
       artifact: { exists: artifactOnDisk },
       connections: recorded,
+      folders: folders.map(({ name: _, ...folder }) => folder),
     },
     warnings,
   };
@@ -267,5 +282,21 @@ function stateRow(values: ReturnType<typeof settingValues>, t: Messages): string
 
 // Presence alone establishes neither current contents nor native loading.
 function artifactExists(ctx: Ctx): boolean {
-  return existsSync(ctx.paths.tone) && readFileSync(ctx.paths.tone, "utf8").length > 0;
+  const path = tonePath(ctx);
+  return existsSync(path) && readFileSync(path, "utf8").length > 0;
+}
+
+/** Every folder tone, with whether delivery reaches it and whether its folder still exists. */
+function folderList(ctx: Ctx, before: string | null, library: ReturnType<typeof inspectPresetLibrary>) {
+  const stored = ctx.tone!.stored;
+  return Object.entries(stored.folders ?? {}).map(([folder, tone]) => {
+    const view = folderView(stored, tone);
+    const edits = unsavedEdits(ctx, view, library, before);
+    let exists = false;
+    try { exists = statSync(folder).isDirectory(); } catch { /* A moved or deleted folder is reported, not repaired. */ }
+    return {
+      folder, name: humanText(edits.name ?? `(${ctx.t.preset.unsaved})`), preset: tone.preset,
+      unsaved: edits.needsSave, enabled: stored.enabled && tone.enabled, exists,
+    };
+  });
 }

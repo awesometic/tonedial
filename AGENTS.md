@@ -37,7 +37,11 @@ Keep changes within the requested boundary and preserve unrelated edits.
   Profanity grades swearing without inventing insults or criticism, while preserving those selected by critique or persona;
   bravado grades claims about effort without replacing the persona.
   Interface language and wiring remain outside profiles.
-  State belongs to the shared state root; project scope chooses wiring, not a separate tone library.
+  State belongs to the shared state root; connection scope chooses wiring, not a separate tone library.
+  A folder tone is a separate current tone in that root, selected by the folder a conversation started in;
+  the nearest assigned folder wins, tones never merge, and the preset library, language and wiring stay shared.
+  Only the user's CLI command or explicit request assigns one; repository files never select or supply a tone.
+  An unreadable folder tone or starting folder delivers nothing rather than another tone.
   Tone-changing mutations recompile in the same action.
 - Separate generated configuration, observed native activation, delivered context and model adherence in output and documentation.
   A written hook, successful `doctor` check or model preview proves only what was observed.

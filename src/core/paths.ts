@@ -1,4 +1,5 @@
 import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +43,11 @@ export const CONTEXT_READER_FILENAME = "reader.mjs";
 
 export function readerPath(stateRoot: string): string {
   return join(stateRoot, CONTEXT_READER_FILENAME);
+}
+
+/** A folder tone's artifact: the state root keyed by the SHA-256 of the physical folder path, never the folder itself. */
+export function folderArtifactPath(root: string, folder: string): string {
+  return join(root, "folders", createHash("sha256").update(folder, "utf8").digest("hex"), CONTEXT_ARTIFACT_FILENAME);
 }
 
 /** Where the Claude Code slash command file goes, relative to that tool's home. */

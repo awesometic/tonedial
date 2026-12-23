@@ -255,7 +255,7 @@ const errorScenarios: ErrorScenario[] = [
     name: "rejected-context-flag",
     expected: 2,
     setup: async (workspace, language) => init(workspace, language),
-    args: () => ["compile", "--project", "."],
+    args: () => ["compile", "--explain"],
   },
 ];
 

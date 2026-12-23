@@ -7,12 +7,12 @@ import { tmpdir } from "node:os";
 import { isDeepStrictEqual } from "node:util";
 
 import type { CommandResult, Ctx } from "../cli.ts";
-import { CONFIG_SCHEMA, ConfigError, PresetNotFound, parseConfig, serializeConfig, type Config } from "../core/config.ts";
+import { CONFIG_SCHEMA, ConfigError, PresetNotFound, parseConfig, type Config } from "../core/config.ts";
 import {
   BUNDLED, SLUG_PATTERN, matchesPreset, withPreset, assertPresetSelection, customPresetDir, inspectPresetLibrary, parsePreset,
   preparePresetWrite, resolvePreset, type Preset, type PresetEntry,
 } from "../core/presets.ts";
-import { applyPlanned, contextCapWarnings, planArtifact, planConfig } from "./compile.ts";
+import { applyPlanned, contextCapWarnings, planArtifact, planTone, serializeTone } from "./compile.ts";
 import { check as checkCombos } from "../core/combos.ts";
 import { artifactSize, combination, humanText, riskWarnings } from "../ui/format.ts";
 import { captureRawEntry, planChange, rawReadChange, rawReadCheck, type Change, type RawEntryCapture } from "../wiring/apply.ts";
@@ -67,7 +67,8 @@ export async function runEdit(ctx: Ctx, args: string[]): Promise<CommandResult> 
 
   // A preset edit may recompile the active artifact. Capture the config before the editor opens
   // so a concurrent state mutation is rejected by the same gate as a concurrent preset edit.
-  const presetConfigRead = target.kind === "preset" ? planConfig(ctx) : null;
+  // The tone that applies here, as for `use` without a scope: a folder tone or the shared one.
+  const presetConfigRead = target.kind === "preset" ? planTone(ctx) : null;
 
   // The editor receives a private temporary copy. The original remains untouched until the
   // shared gate revalidates its identity, so a concurrent edit cannot be overwritten by a
@@ -199,7 +200,7 @@ export async function runEdit(ctx: Ctx, args: string[]): Promise<CommandResult> 
       config.unsaved = !matchesPreset(config, preset);
       if (applied || config.unsaved !== wasUnsaved) {
         const { change: toneChange, size } = planArtifact(ctx, config);
-        const finalConfig = { ...configRead.change, after: serializeConfig(config, ctx.t) };
+        const finalConfig = { ...configRead.change, after: serializeTone(ctx, config) };
         await commit([configRead.change, presetChange, toneChange], [finalConfig]);
         lines.push(`  ${ctx.ui.dim(artifactSize(size, ctx.t))}`);
         warnings.push(...stateWarnings(ctx, config, size.chars));
@@ -279,6 +280,9 @@ function checkWiringEdit(before: string | null, after: string | null, ctx: Ctx):
     throw new ConfigError(refusal, { cause });
   }
   if (!unchanged) throw new ConfigError(refusal);
+  // Folder tones record their artifact digests and change only through tone commands, like wiring.
+  const folders = (text: string | null): unknown => text === null ? undefined : (JSON.parse(text) as Record<string, unknown>).folders;
+  if (!isDeepStrictEqual(folders(before), folders(after))) throw new ConfigError(ctx.t.config.foldersLocked);
 }
 
 /**

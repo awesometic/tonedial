@@ -13,7 +13,8 @@ import { compile } from "../core/compile.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { isLanguage, LANGUAGES, type Messages } from "../core/i18n.ts";
 import { recoverLegacyTone } from "../core/legacy-tone.ts";
-import { connectionScopeFlag, exportAliasesState, stateOverlapsInstructions, type Paths } from "../core/paths.ts";
+import { connectionScopeFlag, exportAliasesState, folderArtifactPath, stateOverlapsInstructions, type Paths } from "../core/paths.ts";
+import { folderStoragePresent, folderView, toFolderTone } from "../core/folders.ts";
 import {
   applyPreset, matchesPreset, assertPresetSelection, BUNDLED, customPresetDir, inspectPresetLibrary, parsePreset, PRESET_MAX_BYTES,
   resolvePreset, serializePreset, SLUG_PATTERN, type PresetEntry, type PresetLibrary,
@@ -120,6 +121,13 @@ function mergeSettings(config: ConfigV2, source: SettingsRecovery, kept: Set<str
       kept.add(field);
     }
   }
+}
+
+/** Folders the current config names but could not recover, or null when its whole map is unreadable. */
+function damagedFolderKeys(text: string, recovered: ConfigV2["folders"]): string[] | null {
+  const folders: unknown = (JSON.parse(text) as Record<string, unknown>).folders;
+  if (folders === null || typeof folders !== "object" || Array.isArray(folders)) return null;
+  return Object.keys(folders).filter(folder => !Object.hasOwn(recovered ?? {}, folder));
 }
 
 function object(value: JsonValue | undefined): Record<string, JsonValue> | null {
@@ -390,6 +398,25 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
   if (current !== null) mergeSettings(config, current, kept);
   const beforeSnapshot = kept.size;
   if (savedSource !== null) mergeSettings(config, savedSource, kept);
+  // A snapshot fills only folder entries the current config names but cannot read; valid current
+  // entries keep their version, and folders current config no longer names stay released.
+  // A damaged entry nothing restores is refused: dropping it would deliver a parent or shared tone.
+  const folderStorage = folderStoragePresent(ctx.paths.root);
+  const snapshotFolders = savedSource?.config.folders ?? {};
+  if (current === null ? folderStorage || Object.keys(snapshotFolders).length > 0 : current.invalid.includes("folders")) {
+    const damaged = current === null ? null : damagedFolderKeys(currentText!, current.config.folders);
+    const restored = damaged === null ? snapshotFolders
+      : Object.fromEntries(damaged.filter(folder => Object.hasOwn(snapshotFolders, folder)).map(folder => [folder, snapshotFolders[folder]!]));
+    const lost = damaged === null ? Object.keys(restored).length ? [] : null : damaged.filter(folder => !Object.hasOwn(restored, folder));
+    if (lost === null || lost.length) {
+      throw new ConfigError(t.recovery.folderUnrecoverable(lost ?? [],
+        `tonedial doctor --fix --from-operation ID ${connectionScopeFlag(ctx.agent, ctx.cwd)}`));
+    }
+    if (Object.keys(restored).length) {
+      config.folders = { ...config.folders, ...structuredClone(restored) };
+      kept.add("folders");
+    }
+  }
   const legacy = current?.legacy ?? (kept.size > beforeSnapshot ? savedSource?.legacy : null) ?? null;
   const snapshotOwnershipLost = kept.size > beforeSnapshot && savedSource !== null &&
     Object.keys(savedSource.config.wiring.registrations).length > 0;
@@ -408,7 +435,9 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
   const damagedFields = current?.invalid.filter(field => !["wiring", "managedSeeds", "seedVersion"].includes(field)) ?? [];
   const missingAxes = AXIS_ORDER.filter(axis => !kept.has(`axes.${axis}`));
   const obsoleteFields = ["fixed_width", "guards"];
-  const sourceNeeded = current === null || damagedFields.some(field => !obsoleteFields.includes(field)) || missingAxes.length > 0;
+  // A profile cannot supply folder tones, so a damaged map is reported rather than requiring one.
+  const sourceNeeded = current === null || damagedFields.some(field => !obsoleteFields.includes(field) && field !== "folders") ||
+    missingAxes.length > 0;
   let chosenPreset = ctx.flags.fromPreset ? resolvePreset(ctx.paths.presets, ctx.flags.fromPreset, t, library) : null;
   if (chosenPreset === null && ctx.flags.fromPreset) {
     const pendingCopy = library.recoveryCopies.find(copy => copy.preset.slug === ctx.flags.fromPreset);
@@ -467,6 +496,13 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
   config.managedSeeds = seeds.records;
   config.seedVersion = SEED_VERSION;
   const artifact = compile(toCompileInput(config));
+  // Each folder tone is recompiled from its recorded settings and its digest refreshed with it.
+  const folderArtifacts = Object.keys(config.folders ?? {}).map((folder) => {
+    const view = folderView(config, config.folders![folder]!);
+    config.folders![folder] = toFolderTone(view);
+    const path = folderArtifactPath(ctx.paths.root, folder);
+    return { path, text: compile(toCompileInput(view)), capture: captureRawEntry(path, t, { within: ctx.paths.root }) };
+  });
   let quarantinePlan: PlannedOperationAction | null = null;
   if (quarantined !== null) {
     quarantinePlan = planOperationQuarantine(ctx, quarantined);
@@ -477,6 +513,11 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
     const plan = planEntryRebuild(capture, artifact, t, { reason: "generated" });
     if (plan.changed) operationActions.push(plan.action);
     else addRead(capture);
+  }
+  for (const target of folderArtifacts) {
+    const plan = planEntryRebuild(target.capture, target.text, t, { reason: "generated" });
+    if (plan.changed) operationActions.push(plan.action);
+    else addRead(target.capture);
   }
   const copies: string[] = [];
   for (const copy of library.recoveryCopies) {
@@ -550,6 +591,10 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
         }
         verificationPath = ctx.paths.tone;
         if (capturedText(captureRawEntry(ctx.paths.tone, t, { within: ctx.paths.root })) !== artifact) throw mismatch();
+        for (const target of folderArtifacts) {
+          verificationPath = target.path;
+          if (capturedText(captureRawEntry(target.path, t, { within: ctx.paths.root })) !== target.text) throw mismatch();
+        }
         for (const entry of library.entries) {
           for (const before of entry.selectionReads) {
             // Rewritten generated entries were checked against their new bytes above.
@@ -584,6 +629,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
       }
     }
     const snapshots = [configCapture, ...seeds.reads, ...artifacts.flatMap(target => target.capture === null ? [] : [target.capture]),
+      ...folderArtifacts.map(target => target.capture),
       ...library.entries.flatMap(entry => entry.selectionReads), ...(restoredPreset ? [restoredPreset.capture] : [])];
     retireOperationForAppRebuild(ctx.paths, retirementId, {
       snapshots: snapshots.map(privateCapture),

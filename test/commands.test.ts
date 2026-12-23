@@ -2,12 +2,13 @@
 //
 // Every test drives `run()` — the same path a user's shell does — against a temporary
 // TONEDIAL_HOME and project directories under one temporary home. State mutations stay in
-// their root; explicit project exports and wiring have separate destinations.
+// their root, folder tones included; wiring has separate destinations.
 
 import { test, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, symlinkSync, lstatSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, readFileSync, readdirSync, writeFileSync, mkdirSync, symlinkSync, lstatSync, realpathSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -17,7 +18,7 @@ import { compile } from "../src/core/compile.ts";
 import { toCompileInput } from "../src/core/resolve.ts";
 import { AXIS_DEFAULT, AXIS_ORDER, DELIVERY_OFF_MARKER } from "../src/core/anchors.ts";
 import { parseConfig, serializeConfig, defaultConfig, nearestAxis } from "../src/core/config.ts";
-import { resolvePaths } from "../src/core/paths.ts";
+import { folderArtifactPath, resolvePaths } from "../src/core/paths.ts";
 import { editorCommand } from "../src/commands/edit.ts";
 import { LANGUAGES, catalogue } from "../src/core/i18n.ts";
 import { BUNDLED, RETIRED_PRESETS, slugify, applyPreset, customPresetDir, builtinPresetDir } from "../src/core/presets.ts";
@@ -347,9 +348,15 @@ test("JSON intent ignores literal arguments and string-option values", async () 
 
 test("a flag reaches only the commands that accept it", async () => {
   await initializeState();
-  assert.equal(await cli("compile", "--project", "."), 2);
-  assert.ok(stderr().includes(EN.errors.flagNotAccepted("compile", "project")));
+  assert.equal(await cli("compile", "--explain"), 2);
+  assert.ok(stderr().includes(EN.errors.flagNotAccepted("compile", "explain")));
   assert.equal(await cli("show", "--check"), 2);
+  // Tone commands take a folder scope; a folder without its own tone is refused before any write.
+  const before = snapshot(paths().root).map((file) => [file, readFileSync(file, "utf8")]);
+  err = [];
+  assert.equal(await cli("compile", "--project", "."), 1);
+  assert.ok(stderr().includes(EN.folder.missing), stderr());
+  assert.deepEqual(snapshot(paths().root).map((file) => [file, readFileSync(file, "utf8")]), before);
   assert.equal(await cli("use", "tough-love", "--project", "."), 0, "use takes it");
   assert.equal(await cli("eject", "--project", ".", "--dry-run", "--auto"), 0, "and eject, which takes it back out");
 });
@@ -671,7 +678,7 @@ test("use says what it replaced when the tone had unsaved edits, and how to keep
   out = [];
   assert.equal(await cli("use", "ego-sword", "--json"), 0, stderr());
   assert.deepEqual(Object.keys(JSON.parse(stdout())).sort(),
-    ["axes", "chars", "displayName", "notice", "ok", "preset", "project", "riskAxes", "safeword", "schema", "warnings"]);
+    ["axes", "chars", "displayName", "notice", "ok", "preset", "project", "riskAxes", "safeword", "schema", "tone", "warnings"]);
 });
 
 test("a full reset ends with the way back to the saved preset and says what that cannot restore", async () => {
@@ -714,7 +721,7 @@ test("a full reset ends with the way back to the saved preset and says what that
   assert.equal(await cli("use", "ego-sword"), 0, stderr());
   out = [];
   assert.equal(await cli("reset", "--json"), 0, stderr());
-  assert.deepEqual(Object.keys(JSON.parse(stdout())).sort(), ["chars", "ok", "reset", "schema", "warnings"]);
+  assert.deepEqual(Object.keys(JSON.parse(stdout())).sort(), ["chars", "ok", "reset", "schema", "tone", "warnings"]);
 });
 
 test("use names the command that sets a safeword only when none is set, and keeps its JSON notice", async () => {
@@ -974,18 +981,27 @@ test("use reports the safeword and advisory risky axes without repeating help", 
   assert.doesNotMatch(stdout(), /guards|G[1-4]/i, "retired guard state is absent");
 });
 
-test("use --project writes the artifact into the project and nothing else", async () => {
+test("use --project assigns that folder's tone and never touches the folder itself", async () => {
   await initializeState();
-  // The artifact has to work for someone without tonedial installed, so it is the compiled
-  // file rather than a link into a home their collaborators do not have.
-  assert.equal(await cli("use", "tough-love", "--project", "."), 0);
-  const projectTone = join(home, "project", ".tonedial", "TONE.md");
-  assert.equal(readFileSync(projectTone, "utf8"), tone(), "the same bytes as the home artifact");
-  assert.deepEqual(
-    readdirSync(join(home, "project", ".tonedial")),
-    ["TONE.md"],
-    "a project directory gains the artifact and nothing else",
-  );
+  // An earlier release exported TONE.md into the project. That file is the user's now: it is
+  // neither read, rewritten nor removed, and it has no effect on the folder tone.
+  const exported = join(home, "project", ".tonedial", "TONE.md");
+  mkdirSync(dirname(exported), { recursive: true });
+  writeFileSync(exported, "exported by an earlier release\n");
+  const sharedTone = tone();
+  assert.equal(await cli("use", "tough-love", "--project", ".", "--json"), 0, stderr());
+  const result = JSON.parse(stdout());
+  const folder = realpathSync(join(home, "project"));
+  assert.equal(result.project, null);
+  assert.deepEqual(result.tone, { scope: "folder", folder });
+  assert.equal(readFileSync(exported, "utf8"), "exported by an earlier release\n");
+  assert.deepEqual(readdirSync(join(home, "project", ".tonedial")), ["TONE.md"]);
+  assert.equal(tone(), sharedTone, "the shared tone is unchanged");
+  assert.equal(config().preset, null, "the shared preset is unchanged");
+  const entry = config().folders![folder]!;
+  assert.equal(entry.preset, "tough-love");
+  const artifact = readFileSync(folderArtifactPath(paths().root, folder));
+  assert.equal(entry.sha256, createHash("sha256").update(artifact).digest("hex"));
 });
 
 test("a command flag reaches the command instead of being swallowed by the parser", async () => {

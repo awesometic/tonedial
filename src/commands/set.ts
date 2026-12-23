@@ -9,17 +9,17 @@ import { AXIS_DEFAULT, AXIS_ORDER, riskyAxes, type Axes, type Level } from "../c
 import { check as checkCombos, PERSONA_DESCRIPTION_MAX } from "../core/combos.ts";
 import {
   ADDRESS_FREQUENCIES, AGE_BANDS, GENDERS, SPEECH_LEVELS,
-  ConfigError, SETTING_KEYS, isAxis, nearest, nearestAxis, serializeConfig, settingValues, type Config, type SettableKey,
+  ConfigError, SETTING_KEYS, isAxis, nearest, nearestAxis, settingValues, type Config, type SettableKey,
 } from "../core/config.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { LANGUAGES, catalogue, isLanguage, type Messages } from "../core/i18n.ts";
 import { inspectPresetLibrary, presetSettings, resolvePreset } from "../core/presets.ts";
 import { dial } from "../ui/dial.ts";
-import { artifactSize, combination, humanText, nextStep, offNotice, riskWarnings } from "../ui/format.ts";
+import { artifactSize, combination, humanText, nextStep, riskWarnings } from "../ui/format.ts";
 import { guardTerminal, interactive } from "../ui/prompt.ts";
 import { createInterface } from "node:readline/promises";
 import { cells, padEnd, truncate, wrap } from "../ui/width.ts";
-import { applyPlanned, contextCapWarnings, planArtifact, planConfig, unsavedEdits } from "./compile.ts";
+import { applyPlanned, contextCapWarnings, planArtifact, planTone, scopeFlag, scopeLines, scopeNotes, serializeTone, toneOffNotice, unsavedEdits } from "./compile.ts";
 
 /** A raw number is bucketed on write; the stored and compiled value is always the band. */
 function bucketAge(value: string, t: Messages, asJson: boolean): string {
@@ -248,22 +248,24 @@ export function applyAssignments(config: Config, args: string[], t: Messages, as
 /** Recompile, write, and leave the receipt shared by set, address, and the dial. */
 async function commit(
   ctx: Ctx,
-  configChange: ReturnType<typeof planConfig>["change"],
+  configChange: ReturnType<typeof planTone>["change"],
   config: Config,
   applied: Applied,
 ): Promise<CommandResult> {
   const { change: toneChange, size } = planArtifact(ctx, config);
-  const finalConfig = { ...configChange, after: serializeConfig(config, ctx.t) };
+  const finalConfig = { ...configChange, after: serializeTone(ctx, config) };
   await applyPlanned(ctx, [configChange, toneChange], [finalConfig]);
   // The receipt confirming a language switch is the first screen in that language.
   const t = applied.changed.includes("language") && isLanguage(config.language) ? catalogue(config.language).cli : ctx.t;
   return {
     lines: [
+      ...scopeLines(ctx),
       `  ${ctx.ui.bold(finalConfig.before === finalConfig.after ? t.axis.settingsUnchanged : ctx.ui.success(t.axis.settingsSaved))}`,
       ...movementLines(applied.moves, ctx, config.axes),
       `  ${ctx.ui.success(toneChange.before === toneChange.after ? t.artifact.current : t.artifact.generated)}`,
       ...(ctx.flags.verbose ? [`  ${ctx.ui.dim(artifactSize(size, t))}`] : []),
-      ...offNotice(config.enabled, t, ctx.ui),
+      ...(finalConfig.before === finalConfig.after ? [] : scopeNotes(ctx)),
+      ...toneOffNotice(ctx, config),
     ],
     json: {
       changed: applied.changed,
@@ -283,7 +285,8 @@ export async function runSet(ctx: Ctx, args: string[]): Promise<CommandResult> {
     }
     return runDial(ctx);
   }
-  const { change: configChange, config } = planConfig(ctx);
+  // The interface language is shared by every folder, so changing only it selects the shared settings.
+  const { change: configChange, config } = planTone(ctx, { shared: args.every((arg) => arg.startsWith("language=")) });
   return commit(ctx, configChange, config, applyAssignments(config, args, ctx.t, ctx.asJson));
 }
 
@@ -301,7 +304,7 @@ export async function runSet(ctx: Ctx, args: string[]): Promise<CommandResult> {
  * show each current value and keep it on an empty answer.
  */
 export async function runAddress(ctx: Ctx, args: string[]): Promise<CommandResult> {
-  const { change: configChange, config } = planConfig(ctx);
+  const { change: configChange, config } = planTone(ctx);
   const terms = args.length === 0 ? await askAddress(ctx, config) : args;
   if (terms.length !== 2) throw new ConfigError(ctx.t.persona.addressNeedsPair);
   const pairs = [
@@ -313,7 +316,7 @@ export async function runAddress(ctx: Ctx, args: string[]): Promise<CommandResul
 
 /** Agent first, user second, like address's self/user pair. Apply only after both validate. */
 export async function runPersona(ctx: Ctx, args: string[]): Promise<CommandResult> {
-  const { change: configChange, config } = planConfig(ctx);
+  const { change: configChange, config } = planTone(ctx);
   try {
     const roles = args.length === 0 ? await askRoles(ctx, config) : args;
     if (roles.length !== 2) throw new ConfigError(ctx.t.persona.rolesNeedsPair);
@@ -387,7 +390,7 @@ async function askAddress(ctx: Ctx, config: Config): Promise<string[]> {
 }
 
 async function runDial(ctx: Ctx): Promise<CommandResult> {
-  const { change: configChange, config } = planConfig(ctx);
+  const { change: configChange, config } = planTone(ctx);
   const presetName = config.preset ? resolvePreset(ctx.paths.presets, config.preset, ctx.t)?.preset.displayName ?? config.preset : undefined;
   const chosen = await dial(config.axes, ctx.ui, catalogue(isLanguage(config.language) ? config.language : "en"), process.stdin, process.stdout, {
     ...(presetName === undefined ? {} : { presetName: humanText(presetName) }),
@@ -416,7 +419,7 @@ async function runDial(ctx: Ctx): Promise<CommandResult> {
 }
 
 export async function runReset(ctx: Ctx, args: string[]): Promise<CommandResult> {
-  const { change: configChange, config } = planConfig(ctx);
+  const { change: configChange, config } = planTone(ctx);
   const [axis] = args;
   const previous = { ...config.axes };
   const previousPreset = config.preset === null ? null : humanText(config.preset);
@@ -440,13 +443,14 @@ export async function runReset(ctx: Ctx, args: string[]): Promise<CommandResult>
   }
 
   const { change: toneChange, size } = planArtifact(ctx, config);
-  const finalConfig = { ...configChange, after: serializeConfig(config, ctx.t) };
+  const finalConfig = { ...configChange, after: serializeTone(ctx, config) };
   await applyPlanned(ctx, [configChange, toneChange], [finalConfig]);
   // The same receipt as `set`: a header, each axis that moved, then the artifact.
   const moves = AXIS_ORDER.filter((key) => previous[key] !== config.axes[key])
     .map((key) => ({ key, from: String(previous[key]), to: String(config.axes[key]) }));
   return {
     lines: [
+      ...scopeLines(ctx),
       `  ${ctx.ui.bold(finalConfig.before === finalConfig.after ? ctx.t.axis.settingsUnchanged : ctx.ui.success(ctx.t.axis.settingsSaved))}`,
       ...movementLines(moves, ctx, config.axes),
       ...(axis && isAxis(axis) && previous[axis] === AXIS_DEFAULT[axis] ? [`  ${ctx.ui.dim(ctx.t.axis.reset(axis, AXIS_DEFAULT[axis]))}`] : []),
@@ -456,8 +460,9 @@ export async function runReset(ctx: Ctx, args: string[]): Promise<CommandResult>
       // A full reset deselects the preset; its saved definition is one command away.
       ...(before?.restorable && previousPreset !== null ? ["",
         ...wrap(moves.length > 0 && before.needsSave ? ctx.t.axis.resetRestoreUnsaved : ctx.t.axis.resetRestore, ctx.ui.width - 2).map((line) => `  ${line}`),
-        ...nextStep(`tonedial use ${previousPreset}`, ctx.ui).slice(1)] : []),
-      ...offNotice(config.enabled, ctx.t, ctx.ui),
+        ...nextStep(`tonedial use ${previousPreset} ${scopeFlag(ctx)}`.trimEnd(), ctx.ui).slice(1)] : []),
+      ...(finalConfig.before === finalConfig.after ? [] : scopeNotes(ctx)),
+      ...toneOffNotice(ctx, config),
     ],
     json: { reset: axis ?? "all", chars: size.chars },
     warnings: [...riskWarnings(config.axes, ctx.t), ...comboWarnings(config, ctx.t),

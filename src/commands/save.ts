@@ -2,12 +2,12 @@
 
 import type { CommandResult, Ctx } from "../cli.ts";
 import { AXIS_DEFAULT, AXIS_ORDER, riskyAxes, type Axes, type Level } from "../core/anchors.ts";
-import { ConfigError, serializeConfig } from "../core/config.ts";
+import { ConfigError } from "../core/config.ts";
 import { BUNDLED, PRESET_SCHEMA, SLUG_PATTERN, preparePresetWrite, presetSettings, resolvePreset, slugify, type Preset, type PresetEntry } from "../core/presets.ts";
 import { artifactSize, humanText, nextStep, riskAxesShort, riskNotice } from "../ui/format.ts";
 import { cells, truncate, wrap } from "../ui/width.ts";
 import { PERSONA_DESCRIPTION_MAX } from "../core/combos.ts";
-import { applyPlanned, contextCapWarnings, planArtifact, planConfig } from "./compile.ts";
+import { applyPlanned, contextCapWarnings, planArtifact, planTone, scopeLines, scopeNotes, serializeTone } from "./compile.ts";
 import { activationStep } from "./test.ts";
 import { planChange, rawReadChange, rawReadCheck } from "../wiring/apply.ts";
 
@@ -22,7 +22,7 @@ function movedValues(axes: Axes): Preset["values"] {
 
 export async function runSave(ctx: Ctx, args: string[]): Promise<CommandResult> {
   const displayName = args.join(" ").trim();
-  const state = planConfig(ctx);
+  const state = planTone(ctx);
   const selected = ctx.flags.slug ?? state.config.preset;
   const existing = !displayName && selected ? resolvePreset(ctx.paths.presets, selected, ctx.t) : null;
   // `--slug` alone updates what is saved there; naming nothing saved needs a name to create it.
@@ -38,7 +38,7 @@ export async function runSave(ctx: Ctx, args: string[]): Promise<CommandResult> 
 export async function savePreset(
   ctx: Ctx,
   displayName: string,
-  state: ReturnType<typeof planConfig>,
+  state: ReturnType<typeof planTone>,
   options: { slug?: string; create?: boolean; existing?: PresetEntry } = {},
 ): Promise<CommandResult> {
   if (!displayName) throw new ConfigError(ctx.t.preset.needsDisplayName);
@@ -61,13 +61,15 @@ export async function savePreset(
     .map((capture) => rawReadCheck(capture, ctx.t));
   const replaced = presetChange.before !== null;
   if (options.create && replaced) throw new ConfigError(ctx.t.create.exists(slug));
+  // `use global` releases a folder tone, so no new preset may take that name.
+  if (!replaced && slug === "global") throw new ConfigError(ctx.t.folder.reservedSlug);
 
   config.preset = slug;
   config.unsaved = false;
   // The slug rides in the generation comment, so saving changes the artifact. Without this
   // the config named a preset that `tone.md` still called `unsaved`.
   const { change: toneChange, size } = planArtifact(ctx, config);
-  const finalConfig = { ...configChange, after: serializeConfig(config, ctx.t) };
+  const finalConfig = { ...configChange, after: serializeTone(ctx, config) };
   const review: string[] = [];
   if (options.create && !ctx.asJson) {
     const address = config.persona.address;
@@ -102,6 +104,7 @@ export async function savePreset(
     lines: [
       ...(options.create ? result.lines : []),
       ...(options.create && result.lines.length ? [""] : []),
+      ...scopeLines(ctx),
       ...wrap(replaced ? ctx.t.preset.replaced(slug) : ctx.t.preset.savedTarget(slug), ctx.ui.width - 2)
         .map((line) => `  ${ctx.ui.success(ctx.ui.bold(line))}`),
       `  ${truncate(
@@ -110,6 +113,7 @@ export async function savePreset(
       )}  ${ctx.ui.dim(countLabel)}`,
       `  ${ctx.t.artifact.generated}`,
       ...(ctx.flags.verbose ? [`  ${ctx.ui.dim(artifactSize(size, ctx.t))}`] : []),
+      ...scopeNotes(ctx, options.create === true),
       // Create applies the new tone; save only records the current one.
       ...nextStep((options.create ? activationStep(ctx, config) : null) ?? "tonedial list", ctx.ui),
     ],

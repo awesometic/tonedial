@@ -2,9 +2,10 @@
 
 import assert from "node:assert/strict";
 import { execFile, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { promisify } from "node:util";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,7 +14,7 @@ import { renderDialSvg } from "../scripts/dial-svg.ts";
 import { assertGolden, formatCapture, goldenPath } from "./support/golden.ts";
 import { cells } from "../src/ui/width.ts";
 import { VERSION } from "../src/cli.ts";
-import { compareVersions } from "../src/core/selfupdate.ts";
+import { compareVersions, knownSameRelease, rememberSameRelease } from "../src/core/selfupdate.ts";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -448,4 +449,145 @@ test("curl update reads the registry packument and reports versions, dates and d
     assert.doesNotMatch(human, /would replace|update available/);
   }
   assert.deepEqual([...new Set(requests)], ["/tonedial"], "a check downloaded a package or used the abbreviated endpoint");
+});
+
+test("curl update refuses a release that delivers the installed version, skips that download next time and still installs a real release", async (t) => {
+  const scratch = mkdtempSync(join(tmpdir(), "tonedial-curl-same-release-"));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  for (const name of ["home", "tmp", "bin"]) mkdirSync(join(scratch, name));
+  symlinkSync(process.execPath, join(scratch, "bin", "node"));
+  const env = { HOME: join(scratch, "home"), TMPDIR: join(scratch, "tmp"), TONEDIAL_HOME: join(scratch, "state"), TONEDIAL_AGENT_HOME: join(scratch, "agents"),
+    PATH: `${join(scratch, "bin")}:/usr/bin:/bin`, LANG: "en_US.UTF-8", NO_COLOR: "1", COPYFILE_DISABLE: "1" };
+  const pack = (label: string, version: string, extra = false) => {
+    const path = join(scratch, label, "package");
+    cpSync(join(REPO, "dist"), join(path, "dist"), { recursive: true });
+    writeFileSync(join(path, "package.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")), version }));
+    const cli = join(path, "dist", "cli.js");
+    writeFileSync(cli, readFileSync(cli, "utf8").replace(`VERSION = "${VERSION}"`, `VERSION = "${version}"`));
+    if (extra) writeFileSync(join(path, "README.md"), "rebuilt\n");
+    const archive = join(scratch, `${label}.tgz`);
+    spawnSync("tar", ["--format=ustar", "-czf", archive, "-C", dirname(path), "package"], { env });
+    return { path, bytes: readFileSync(archive) };
+  };
+  const same = pack("same", VERSION);
+  const rebuilt = pack("rebuilt", VERSION, true);
+  const third = pack("third", "9.9.7");
+  const genuine = pack("genuine", "9.9.9");
+  const installed = spawnSync(process.execPath, [join(same.path, "dist", "install.js"), "--root", env.TONEDIAL_HOME, "--candidate", same.path], { env, encoding: "utf8", timeout: 60_000 });
+  assert.equal(installed.status, 0, installed.stdout + installed.stderr);
+  const lib = join(env.TONEDIAL_HOME, "lib");
+  const before = readFileSync(join(lib, "package.json"));
+
+  let served = same.bytes;
+  let manifestVersion = "9.9.9";
+  const downloads: string[] = [];
+  let registry = "";
+  const server = createServer((request, response) => {
+    if (request.url === "/package.tgz") {
+      downloads.push(createHash("sha512").update(served).digest("base64"));
+      return void response.end(served);
+    }
+    if (request.url !== "/tonedial") return void response.writeHead(404).end();
+    response.end(JSON.stringify({ "dist-tags": { latest: "9.9.9" }, versions: { "9.9.9": { version: manifestVersion,
+      dist: { tarball: `${registry}/package.tgz`, integrity: `sha512-${createHash("sha512").update(served).digest("base64")}` } } } }));
+  });
+  await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
+  t.after(() => new Promise<void>(resolve => { server.closeAllConnections(); server.close(() => resolve()); }));
+  const address = server.address();
+  assert.ok(address && typeof address === "object");
+  registry = `http://127.0.0.1:${address.port}`;
+  const update = async () => {
+    try {
+      const { stdout } = await promisify(execFile)(process.execPath, [join(lib, "dist", "bin.js"), "update", "--auto", "--json"],
+        { cwd: scratch, encoding: "utf8", timeout: 60_000, env: { ...env, TONEDIAL_INSTALL_SHAPE: "curl", TONEDIAL_REGISTRY: registry } });
+      return { code: 0, value: JSON.parse(stdout) };
+    } catch (cause) {
+      const failure = cause as { code: number; stdout: string };
+      return { code: failure.code, value: JSON.parse(failure.stdout) };
+    }
+  };
+
+  // A manifest naming another version contradicts its tag and is refused before any download.
+  manifestVersion = "9.9.8";
+  const contradictory = await update();
+  assert.notEqual(contradictory.code, 0);
+  assert.match(contradictory.value.error, /not a ToneDial package/);
+  assert.deepEqual(downloads, []);
+  manifestVersion = "9.9.9";
+
+  for (const run of ["first", "repeat"]) {
+    const result = await update();
+    assert.equal(result.code, 0, run);
+    assert.equal(result.value.outcome, "unchanged", run);
+    assert.equal(result.value.replaced, null, run);
+    assert.equal(result.value.installedVersion, VERSION, run);
+    assert.match(result.value.warnings.join("\n"), /not a ToneDial package/, run);
+    assert.deepEqual(readFileSync(join(lib, "package.json")), before, `${run}: the installed package was replaced`);
+    assert.equal(downloads.length, 1, `${run}: the same advertised release was downloaded again`);
+  }
+
+  // A changed hash for the same advertised version is a different download and is still verified.
+  served = rebuilt.bytes;
+  assert.equal((await update()).value.outcome, "unchanged");
+  assert.equal(downloads.length, 2);
+
+  const record = join(env.TONEDIAL_HOME, "update-same-release.json");
+  const remembered = readFileSync(record);
+  // A verified package declaring neither the advertised nor the installed version is refused.
+  served = third.bytes;
+  const refused = await update();
+  assert.notEqual(refused.code, 0);
+  assert.match(refused.value.error, /not a ToneDial package/);
+  assert.deepEqual(readFileSync(join(lib, "package.json")), before, "a third version was installed");
+  assert.deepEqual(readFileSync(record), remembered, "a refused release was remembered");
+  assert.equal(downloads.length, 3);
+
+  served = genuine.bytes;
+  const real = await update();
+  assert.equal(real.code, 0, JSON.stringify(real.value));
+  assert.equal(real.value.outcome, "updated");
+  assert.equal(real.value.replaced, "9.9.9");
+  assert.equal(JSON.parse(readFileSync(join(lib, "package.json"), "utf8")).version, "9.9.9");
+  assert.equal(downloads.length, 4);
+  // Keyed by the replaced version, the record cannot match again, so the update does not clean it up.
+  assert.deepEqual(readFileSync(record), remembered);
+});
+
+test("the same-release record replaces only its own data and preserves foreign entries and unsafe roots", (t) => {
+  const scratch = mkdtempSync(join(tmpdir(), "tonedial-same-release-record-"));
+  t.after(() => rmSync(scratch, { recursive: true, force: true }));
+  const root = join(scratch, "state");
+  mkdirSync(root);
+  const path = join(root, "update-same-release.json");
+  const release = { version: "9.9.9", integrity: "sha512-first", installed: VERSION };
+  rememberSameRelease({ root }, release);
+  assert.equal(knownSameRelease({ root }, release), true);
+  rememberSameRelease({ root }, { ...release, integrity: "sha512-second" });
+  assert.equal(knownSameRelease({ root }, release), false, "a recognized record was not replaced");
+  assert.equal(knownSameRelease({ root }, { ...release, integrity: "sha512-second" }), true);
+
+  const outside = join(scratch, "outside.json");
+  writeFileSync(outside, `${JSON.stringify(release)}\n`);
+  const foreign: [string, () => void, () => unknown][] = [
+    ["foreign JSON", () => writeFileSync(path, '{"personal":"PRIVATE_2947"}\n'), () => readFileSync(path, "utf8")],
+    ["extra key", () => writeFileSync(path, JSON.stringify({ ...release, note: "PRIVATE_2947" })), () => readFileSync(path, "utf8")],
+    ["symlink", () => symlinkSync(outside, path), () => [readlinkSync(path), readFileSync(outside, "utf8")]],
+    ["directory", () => { mkdirSync(path); writeFileSync(join(path, "keep"), "keep\n"); }, () => readFileSync(join(path, "keep"), "utf8")],
+  ];
+  for (const [label, plant, observe] of foreign) {
+    rmSync(path, { recursive: true, force: true });
+    plant();
+    const seen = observe();
+    assert.equal(knownSameRelease({ root }, release), false, `${label} was read as a record`);
+    rememberSameRelease({ root }, release);
+    assert.deepEqual(observe(), seen, `${label} was changed`);
+    assert.deepEqual(readdirSync(root), ["update-same-release.json"], `${label} left staging files`);
+  }
+
+  // A linked state root is not written through.
+  const target = join(scratch, "target");
+  mkdirSync(target);
+  symlinkSync(target, join(scratch, "linked"));
+  rememberSameRelease({ root: join(scratch, "linked") }, release);
+  assert.deepEqual(readdirSync(target), []);
 });

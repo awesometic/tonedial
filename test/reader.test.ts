@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   lstatSync,
@@ -7,6 +8,7 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -441,11 +443,11 @@ moduleApi.syncBuiltinESMExports();
 });
 
 test("reader source is versioned, closed to providers, and has no package imports", () => {
-  assert.equal(READER_PROTOCOL_VERSION, 4);
+  assert.equal(READER_PROTOCOL_VERSION, 5);
   assert.match(READER_SOURCE, /^#!\/usr\/bin\/env node\n/);
   assert.deepEqual(
     [...READER_SOURCE.matchAll(/from ["']([^"']+)["']/g)].map((match) => match[1]),
-    ["node:fs", "node:path"],
+    ["node:fs", "node:crypto", "node:path"],
   );
 
   writePair();
@@ -559,4 +561,258 @@ test("an existing FIFO is rejected without blocking", { skip: process.platform =
   assert.equal(result.status, 0, result.error?.message ?? result.stderr);
   assert.equal(result.stdout, "");
   assert.match(result.stderr, /nonregular/);
+});
+
+/** Folder tones live only in the state root and are bound to config by path and artifact hash. */
+function writeFolderTone(folder: string, text: string, enabled = true, sha256?: string): string {
+  const directory = join(state, "folders", createHash("sha256").update(folder, "utf8").digest("hex"));
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, CONTEXT_ARTIFACT_FILENAME), text);
+  const configPath = join(state, "config.json");
+  const config = existsSync(configPath) ? JSON.parse(readFileSync(configPath, "utf8")) : { schema: 2 };
+  config.folders = { ...config.folders, [folder]: { enabled, sha256: sha256 ?? createHash("sha256").update(text).digest("hex") } };
+  writeFileSync(configPath, JSON.stringify(config));
+  return join(directory, CONTEXT_ARTIFACT_FILENAME);
+}
+
+function folderHook(provider: string, input: unknown, project?: string, extra: string[] = []) {
+  return invoke(provider, extra, 5000, state, project === undefined ? {} : { CLAUDE_PROJECT_DIR: project },
+    input === undefined ? "" : JSON.stringify(input));
+}
+
+function delivered(provider: string, result: ReturnType<typeof invoke>): string {
+  assert.equal(result.status, 0, result.stderr);
+  if (provider === "antigravity") return JSON.parse(result.stdout).injectSteps[0]?.ephemeralMessage ?? "";
+  if (provider === "codex") return result.stdout === "" ? "" : JSON.parse(result.stdout).hookSpecificOutput.additionalContext;
+  return result.stdout;
+}
+
+test("folder tones select one complete pair per session folder and never mix in the shared tone", () => {
+  writePair();
+  const root = realpathSync(scratch);
+  const [a, b, c] = ["a", "b", "c"].map((name) => join(root, "folders-test", name)) as [string, string, string];
+  for (const dir of [a, b, c]) mkdirSync(dir, { recursive: true });
+  writeFolderTone(a, "# Alpha tone\n");
+  writeFolderTone(b, "# Beta tone\n");
+  // A repository-owned decoy has no effect: selection reads only the state root.
+  mkdirSync(join(c, ".tonedial"));
+  writeFileSync(join(c, ".tonedial", CONTEXT_ARTIFACT_FILENAME), "# Decoy\n");
+  for (const provider of ["claude", "codex", "antigravity"]) {
+    for (const [dir, tone] of [[a, "# Alpha tone\n"], [b, "# Beta tone\n"], [c, artifact]] as const) {
+      const result = folderHook(provider, { cwd: dir }, dir);
+      assert.equal(result.stderr, "", provider);
+      assert.equal(delivered(provider, result), guide + "\n\n" + tone, `${provider} ${dir}`);
+    }
+  }
+  // Claude follows the session start folder, not the event's current cwd; Codex follows each event.
+  assert.equal(delivered("claude", folderHook("claude", { cwd: b }, a)), guide + "\n\n# Alpha tone\n");
+  assert.equal(delivered("codex", folderHook("codex", { cwd: b }, a)), guide + "\n\n# Beta tone\n");
+  // Only Antigravity's explicit empty cwd means a workspace-less conversation.
+  assert.equal(delivered("antigravity", folderHook("antigravity", { cwd: "" })), guide + "\n\n" + artifact);
+  // Workspace roots carry no priority: only cwd selects, even when another root is assigned.
+  assert.equal(delivered("antigravity", folderHook("antigravity", { cwd: c, workspacePaths: [a, b] })), guide + "\n\n" + artifact);
+  assert.equal(delivered("antigravity", folderHook("antigravity", { cwd: "", workspacePaths: [a] })), guide + "\n\n" + artifact);
+});
+
+test("folder tones fail closed when the session folder is unknown", () => {
+  writePair();
+  const folder = join(realpathSync(scratch), "assigned");
+  mkdirSync(folder);
+  writeFolderTone(folder, "# Folder tone\n");
+  const cases: [string, unknown, string | undefined][] = [
+    ["claude", { cwd: folder }, undefined],
+    ["claude", { cwd: folder }, "relative/path"],
+    ["claude", { cwd: folder }, join(folder, "missing")],
+    ["codex", { cwd: "" }, undefined],
+    ["codex", {}, undefined],
+    ["codex", { cwd: 7 }, undefined],
+    ["antigravity", {}, undefined],
+    ["antigravity", { cwd: null }, undefined],
+    ["antigravity", { workspacePaths: [folder] }, undefined],
+  ];
+  for (const [provider, input, project] of cases) {
+    const result = folderHook(provider, input, project);
+    assert.equal(result.status, 0);
+    assert.equal(delivered(provider, result), "", `${provider} ${JSON.stringify(input)} ${project}`);
+    assert.match(result.stderr, /tonedial-reader:project/);
+  }
+  const noInput = folderHook("codex", undefined);
+  assert.equal(noInput.stdout, "");
+  assert.match(noInput.stderr, /tonedial-reader:input/);
+});
+
+test("the nearest physical ancestor wins and symlinks resolve before comparison", () => {
+  writePair();
+  const root = realpathSync(scratch);
+  const parent = join(root, "parent");
+  const child = join(parent, "child", "deeper");
+  mkdirSync(child, { recursive: true });
+  writeFolderTone(parent, "# Parent tone\n");
+  const alias = join(root, "alias");
+  symlinkSync(child, alias);
+  assert.equal(delivered("codex", folderHook("codex", { cwd: alias })), guide + "\n\n# Parent tone\n");
+  writeFolderTone(join(parent, "child"), "# Child tone\n");
+  assert.equal(delivered("codex", folderHook("codex", { cwd: alias })), guide + "\n\n# Child tone\n");
+  assert.equal(delivered("claude", folderHook("claude", {}, alias)), guide + "\n\n# Child tone\n");
+  assert.equal(delivered("codex", folderHook("codex", { cwd: parent })), guide + "\n\n# Parent tone\n");
+});
+
+test("switches, missing or altered folder artifacts and invalid config never fall back to another tone", () => {
+  writePair();
+  const folder = join(realpathSync(scratch), "assigned");
+  mkdirSync(folder);
+  const folderArtifact = writeFolderTone(folder, "# Folder tone\n", false);
+  let result = folderHook("codex", { cwd: folder });
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr, "", "a paused folder sends nothing without a diagnostic");
+
+  writeFolderTone(folder, `<!-- generated by tonedial · preset: unsaved -->\n<!-- tonedial-style:1 verbosity=3 care=3 -->\n${DELIVERY_OFF_MARKER}\n# Folder\n`);
+  result = folderHook("claude", {}, folder);
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr, "");
+
+  writeFolderTone(folder, "# Folder tone\n");
+  writeFileSync(folderArtifact, "# Edited outside ToneDial\n");
+  result = folderHook("antigravity", { cwd: folder });
+  assert.deepEqual(JSON.parse(result.stdout), { injectSteps: [] });
+  assert.match(result.stderr, /tonedial-reader:folder-artifact/);
+
+  rmSync(folderArtifact);
+  result = folderHook("codex", { cwd: folder });
+  assert.equal(result.stdout, "");
+  assert.match(result.stderr, /tonedial-reader:folder-artifact/);
+
+  writeFolderTone(folder, "# Folder tone\n");
+  writeFileSync(artifactPath(), `<!-- generated by tonedial · preset: unsaved -->\n<!-- tonedial-style:1 verbosity=3 care=3 -->\n${DELIVERY_OFF_MARKER}\n# Shared\n`);
+  for (const provider of ["claude", "codex"]) {
+    result = folderHook(provider, { cwd: folder }, folder);
+    assert.equal(result.stdout, "");
+    assert.equal(result.stderr, "", "the shared switch stops folder tones first");
+  }
+  writePair();
+
+  for (const config of ["{", "[]", JSON.stringify({ folders: [] }), JSON.stringify({ folders: { [folder]: { enabled: "yes", sha256: "0".repeat(64) } } })]) {
+    writeFileSync(join(state, "config.json"), config);
+    result = folderHook("claude", {}, folder);
+    assert.equal(result.stdout, "", config);
+    assert.match(result.stderr, /tonedial-reader:config/);
+  }
+});
+
+test("without folder tones the reader needs no session folder or hook input", () => {
+  writePair();
+  for (const config of [null, JSON.stringify({ schema: 2 }), JSON.stringify({ schema: 2, folders: {} })]) {
+    if (config === null) rmSync(join(state, "config.json"), { force: true });
+    else writeFileSync(join(state, "config.json"), config);
+    assert.equal(invoke("claude").stdout, guide + "\n\n" + artifact);
+    assert.equal(invoke("codex").stdout, codexContext(guide + "\n\n" + artifact));
+    assert.equal(JSON.parse(invoke("antigravity").stdout).injectSteps[0].ephemeralMessage, guide + "\n\n" + artifact);
+  }
+});
+
+test("folder storage without its config delivers nothing, while no config and no storage keeps the legacy pair", () => {
+  writePair();
+  const folder = join(realpathSync(scratch), "assigned");
+  mkdirSync(folder);
+  writeFolderTone(folder, "# Folder tone\n");
+  rmSync(join(state, "config.json"));
+  for (const provider of ["claude", "codex", "antigravity"]) {
+    const result = folderHook(provider, { cwd: folder }, folder);
+    assert.equal(delivered(provider, result), "", provider);
+    assert.match(result.stderr, /tonedial-reader:config/);
+  }
+  rmSync(join(state, "folders"), { recursive: true });
+  assert.equal(invoke("claude").stdout, guide + "\n\n" + artifact);
+  // A malformed config could only predate folder tones when no folder storage exists.
+  for (const config of ["{", "[]", JSON.stringify({ folders: [] })]) {
+    writeFileSync(join(state, "config.json"), config);
+    assert.equal(invoke("claude").stdout, guide + "\n\n" + artifact, config);
+    assert.equal(invoke("codex").stdout, codexContext(guide + "\n\n" + artifact), config);
+  }
+});
+
+test("only empty folder directories left by releases count as no folder storage", { skip: process.platform === "win32" }, () => {
+  writePair();
+  const storage = join(state, "folders");
+  const leftover = join(storage, "a".repeat(64));
+  const outside = join(scratch, "outside");
+  mkdirSync(outside);
+  const ambiguous: [string, () => void][] = [
+    ["a file in a released folder", () => writeFileSync(join(leftover, CONTEXT_ARTIFACT_FILENAME), "# Folder tone\n")],
+    ["a nested directory", () => mkdirSync(join(leftover, "nested"))],
+    ["a file beside released folders", () => writeFileSync(join(storage, "stray"), "")],
+    ["an unknown directory name", () => mkdirSync(join(storage, "not-a-folder-hash"))],
+    ["a linked released folder", () => symlinkSync(outside, join(storage, "b".repeat(64)))],
+    ["linked storage", () => { rmSync(storage, { recursive: true }); symlinkSync(outside, storage); }],
+    ["storage as a file", () => { rmSync(storage, { recursive: true }); writeFileSync(storage, ""); }],
+  ];
+  for (const config of [null, "{", JSON.stringify({ folders: [] })]) {
+    const setConfig = () => config === null ? rmSync(join(state, "config.json"), { force: true }) : writeFileSync(join(state, "config.json"), config);
+    rmSync(storage, { recursive: true, force: true });
+    mkdirSync(leftover, { recursive: true });
+    setConfig();
+    assert.equal(invoke("claude").stdout, guide + "\n\n" + artifact, `${config} leftover`);
+    assert.equal(invoke("codex").stdout, codexContext(guide + "\n\n" + artifact), `${config} leftover`);
+    for (const [name, damage] of ambiguous) {
+      rmSync(storage, { recursive: true, force: true });
+      mkdirSync(leftover, { recursive: true });
+      damage();
+      setConfig();
+      for (const provider of ["claude", "codex", "antigravity"]) {
+        const result = invoke(provider);
+        assert.equal(delivered(provider, result), "", `${config} ${name} ${provider}`);
+        assert.match(result.stderr, /tonedial-reader:config/, `${config} ${name} ${provider}`);
+      }
+    }
+  }
+});
+
+test("a differently cased session folder selects the stored physical folder on macOS", { skip: process.platform !== "darwin" }, (t) => {
+  writePair();
+  const folder = join(realpathSync(scratch), "CaseFolder");
+  mkdirSync(folder);
+  const typed = join(realpathSync(scratch), "casefolder");
+  if (!existsSync(typed)) return t.skip("case-sensitive filesystem");
+  writeFolderTone(folder, "# Folder tone\n");
+  assert.equal(delivered("codex", folderHook("codex", { cwd: typed })), guide + "\n\n# Folder tone\n");
+  assert.equal(delivered("claude", folderHook("claude", {}, typed)), guide + "\n\n# Folder tone\n");
+});
+
+test("a shared artifact replaced while hook input is awaited suppresses every folder-mode payload", () => {
+  writePair();
+  const root = realpathSync(scratch);
+  const [assigned, other] = ["assigned", "other"].map((name) => join(root, name)) as [string, string];
+  for (const dir of [assigned, other]) mkdirSync(dir);
+  writeFolderTone(assigned, "# Folder tone\n");
+  const off = `<!-- generated by tonedial · preset: unsaved -->\n<!-- tonedial-style:1 verbosity=3 care=3 -->\n${DELIVERY_OFF_MARKER}\n# Shared\n`;
+  // Turn the master switch off exactly when the reader starts waiting for the event payload.
+  const preload = writePreload("switch-during-input.cjs", `
+const fs = require("node:fs");
+const stdin = process.stdin;
+const once = stdin.once.bind(stdin);
+stdin.once = (event, listener) => {
+  if (event === "end") fs.writeFileSync(${JSON.stringify(artifactPath())}, ${JSON.stringify(off)});
+  return once(event, listener);
+};
+`);
+  for (const [provider, cwd] of [["codex", assigned], ["codex", other], ["antigravity", assigned], ["antigravity", ""]] as const) {
+    writePair();
+    const result = invoke(provider, [], 5000, state, { NODE_OPTIONS: `--require=${preload}` }, JSON.stringify({ cwd }));
+    assert.equal(delivered(provider, result), "", `${provider} ${cwd}`);
+    assert.match(result.stderr, /tonedial-reader:pair-changed/);
+  }
+});
+
+test("Stop checks the response against the selected folder tone", () => {
+  writePair();
+  const folder = join(realpathSync(scratch), "terse");
+  mkdirSync(folder);
+  writeFolderTone(folder, "<!-- generated by tonedial · preset: terse -->\n<!-- tonedial-style:1 verbosity=1 care=1 -->\n# Terse\n");
+  const response = "word ".repeat(200);
+  const local = folderHook("codex", { cwd: folder, stop_hook_active: false, last_assistant_message: response }, undefined, ["--event", "Stop"]);
+  assert.equal(local.stderr, "");
+  assert.equal(JSON.parse(local.stdout).decision, "block");
+  const shared = folderHook("codex", { cwd: realpathSync(scratch), stop_hook_active: false, last_assistant_message: response }, undefined, ["--event", "Stop"]);
+  assert.equal(shared.stdout, "{}\n");
+  assert.match(shared.stderr, /style-marker/, "the unmarked shared tone is not replaced by the folder's marker");
 });
