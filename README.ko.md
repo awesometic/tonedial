@@ -28,7 +28,7 @@ tonedial wire --bot scout
 1. `bots`는 모든 봇의 말투와 연결 상태를 보여 줍니다.
    터미널에서는 Enter로 말투를 고르거나 새로 만들고, 바뀔 파일을 확인한 뒤 그 봇을 바로 연결합니다.
 2. `use --bot`은 봇 하나의 말투만 정합니다. 다른 봇의 말투는 그대로입니다.
-3. `wire --bot`은 그 봇만 연결합니다.
+3. `wire --bot`은 그 봇만 연결합니다. OpenClaw는 훅 하나로 모든 봇이 함께 연결됩니다.
 
 말투를 따로 정하지 않은 봇은 전체 말투를 따릅니다.
 
@@ -36,6 +36,7 @@ tonedial wire --bot scout
 | --- | --- |
 | Orca | 그 봇의 폴더에만 설치되는 Claude Code, Codex, Antigravity 훅 |
 | Hermes | 그 봇의 폴더에 설치되는 작은 플러그인. Hermes 명령으로 켭니다 |
+| OpenClaw | 봇마다 정한 말투를 찾아 전달하는 훅 하나. OpenClaw 명령으로 켭니다 |
 
 다른 폴더에도 `--here`로 말투를 따로 정할 수 있습니다. [봇 안내](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

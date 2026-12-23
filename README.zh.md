@@ -27,7 +27,7 @@ tonedial wire --bot scout
 1. `bots` 列出每个机器人的语气和连接状态。
    在终端中按 Enter 可选择或新建语气；确认将更改的文件后，即可连接该机器人。
 2. `use --bot` 只为一个机器人设置语气，其他机器人保持不变。
-3. `wire --bot` 只连接该机器人。
+3. `wire --bot` 只连接该机器人；OpenClaw 用一个钩子同时连接所有机器人。
 
 未单独设置语气的机器人使用共享语气。
 
@@ -35,6 +35,7 @@ tonedial wire --bot scout
 | --- | --- |
 | Orca | 仅安装在该机器人文件夹中的 Claude Code、Codex 或 Antigravity 钩子 |
 | Hermes | 安装在该机器人文件夹中的小插件，用 Hermes 自带的命令启用 |
+| OpenClaw | 一个钩子，按机器人查找各自的语气，用 OpenClaw 自带的命令启用 |
 
 其他文件夹也可以用 `--here` 单独设置语气。[机器人说明](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

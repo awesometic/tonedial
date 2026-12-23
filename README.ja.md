@@ -27,7 +27,7 @@ tonedial wire --bot scout
 1. `bots` は、すべてのボットの口調と接続状態を一覧表示します。
    ターミナルではEnterで口調を選ぶか新しく作り、変更されるファイルを確認してから、そのボットを接続します。
 2. `use --bot` は1つのボットだけに口調を設定します。他のボットの口調は変わりません。
-3. `wire --bot` はそのボットだけを接続します。
+3. `wire --bot` はそのボットだけを接続します。OpenClawは1つのフックですべてのボットがまとめて接続されます。
 
 口調を設定していないボットは、共通の口調に従います。
 
@@ -35,6 +35,7 @@ tonedial wire --bot scout
 | --- | --- |
 | Orca | そのボットのフォルダーだけに入るClaude Code、Codex、Antigravityのフック |
 | Hermes | そのボットのフォルダーに入る小さなプラグイン。Hermesのコマンドで有効にします |
+| OpenClaw | ボットごとの口調を探して届ける1つのフック。OpenClawのコマンドで有効にします |
 
 ほかのフォルダーにも `--here` で個別の口調を設定できます。[ボットの説明](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

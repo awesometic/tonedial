@@ -27,7 +27,7 @@ tonedial wire --bot scout
 1. `bots` muestra cada bot con su tono y si está conectado.
    En una terminal, Enter elige o crea un tono y conecta ese bot, después de mostrar todos los cambios de archivos para que los apruebes.
 2. `use --bot` da un tono a un solo bot; los demás conservan el suyo.
-3. `wire --bot` conecta solo ese bot.
+3. `wire --bot` conecta solo ese bot; en OpenClaw, un solo hook conecta todos sus bots a la vez.
 
 Un bot sin tono propio sigue el tono compartido.
 
@@ -35,6 +35,7 @@ Un bot sin tono propio sigue el tono compartido.
 | --- | --- |
 | Orca | Un hook de Claude Code, Codex o Antigravity solo en la carpeta de ese bot |
 | Hermes | Un pequeño plugin en la carpeta de ese bot, que se activa con el comando de Hermes |
+| OpenClaw | Un solo hook que busca el tono de cada bot, y que se activa con el comando de OpenClaw |
 
 Cualquier otra carpeta puede tener su propio tono con `--here`. [Bots](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

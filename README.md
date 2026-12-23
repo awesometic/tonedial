@@ -27,7 +27,7 @@ tonedial wire --bot scout
 1. `bots` lists every bot with its tone and whether it is connected.
    In a terminal, Enter picks or creates a tone and connects that bot, with every file change shown for approval first.
 2. `use --bot` gives one bot a tone; the others keep theirs.
-3. `wire --bot` connects only that bot.
+3. `wire --bot` connects only that bot; OpenClaw's hook serves all of its bots at once.
 
 A bot without its own tone follows the shared one.
 
@@ -35,6 +35,7 @@ A bot without its own tone follows the shared one.
 | --- | --- |
 | Orca | A Claude Code, Codex or Antigravity hook in that bot's folder only |
 | Hermes | A small plugin in that bot's folder, switched on with Hermes's own command |
+| OpenClaw | One hook that looks up each bot's own tone, switched on with OpenClaw's own command |
 
 Any other folder can have its own tone with `--here`. [Bots](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 

@@ -271,6 +271,7 @@ tonedial use global --bot scout        # follow the shared tone again
 |---|---|---|
 | Orca | Each folder with a `bot.json` in `~/.orca/bots` | The hook of the agent named in `bot.json`, in that bot's folder only |
 | Hermes | `default` and each named profile in `~/.hermes`, or in `HERMES_HOME` | A plugin in that bot's folder |
+| OpenClaw | Each agent's workspace, from `openclaw.json` in `~/.openclaw` or `OPENCLAW_STATE_DIR`; `OPENCLAW_CONFIG_PATH` can name the file | One hook in the OpenClaw folder, for every agent |
 
 A bot whose agent ToneDial does not support is listed, keeps the tone you give it and is reported as not delivered.
 A bot's tone is a [folder tone](#folder-tones) for its folder, and every rule there applies.
@@ -311,11 +312,19 @@ The guide sent with the tone asks for that, but a model may not always follow it
 | Tool | Files | Command |
 |---|---|---|
 | Hermes | `plugins/tonedial/` in the bot's folder | `hermes -p <name> plugins enable tonedial` |
+| OpenClaw | `hooks/tonedial/` in the OpenClaw folder | `openclaw hooks enable tonedial` |
 
 The Hermes plugin adds the tone to a turn only when the conversation does not already carry the current one:
 at the start, after the tone changes and after Hermes compacts the messages that held it.
 A bot without its own tone uses the tone of the folder it works in, then the shared one.
 After `unwire`, a Python cache folder may remain in `plugins/tonedial/`; it does nothing.
+
+OpenClaw cannot switch a hook on for one agent, so connecting one bot connects them all.
+Each bot still gets its own tone, and a bot without one gets the shared tone.
+`openclaw hooks enable` also turns on OpenClaw's main hook switch.
+When that would start other hooks you keep off, or `openclaw.json` is not plain JSON, ToneDial installs the files, leaves the switch alone and prints the command.
+`openclaw.json` can hold credentials: ToneDial uses only agent names, workspace folders and the hook switch from it, and never shows or stores the rest.
+A profile started with `openclaw --profile` is not found; set `OPENCLAW_STATE_DIR` to its folder.
 
 **Moved or deleted bots.**
 A tone does not follow a moved folder.
