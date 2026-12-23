@@ -3,14 +3,16 @@
 
 import { join } from "node:path";
 
+import { botAgent, type Bot } from "../core/bots.ts";
 import { isConfigV2, type Config } from "../core/config.ts";
 import type { Messages } from "../core/i18n.ts";
 import { canonicalDestination, readerPath, resolveAgentPaths, type AgentTool, type Paths } from "../core/paths.ts";
 import { planChange } from "./apply.ts";
+import { botHost, hostStatus } from "./bot-hosts.ts";
 import { codexHookTrust } from "./codex-trust.ts";
 import { ownedHook, runsReader } from "./hooks.ts";
 import { registrationKey } from "./ownership.ts";
-import { recordedHook } from "./targets.ts";
+import { TARGETS, recordedHook } from "./targets.ts";
 
 export type ConnectionState = "connected" | "not-connected" | "needs-attention" | "hook-off";
 export type ConnectionStatus = {
@@ -58,4 +60,23 @@ export function connectionStatus(paths: Paths, config: Config, tool: AgentTool, 
   const found = [...(folder === null ? [] : [inspect(paths, config, tool, "project", folder, env, t)]),
     inspect(paths, config, tool, "global", null, env, t)].filter((status) => status !== null);
   return found.find(({ state }) => state === "connected") ?? found[0] ?? NONE;
+}
+
+/** How a bot's conversations get their tone: `target` is the name `wire` takes for it. */
+export type BotConnection = ConnectionStatus & { target: string; label: string; host: boolean };
+
+/** The one command that gets this bot's tone delivered, or null when only the person can act in the agent. */
+export function connectionRepair({ target, host, state, scope }: BotConnection, flag: string): string | null {
+  if (state === "connected") return null;
+  if (host || state === "not-connected") return `tonedial wire ${target} ${flag}`;
+  return state === "needs-attention" ? `tonedial doctor ${scope === "global" ? "--global" : flag}` : null;
+}
+
+/** Null when the bot runs an agent ToneDial cannot connect. */
+export function botConnection(paths: Paths, config: Config, bot: Bot, env: NodeJS.ProcessEnv, t: Messages): BotConnection | null {
+  const host = botHost(bot);
+  if (host) return { target: bot.tool, label: host.label, host: true, ...(bot.exists ? hostStatus(config, bot, env, t) : NONE) };
+  const agent = botAgent(bot);
+  if (agent === null) return null;
+  return { target: agent, label: TARGETS[agent].label, host: false, ...(bot.exists ? connectionStatus(paths, config, agent, bot.folder, env, t) : NONE) };
 }

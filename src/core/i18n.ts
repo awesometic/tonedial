@@ -233,6 +233,26 @@ export type Messages = {
     found: (count: number, tools: string) => string;
     setSeparately: string;
     setLater: string;
+    /** A bot run by its own tool: files installed there, and that tool's own command that switches them on. */
+    hostOff: (tool: string) => string;
+    /** Shown instead of running the command when it would also switch other extensions. */
+    hostManual: (tool: string) => string;
+    connectionPlanShared: (tool: string) => string;
+    everyBot: (tool: string) => string;
+    toolFolder: (tool: string) => string;
+    runsAfter: string;
+    runsFirst: string;
+    runOnly: string;
+    applyAndRun: (count: number) => string;
+    runAndRemove: (count: number) => string;
+    disableFailed: (tool: string, command: string) => string;
+    otherToolFolder: (tool: string, setting: string) => string;
+    extensionLinked: (path: string) => string;
+    extensionForeign: (path: string) => string;
+    switchedOffAlready: (tool: string, command: string) => string;
+    commandMissing: (tool: string) => string;
+    nameTheBot: (tool: string, command: string) => string;
+    extensionInstalled: (tool: string, shared: boolean) => string;
   };
   /** Folder tones: which tone a command acts on and what stays unchanged. */
   folder: {
@@ -1021,6 +1041,24 @@ const enMessages: Messages = {
     found: (count, tools) => `Found ${count} bot${count === 1 ? "" : "s"}: ${tools}`,
     setSeparately: "Set them separately?",
     setLater: "Skip for now and run tonedial bots any time.",
+    hostOff: (tool) => `The ToneDial files for ${tool} are in place but switched off, so nothing is delivered.`,
+    hostManual: (tool) => `Not switched on yet. The command below also changes which other ${tool} hooks run, so check them and run it yourself.`,
+    connectionPlanShared: (tool) => `Connection: ${tool}, every bot`,
+    everyBot: (tool) => `${tool} cannot switch this on for one bot. A bot without its own tone receives the shared tone.`,
+    toolFolder: (tool) => `${tool} folder`,
+    runsAfter: "Command run after the changes",
+    runsFirst: "Command run before the changes",
+    runOnly: "Run this command?",
+    applyAndRun: (count) => `Apply ${count} change${count === 1 ? "" : "s"} and run the command?`,
+    runAndRemove: (count) => `Run the command and apply ${count} change${count === 1 ? "" : "s"}?`,
+    disableFailed: (tool, command) => `${tool} did not switch ToneDial off, so nothing was removed. Run it yourself, then try again:\n  ${command}`,
+    otherToolFolder: (tool, setting) => `${tool} is using a different folder now, so its command would change another bot. Nothing was changed. Run this again with:\n  ${setting}`,
+    extensionLinked: (path) => `This path is a link to another place, so ToneDial cannot tell which bot it belongs to:\n${path}\nNothing was changed. Replace the link with a real folder, then connect again.`,
+    extensionForeign: (path) => `ToneDial did not write this file, or it was changed afterwards:\n${path}\nThe file was kept. Move it somewhere else, then connect again.`,
+    switchedOffAlready: (tool, command) => `${tool} has already switched ToneDial off. To switch it on again:\n  ${command}`,
+    commandMissing: (tool) => `The ${tool} command was not found, so its settings may still list ToneDial. If you still use ${tool}, run:`,
+    nameTheBot: (tool, command) => `Name the ${tool} bot to connect:\n  ${command}`,
+    extensionInstalled: (tool, shared) => `${tool}: extension switched on, ${shared ? "every bot" : "this bot only"}`,
   },
   folder: {
     thisFolder: "Tone for this folder",
@@ -2005,6 +2043,24 @@ const koMessages: Messages = {
     found: (count, tools) => `봇 ${count}개를 찾았습니다. ${tools}`,
     setSeparately: "봇마다 말투를 따로 정할까요?",
     setLater: "건너뛰어도 나중에 tonedial bots로 정할 수 있습니다.",
+    hostOff: (tool) => `${tool}에 ToneDial 파일은 있지만 꺼져 있어 말투가 전달되지 않습니다.`,
+    hostManual: (tool) => `아직 켜지 않았습니다. 아래 명령은 ${tool}의 다른 훅에도 영향을 주므로, 확인한 뒤 직접 실행하세요.`,
+    connectionPlanShared: (tool) => `연결: ${tool}, 모든 봇`,
+    everyBot: (tool) => `${tool}에서는 봇 하나만 골라 켤 수 없습니다. 말투를 정하지 않은 봇은 전체 말투를 받습니다.`,
+    toolFolder: (tool) => `${tool} 폴더`,
+    runsAfter: "적용한 뒤 실행할 명령",
+    runsFirst: "적용하기 전에 실행할 명령",
+    runOnly: "이 명령을 실행할까요?",
+    applyAndRun: (count) => `변경 ${count}건을 적용하고 명령을 실행할까요?`,
+    runAndRemove: (count) => `명령을 실행하고 변경 ${count}건을 적용할까요?`,
+    disableFailed: (tool, command) => `${tool}에서 ToneDial을 끄지 못해 아무것도 지우지 않았습니다. 직접 실행한 뒤 다시 시도하세요:\n  ${command}`,
+    otherToolFolder: (tool, setting) => `지금 ${tool}에서 쓰는 폴더가 달라, 명령을 실행하면 다른 봇이 바뀝니다. 아무것도 바꾸지 않았습니다. 아래 값을 지정하고 다시 실행하세요:\n  ${setting}`,
+    extensionLinked: (path) => `다른 위치로 이어진 링크라 어느 봇의 파일인지 구분할 수 없습니다:\n${path}\n아무것도 바꾸지 않았습니다. 링크를 실제 폴더로 바꾼 뒤 다시 연결하세요.`,
+    extensionForeign: (path) => `ToneDial에서 만들지 않았거나 나중에 바뀐 파일입니다:\n${path}\n파일은 그대로 두었습니다. 다른 곳으로 옮긴 뒤 다시 연결하세요.`,
+    switchedOffAlready: (tool, command) => `${tool}에서는 ToneDial이 이미 꺼졌습니다. 다시 켜는 명령:\n  ${command}`,
+    commandMissing: (tool) => `${tool} 명령을 찾지 못해 설정에 ToneDial이 남아 있을 수 있습니다. ${tool} 사용 중이라면 실행하세요:`,
+    nameTheBot: (tool, command) => `연결할 ${tool} 봇을 지정하세요:\n  ${command}`,
+    extensionInstalled: (tool, shared) => `${tool}: 확장 켜짐, ${shared ? "모든 봇" : "이 봇에서만"}`,
   },
   folder: {
     thisFolder: "이 폴더의 말투",

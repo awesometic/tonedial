@@ -18,7 +18,7 @@ import { createHash } from "node:crypto";
 import type { Change } from "./apply.ts";
 import { OwnershipConflict } from "../core/config.ts";
 import type { Messages } from "../core/i18n.ts";
-import { canonicalResourcePath } from "../core/paths.ts";
+import { AGENT_TOOLS, canonicalResourcePath } from "../core/paths.ts";
 
 export const contentHash = (contents: string): string => createHash("sha256").update(contents).digest("hex");
 
@@ -65,13 +65,16 @@ export function assertRegisteredFileChange(
   kind: ResourceKind,
   t: Messages,
 ): void {
-  for (const id of wiring.registrations[registrationId]?.resourceIds ?? []) {
+  const registration = wiring.registrations[registrationId];
+  const several = !(AGENT_TOOLS as readonly string[]).includes(registration?.target ?? "");
+  for (const id of registration?.resourceIds ?? []) {
     const resource = wiring.resources[id]!;
     if (resource.kind !== kind) continue;
     const access = resource.accessPaths?.[registrationId];
     if (!access) throw new OwnershipConflict(t.errors.ownershipConflict(change.path));
-    // One shell registration may retain several rc files after a login-shell change.
-    if (kind === "shell" && access.path !== change.path
+    // A shell registration may retain several rc files after a login-shell change, and a bot's
+    // extension is several files. An agent has one file of a kind.
+    if (several && access.path !== change.path
       && canonicalResourcePath(access.path) !== canonicalResourcePath(change.path)) continue;
     assertRecordedTextAccess(change, resource, access, t);
   }

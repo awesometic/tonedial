@@ -2,7 +2,7 @@
 
 
 import type { CommandResult, Ctx } from "../cli.ts";
-import { BOT_TOOL_LABELS, botAgent } from "../core/bots.ts";
+import { BOT_TOOL_LABELS } from "../core/bots.ts";
 import { ConfigError, requireConfigV2 } from "../core/config.ts";
 import { folderView } from "../core/folders.ts";
 import { catalogue, isLanguage } from "../core/i18n.ts";
@@ -16,13 +16,15 @@ import type { Palette } from "../ui/style.ts";
 import { padEnd, truncate, wrap } from "../ui/width.ts";
 import { planChange, rawReadCheck, type Change } from "../wiring/apply.ts";
 import type { PlannedOperationAction } from "../wiring/apply.ts";
-import { TARGETS } from "../wiring/targets.ts";
+import { botHost } from "../wiring/bot-hosts.ts";
+import { connectionRepair } from "../wiring/status.ts";
 import { headingLine, offBanner, readBots, table, title, toneLabel, type BotState, type Row } from "./bots.ts";
 import {
-  applyPlanned, botConnectionLines, botFlag, botRef, deliveryEnabled, planArtifact, planTone, requireCurrentState,
+  applyPlanned, botConnectionLines, botFlag, botRef, connectionProblem, deliveryEnabled, planArtifact, planTone, requireCurrentState,
   serializeRelease, serializeTone, toneOffNotice, tonePath, unsavedEdits,
 } from "./compile.ts";
 import { addressFields, interview } from "./create.ts";
+import { finishHostRun, hostReceipt, hostRoot, planHostRun, planHosted, sharedNotice } from "./host.ts";
 import { planPresetSave } from "./save.ts";
 import { planConnection } from "./wire.ts";
 
@@ -58,19 +60,22 @@ function detail(ctx: Ctx, ui: Palette, state: BotState, row: Row): string[] {
   const quiet = [...lines, ...(row.tone.source === "own" || row.kind === "global" ? [] : para(ui, t.noTone)), ...para(ui, t.configuredOnly, ui.dim)];
   if (!row.exists) return [...lines, ...para(ui, t.moved, ui.warn)];
   if (!state.config.enabled) return lines;
-  const agent = row.bot ? botAgent(row.bot) : null;
-  if (row.bot?.unreadable) return [...lines, ...para(ui, t.recordUnreadable, ui.warn)];
-  if (row.bot && agent === null) return [...lines, ...para(ui, t.unsupportedAgent(row.bot.agent === null ? null : humanText(row.bot.agent)), ui.warn)];
+  const { via } = row;
+  if (row.bot?.unreadable && via === null) return [...lines, ...para(ui, t.recordUnreadable, ui.warn)];
+  if (row.bot && via === null) return [...lines, ...para(ui, t.unsupportedAgent(row.bot.agent === null ? null : humanText(row.bot.agent)), ui.warn)];
   const scope = row.bot ? botFlag(botRef(state.scan.bots, row.bot)) : "--global";
   if (!row.tone.enabled && row.tone.source === "own") {
     return [...lines, ...para(ui, t.offHere), ...(row.bot ? [`  ${ui.accent(`tonedial on ${scope}`)}`] : [])];
+  }
+  if (via?.host && via.state !== "connected" && via.state !== "not-connected") {
+    return [...lines, ...para(ui, connectionProblem(ctx, via), ui.warn), `  ${ui.accent(connectionRepair(via, scope)!)}`];
   }
   const { state: connection, scope: at } = row.connection;
   if (connection === "needs-attention") return [...lines, ...para(ui, t.connectionAttention(row.agent), ui.warn), `  ${ui.accent(`tonedial doctor ${at === "global" ? "--global" : scope}`)}`];
   if (connection === "hook-off") return [...lines, ...para(ui, t.hookOff(row.agent), ui.warn)];
   if (connection === "not-connected") {
-    if (agent === null) return [...lines, ...para(ui, t.noAgent, ui.warn), `  ${ui.accent("tonedial wire --global")}`];
-    if (row.tone.source === "own") return [...lines, ...para(ui, t.enterConnects(TARGETS[agent].label), ui.warn)];
+    if (via === null) return [...lines, ...para(ui, t.noAgent, ui.warn), `  ${ui.accent("tonedial wire --global")}`];
+    if (row.tone.source === "own") return [...lines, ...para(ui, t.enterConnects(via.label), ui.warn)];
   }
   return quiet;
 }
@@ -92,9 +97,9 @@ async function choosePreset(ctx: Ctx, state: BotState, row: Row, start: string |
   const options: { label: string; note: string; choice: Choice }[] = [];
   if (!starting) options.push({ label: t.bots.createNew, note: t.bots.createNewNote, choice: { kind: "create", from: presets[0]! } });
   if (!starting && row.kind !== "global") options.push({ label: t.bots.followShared(shared), note: t.bots.followSharedNote, choice: { kind: "shared" } });
-  const agent = row.bot ? botAgent(row.bot) : null;
+  const { via } = row;
   const where = row.bot === null ? row.folder === null ? [] : [t.bots.projects]
-    : [BOT_TOOL_LABELS[row.bot.tool], ...(agent ? [TARGETS[agent].label, t.bots.state[row.connection.state]] : [])];
+    : [BOT_TOOL_LABELS[row.bot.tool], ...(via ? [...(via.host ? [] : [via.label]), t.bots.state[via.state]] : [])];
 
   const picked = await chooseFromList(ctx.ui, t, presets.length + options.length, (ui, selected) => {
     const nameWidth = 20;
@@ -177,12 +182,16 @@ async function apply(ctx: Ctx, state: BotState, row: Row, choice: Choice): Promi
     applied = state.rows.find(({ folder }) => folder === choice.from)!.tone.name;
   }
 
-  // Only a place that is still there, runs a supported agent and has no hook yet gets a connection.
-  const agent: AgentTool | null = row.exists && row.bot ? botAgent(row.bot) : null;
+  // Only a place that is still there and has no connection yet gets one. A tool's own switch is moved
+  // again only when connecting is what was asked for.
+  const via = row.exists ? row.via : null;
+  const connects = via !== null && (via.state === "not-connected" || (choice.kind === "connect" && via.host && via.state === "hook-off"));
+  const hosted = connects && via.host ? row.bot : null;
+  const run = hosted ? planHostRun(scope, hosted, "enable") : null;
   let actions: PlannedOperationAction[] = [];
-  const connects = agent !== null && row.connection.state === "not-connected";
-  if (connects) {
-    const connection = planConnection(scope, agent, requireConfigV2(config, t));
+  if (hosted) changes.push(...planHosted(scope, hosted, requireConfigV2(config, t)));
+  else if (connects) {
+    const connection = planConnection(scope, via.target as AgentTool, requireConfigV2(config, t));
     changes.push(...connection.changes);
     actions = connection.actions;
   }
@@ -201,26 +210,30 @@ async function apply(ctx: Ctx, state: BotState, row: Row, choice: Choice): Promi
     operationActions: actions,
     notice: [
       ...para(ui, from === to ? t.bots.toneKept(to) : t.bots.toneChange(from, to)),
-      ...(connects ? para(ui, t.bots.connectionPlan(TARGETS[agent].label)) : []),
+      ...(connects ? para(ui, hosted && botHost(hosted)!.shared ? t.bots.connectionPlanShared(via.label) : t.bots.connectionPlan(via.label)) : []),
+      ...(hosted ? sharedNotice(scope, hosted) : []),
       ...(replaced.needsSave && owned && choice.kind !== "connect" ? para(ui, t.bots.losesEdits, ui.warn) : []),
     ],
-    ...(connects ? { roots: [{ heading: [`  ${ui.bold(t.bots.botFolder)}`], paths: [row.folder!] }] } : {}),
+    ...run?.preview,
+    ...(hosted ? { roots: hostRoot(scope, hosted) } : connects ? { roots: [{ heading: [`  ${ui.bold(t.bots.botFolder)}`], paths: [row.folder!] }] } : {}),
     describe: { [scope.paths.config]: connects ? t.bots.recordsBoth : t.bots.recordsTone },
   });
-  if (result.reason === "declined") return null;
+  if (result.reason === "declined" || (run && await finishHostRun(scope, run, result.reason) === "declined")) return null;
 
   // Read back through the same view the list uses, so the receipt cannot disagree with it.
   const written = readBots(ctx);
   const now = written.rows.find(({ key }) => key === row.key);
-  const lines = ["", ...para(ui, result.reason === "nothing" ? t.wiring.alreadyMatch(row.name)
+  const lines = ["", ...para(ui, result.reason === "nothing" && !run?.command ? t.wiring.alreadyMatch(row.name)
     : releases ? row.exists ? t.bots.followsShared(row.name) : t.bots.recordRemoved(row.name) : choice.kind === "connect" ? t.bots.connectedBot(row.name) : t.bots.applied(row.name, applied),
   (line) => ui.success(ui.bold(line)))];
   if (row.folder !== null) lines.push(`  ${humanText(row.folder)}`);
   if (saved !== null) lines.push(...para(ui, t.bots.savedAs(saved)));
   if (!row.exists || now === undefined) return lines;
   const enabled = now.tone.enabled;
-  if (connects) {
-    lines.push(...para(ui, t.bots.hookConfigured(TARGETS[agent].label)), ...hostStep(scope, agent, row.folder!));
+  if (hosted) {
+    lines.push(...hostReceipt(scope, hosted, run!));
+  } else if (connects) {
+    lines.push(...para(ui, t.bots.hookConfigured(via.label)), ...hostStep(scope, via.target as AgentTool, row.folder!));
     lines.push("", ...para(ui, t.bots.notObserved, ui.dim));
   } else if (enabled && row.bot) lines.push(...botConnectionLines(scope, written.config, row.bot));
   else if (enabled && now.connection.state !== "connected") lines.push(...para(ui, t.bots.noAgent, ui.warn), ...nextStep("tonedial wire --global", ui).slice(1));
@@ -255,7 +268,8 @@ async function open(ctx: Ctx, state: BotState, row: Row): Promise<string[] | nul
   if (!row.exists) return openMissing(ctx, state, row);
   // The tone is already chosen, so Enter goes straight to what is missing. Declining still
   // leaves the preset list, or an unconnected bot's tone could not be changed from here.
-  if (row.bot && botAgent(row.bot) && row.tone.source === "own" && row.tone.enabled && row.connection.state === "not-connected") {
+  const switchable = row.via?.state === "hook-off" && botHost(row.bot)?.switched(row.bot!, ctx.env) === "off";
+  if (row.via && row.tone.source === "own" && row.tone.enabled && (row.via.state === "not-connected" || switchable)) {
     const connected = await apply(ctx, state, row, { kind: "connect" });
     if (connected !== null) return connected;
   }

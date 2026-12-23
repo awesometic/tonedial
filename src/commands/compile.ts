@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import { compile, measure, type SizeReport } from "../core/compile.ts";
 import { ConfigError, SettingsUnreadable, defaultConfig, isConfigV2, parseConfig, serializeConfig, type Config } from "../core/config.ts";
-import { botAgent, findBots, matchBots, type Bot } from "../core/bots.ts";
+import { findBots, hostedBotAt, matchBots, type Bot } from "../core/bots.ts";
 import { coversHome, folderView, nearestFolder, physicalFolder, toFolderTone } from "../core/folders.ts";
 import { AGENT_TOOLS, canonicalDestination, connectionScopeFlag, folderArtifactPath, readerPath, resolveAgentPaths, shellQuote } from "../core/paths.ts";
 import { READER_SOURCE } from "../core/reader.ts";
@@ -16,7 +16,7 @@ import { contextArtifactTargets, GUIDE_MD, inspectContextLayout } from "../core/
 import { recoveryPendingError } from "./rebuild.ts";
 import { claudeContextCap, humanText, nextStep, num, offNotice } from "../ui/format.ts";
 import { wrap } from "../ui/width.ts";
-import { connectionStatus } from "../wiring/status.ts";
+import { botConnection, connectionRepair, connectionStatus, type BotConnection } from "../wiring/status.ts";
 import { TARGETS } from "../wiring/targets.ts";
 import { captureRawEntry, gate, planChange, rawReadChange, rawReadCheck, type Change, type GateOptions } from "../wiring/apply.ts";
 
@@ -116,11 +116,14 @@ export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolea
   const exact = !shared && (flags.here === true || flags.project !== null);
   // Without folder tones or a folder flag, the working folder is never resolved, exactly as before.
   const here = flags.here === true || config.folders !== undefined ? physicalFolder(ctx.cwd) : null;
-  const nearest = here === null ? null : nearestFolder(config.folders, here);
+  // A folder inside a bot run by its own tool shows what that bot receives, not a bot above it.
+  const nearestTo = (path: string) => nearestFolder(config.folders, path,
+    config.folders === undefined ? null : hostedBotAt(findBots(ctx.env).bots, path)?.folder);
+  const nearest = here === null ? null : nearestTo(here);
   const named = !exact ? null : flags.here === true ? here : physicalFolder(resolve(ctx.cwd, flags.project!));
   // Reading a bot without a tone of its own shows the tone its conversations receive.
   const inherits = options.effective === true && ctx.bot !== undefined && config.folders?.[named!] === undefined;
-  const folder = shared ? null : inherits ? nearestFolder(config.folders, named!) : exact ? named : nearest;
+  const folder = shared ? null : inherits ? nearestTo(named!) : exact ? named : nearest;
   const flag = flags.global ? "--global" : exact ? flags.here === true ? "--here" : "--project" : null;
   ctx.tone = { folder, stored: structuredClone(config), flag, shadowed: folder === null ? nearest : null, created: false };
   if (folder === null) return planned;
@@ -241,16 +244,19 @@ export function botRef(bots: readonly Bot[], bot: Bot): string {
 /** After a bot's tone changed: whether its agent is set up to receive it, and the command when it is not. */
 export function botConnectionLines(ctx: Ctx, config: Config, bot: Bot): string[] {
   const line = (text: string, paint = (value: string) => value) => wrap(text, ctx.ui.width - 2).map((part) => `  ${paint(part)}`);
-  const agent = botAgent(bot);
-  if (agent === null) return line(ctx.t.bots.unsupportedAgent(bot.agent === null ? null : humanText(bot.agent)), ctx.ui.warn);
-  const { label } = TARGETS[agent];
-  const { state, scope } = connectionStatus(ctx.paths, config, agent, bot.folder, ctx.env, ctx.t);
-  if (state === "connected") return line(ctx.t.bots.connectedNow(label));
-  const flag = scope === "global" ? "--global" : botFlag(ctx.flags.bot ?? botRef(findBots(ctx.env).bots, bot));
-  return [
-    ...line(state === "not-connected" ? ctx.t.bots.notConnectedYet(label) : ctx.t.bots.connectionAttention(label), ctx.ui.warn),
-    ...nextStep(state === "not-connected" ? `tonedial wire ${agent} ${flag}` : `tonedial doctor ${flag}`, ctx.ui).slice(1),
-  ];
+  const via = botConnection(ctx.paths, config, bot, ctx.env, ctx.t);
+  if (via === null) return line(ctx.t.bots.unsupportedAgent(bot.agent === null ? null : humanText(bot.agent)), ctx.ui.warn);
+  if (via.state === "connected") return line(ctx.t.bots.connectedNow(via.label));
+  const step = connectionRepair(via, botFlag(ctx.flags.bot ?? botRef(findBots(ctx.env).bots, bot)));
+  return [...line(connectionProblem(ctx, via), ctx.ui.warn), ...(step ? nextStep(step, ctx.ui).slice(1) : [])];
+}
+
+/** Why a connection that is not working does not deliver. */
+export function connectionProblem(ctx: Ctx, { state, label, host, unrecorded }: Pick<BotConnection, "state" | "label" | "host" | "unrecorded">): string {
+  const { bots } = ctx.t;
+  return state === "not-connected" ? bots.notConnectedYet(label)
+    : state === "hook-off" ? host ? bots.hostOff(label) : bots.hookOff(label)
+      : unrecorded && !host ? bots.hookUnrecorded(label) : bots.connectionAttention(label);
 }
 
 /**
@@ -259,34 +265,33 @@ export function botConnectionLines(ctx: Ctx, config: Config, bot: Bot): string[]
  */
 export function connectionSummary(ctx: Ctx, config: Config): { lines: string[]; step: string | null } {
   const { t, ui } = ctx;
-  const bot = toneBot(ctx);
+  const bot = toneBot(ctx) ?? ctx.bot ?? null;
   if (!isConfigV2(config)) return { lines: [], step: null };
   const line = (text: string, paint = (value: string) => value) => wrap(text, ui.width - 2).map((part) => `  ${paint(part)}`);
-  const agent = bot ? botAgent(bot) : null;
-  if (bot && agent === null) return { lines: line(t.bots.unsupportedAgent(bot.agent === null ? null : humanText(bot.agent)), ui.warn), step: null };
+  const via = bot ? botConnection(ctx.paths, config, bot, ctx.env, t) : null;
+  if (bot && via === null) return { lines: line(t.bots.unsupportedAgent(bot.agent === null ? null : humanText(bot.agent)), ui.warn), step: null };
   const cwd = canonicalDestination(ctx.cwd);
   const folder = ctx.tone?.folder ?? (ctx.flags.global || (ctx.env.HOME && cwd === canonicalDestination(ctx.env.HOME)) ? null : cwd);
-  const found = (agent ? [agent] : AGENT_TOOLS).map((tool) => ({ tool, label: TARGETS[tool].label,
-    ...connectionStatus(ctx.paths, config, tool, folder, ctx.env, t) })).filter(({ state }) => state !== "not-connected");
+  const found = (via ? [via] : AGENT_TOOLS.map((tool) => ({ target: tool, label: TARGETS[tool].label, host: false,
+    ...connectionStatus(ctx.paths, config, tool, folder, ctx.env, t) }))).filter(({ state }) => state !== "not-connected");
   const flag = (scope: "global" | "project" | null) => scope === "global" ? "--global" : bot ? botFlag(ctx.flags.bot ?? botRef(findBots(ctx.env).bots, bot))
     : `--project "${shellQuote(folder!)}"`;
   if (found.length === 0) {
-    if (agent) return { lines: line(t.bots.notConnectedYet(TARGETS[agent].label), ui.warn), step: `tonedial wire ${agent} ${flag("project")}` };
+    if (via) return { lines: line(t.bots.notConnectedYet(via.label), ui.warn), step: connectionRepair(via, flag("project")) };
     // Connections kept for other folders are listed with the settings; only a complete absence is said here.
     return Object.keys(config.wiring.registrations).length ? { lines: [], step: null }
       : { lines: line(t.bots.noAgent, ui.warn), step: "tonedial wire --global" };
   }
-  const attention = found.find(({ state }) => state === "needs-attention");
+  const attention = found.find(({ state }) => state === "needs-attention") ?? found.find((status) => connectionRepair(status, "") !== null);
   return {
     lines: [
       ...(["global", "project"] as const).flatMap((scope) => {
         const labels = found.filter((status) => status.state === "connected" && status.scope === scope).map(({ label }) => label);
-        return labels.length ? line(t.bots.connectedVia(labels.join(", "), scope === "global")) : [];
+        return labels.length ? line(via?.host ? t.bots.connectedNow(via.label) : t.bots.connectedVia(labels.join(", "), scope === "global")) : [];
       }),
-      ...found.flatMap(({ state, label, unrecorded }) => state === "connected" ? []
-        : line(state === "hook-off" ? t.bots.hookOff(label) : unrecorded ? t.bots.hookUnrecorded(label) : t.bots.connectionAttention(label), ui.warn)),
+      ...found.flatMap((status) => status.state === "connected" ? [] : line(connectionProblem(ctx, status), ui.warn)),
     ],
-    step: attention ? `tonedial doctor ${flag(attention.scope)}` : null,
+    step: attention ? connectionRepair(attention, flag(attention.scope)) : null,
   };
 }
 

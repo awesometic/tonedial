@@ -9,7 +9,7 @@ import { runAppRebuild, stoppedOperationSteps } from "./rebuild.ts";
 import { runRebuildNative } from "./wire.ts";
 import { compile, measure } from "../core/compile.ts";
 import { ConfigError, defaultConfig, isConfigV2, parseConfig, type Config, type ManagedResource } from "../core/config.ts";
-import { BOT_TOOLS, BOT_TOOL_LABELS, botAgent, findBots } from "../core/bots.ts";
+import { BOT_TOOLS, BOT_TOOL_LABELS, findBots, type Bot } from "../core/bots.ts";
 import { inspectPresetLibrary } from "../core/presets.ts";
 import { inspectOperations, inspectRollback } from "../core/operations.ts";
 import { basename, join, relative } from "node:path";
@@ -35,7 +35,10 @@ import { toCompileInput } from "../core/resolve.ts";
 import { artifactSize, claudeContextCap, hookDuplicateNotice, humanText, isCopyableLine, nextStep, offNotice, receiptLines, recoveryRollbackLines, scopeToken, section } from "../ui/format.ts";
 import type { Paint } from "../ui/style.ts";
 import { padEnd, wrap } from "../ui/width.ts";
-import { connectionStatus } from "../wiring/status.ts";
+import { hostConflict } from "../wiring/bot-hosts.ts";
+import { hostedTarget } from "./host.ts";
+import { botConnection, connectionRepair } from "../wiring/status.ts";
+import { botFlag, botRef, connectionProblem } from "./compile.ts";
 import { ApprovalRequired, applyRollback, assertFresh, planChange, previewRollback, type Change } from "../wiring/apply.ts";
 import { confirm } from "../ui/prompt.ts";
 import { RegionError, find } from "../wiring/region.ts";
@@ -863,6 +866,9 @@ async function doctorReport(ctx: Ctx, showRollbackCommands = true): Promise<Comm
   const folders = folderCheck(ctx, config);
   if (folders !== null) checks.push(folders);
   checks.push(...goneFolders(ctx, config));
+  const hosted = hostedTarget(ctx, undefined, "wire");
+  const extension = hosted && hostCheck(ctx, config, hosted);
+  if (extension) checks.push(extension);
 
   const shownPath = wiredAt(ctx.paths.tone, ctx.env);
   const destination = canonicalDestination(ctx.agent.root);
@@ -987,7 +993,7 @@ async function doctorReport(ctx: Ctx, showRollbackCommands = true): Promise<Comm
       : new Set<string>();
   // The default view's findings; `--verbose` adds context but never changes the count.
   const findings = checks.filter((check) => !derived.has(check.name) &&
-    (check.state === "problem" || check.repair !== undefined || nativeCheckNames.has(check.name)));
+    (check.state === "problem" || check.repair !== undefined || check === extension || nativeCheckNames.has(check.name)));
   const shownChecks = ctx.flags.verbose ? checks : findings;
   const appHealthy = diagnosis.layout.kind === "current" && diagnosis.layout.cause === "none" && seeds.every(({ state }) => state === "current");
 
@@ -1130,15 +1136,22 @@ function goneFolders(ctx: Ctx, config: Config): Check[] {
   });
 }
 
+/** A bot its own tool runs has an extension there; the other checks read agents' hooks. */
+function hostCheck(ctx: Ctx, config: Config, bot: Bot): Check {
+  const via = botConnection(ctx.paths, config, bot, ctx.env, ctx.t)!;
+  if (via.state === "connected") return { name: via.label, state: "ok", detail: ctx.t.bots.connectedNow(via.label) };
+  const conflict = via.state === "needs-attention" && isConfigV2(config) ? hostConflict(ctx.paths, config, bot, ctx.t) : null;
+  const repair = conflict === null ? connectionRepair(via, botFlag(ctx.flags.bot ?? botRef(findBots(ctx.env).bots, bot))) : null;
+  return { name: via.label, state: via.state === "not-connected" ? "note" : "problem", detail: conflict ?? connectionProblem(ctx, via), ...(repair ? { repair } : {}) };
+}
+
 /** How many of each tool's bots a connection reaches; `tonedial bots` names them. */
 function botReport(ctx: Ctx, config: Config): string[] {
   if (!ctx.agent.live) return [];
   const { bots } = findBots(ctx.env);
   const rows = BOT_TOOLS.flatMap((tool) => {
-    const states = bots.filter((bot) => bot.tool === tool).map((bot) => {
-      const agent = botAgent(bot);
-      return agent === null ? "not-connected" : connectionStatus(ctx.paths, config, agent, bot.folder, ctx.env, ctx.t).state;
-    });
+    const states = bots.filter((bot) => bot.tool === tool)
+      .map((bot) => botConnection(ctx.paths, config, bot, ctx.env, ctx.t)?.state ?? "not-connected");
     const counts = (["connected", "not-connected", "needs-attention", "hook-off"] as const)
       .flatMap((state) => { const count = states.filter((other) => other === state).length; return count ? [ctx.t.bots.counted(count, ctx.t.bots.state[state])] : []; });
     return counts.length ? wrap(counts.join(", "), Math.max(20, ctx.ui.width - 13)).map((line, index) => `  ${padEnd(index ? "" : BOT_TOOL_LABELS[tool], 11)}${line}`) : [];

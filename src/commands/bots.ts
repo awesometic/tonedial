@@ -4,7 +4,7 @@ import { basename } from "node:path";
 import { statSync } from "node:fs";
 
 import type { CommandResult, Ctx } from "../cli.ts";
-import { BOT_TOOLS, BOT_TOOL_LABELS, botAgent, findBots, type Bot, type BotScan } from "../core/bots.ts";
+import { BOT_TOOLS, BOT_TOOL_LABELS, findBots, hostedBotAt, type Bot, type BotScan } from "../core/bots.ts";
 import type { Config } from "../core/config.ts";
 import { folderView, nearestFolder } from "../core/folders.ts";
 import { AGENT_TOOLS } from "../core/paths.ts";
@@ -13,7 +13,7 @@ import { humanText, nextStep } from "../ui/format.ts";
 import { SCREEN_MIN, screenSize } from "../ui/screen.ts";
 import type { Palette } from "../ui/style.ts";
 import { maxCells, padEnd, truncate, wrap } from "../ui/width.ts";
-import { connectionStatus, type ConnectionStatus } from "../wiring/status.ts";
+import { botConnection, connectionStatus, type BotConnection, type ConnectionStatus } from "../wiring/status.ts";
 import { TARGETS } from "../wiring/targets.ts";
 import { browseBots } from "./bot-screen.ts";
 import { botRef, planConfig, unsavedEdits } from "./compile.ts";
@@ -37,6 +37,8 @@ export type Row = {
   agent: string;
   tone: RowTone;
   connection: ConnectionStatus;
+  /** What connects this bot; null for other rows and for an agent ToneDial cannot connect. */
+  via: BotConnection | null;
 };
 
 export type BotState = { fresh: boolean; config: Config; scan: BotScan; library: PresetLibrary; rows: Row[] };
@@ -58,7 +60,7 @@ export function readBots(ctx: Ctx): BotState {
   };
   const shared = tone(config, "global");
   const toneAt = (folder: string): RowTone => {
-    const nearest = nearestFolder(config.folders, folder);
+    const nearest = nearestFolder(config.folders, folder, hostedBotAt(scan.bots, folder)?.folder);
     return nearest === null ? shared : tone(folderView(config, config.folders![nearest]!), nearest === folder ? "own" : "parent");
   };
   /** The first agent that is connected there, else the first with anything to say about it. */
@@ -73,18 +75,17 @@ export function readBots(ctx: Ctx): BotState {
 
   const rows: Row[] = [];
   for (const bot of scan.bots) {
-    const agent = botAgent(bot);
+    const via = botConnection(ctx.paths, config, bot, ctx.env, ctx.t);
     rows.push({ key: bot.id, kind: "bot", bot, name: humanText(bot.name), folder: bot.folder, exists: bot.exists, tone: toneAt(bot.folder),
-      agent: agent ? TARGETS[agent].label : humanText(bot.agent ?? ""),
-      connection: agent !== null && bot.exists ? connectionStatus(ctx.paths, config, agent, bot.folder, ctx.env, ctx.t)
-        : { state: bot.unreadable ? "needs-attention" : "not-connected", scope: null, unrecorded: false } });
+      agent: via?.label ?? humanText(bot.agent ?? ""), via,
+      connection: via ?? { state: bot.unreadable ? "needs-attention" : "not-connected", scope: null, unrecorded: false } });
   }
   for (const folder of folders) {
     if (scan.bots.some((bot) => bot.folder === folder)) continue;
     const exists = isDirectory(folder);
-    rows.push({ key: folder, kind: "project", bot: null, name: humanText(basename(folder)), folder, exists, tone: toneAt(folder), ...anyConnection(exists ? folder : null) });
+    rows.push({ key: folder, kind: "project", bot: null, name: humanText(basename(folder)), folder, exists, tone: toneAt(folder), via: null, ...anyConnection(exists ? folder : null) });
   }
-  rows.push({ key: "global", kind: "global", bot: null, name: ctx.t.folder.shared, folder: null, exists: true, tone: shared, ...anyConnection(null) });
+  rows.push({ key: "global", kind: "global", bot: null, name: ctx.t.folder.shared, folder: null, exists: true, tone: shared, via: null, ...anyConnection(null) });
   return { fresh: change.before === null, config, scan, library, rows };
 }
 
@@ -178,7 +179,7 @@ function emptyScreen(ctx: Ctx, state: BotState): string[] {
 function plainList(ctx: Ctx, state: BotState): string[] {
   const { ui, t } = ctx;
   const bots = state.rows.filter((row) => row.kind === "bot");
-  const example = bots.find((row) => row.exists && botAgent(row.bot!) !== null) ?? bots.find((row) => row.exists);
+  const example = bots.find((row) => row.exists && row.via !== null) ?? bots.find((row) => row.exists);
   const narrow = ui.width < 59;
   const body = narrow
     ? table(ctx, ui, state).flatMap(({ line, row }) => row === null ? [line] : [

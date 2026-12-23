@@ -75,16 +75,19 @@ export function physicalFolder(path: string): string {
   }
 }
 
-/** The nearest assigned folder at or above a physical path, or null for the shared tone. */
-export function nearestFolder(folders: Config["folders"], start: string): string | null {
+/**
+ * The nearest assigned folder at or above a physical path, or null for the shared tone. `home` is the
+ * folder of a bot run by its own tool: entries above it belong to other bots, so they are skipped.
+ */
+export function nearestFolder(folders: Config["folders"], start: string, home: string | null = null): string | null {
   if (folders === undefined) return null;
   for (let folder = start; ; folder = dirname(folder)) {
-    if (Object.hasOwn(folders, folder)) return folder;
+    if (Object.hasOwn(folders, folder) && !(home !== null && folder !== home && coversHome(folder, home))) return folder;
     if (dirname(folder) === folder) return null;
   }
 }
 
-/** The home folder and its ancestors cover every folder, so they cannot hold a folder tone. */
+/** Whether `folder` is `home` or above it. The user's home and its ancestors cannot hold a folder tone. */
 export function coversHome(folder: string, home: string): boolean {
   const path = relative(folder, home);
   return path === "" || (path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path));

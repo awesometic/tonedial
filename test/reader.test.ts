@@ -443,7 +443,7 @@ moduleApi.syncBuiltinESMExports();
 });
 
 test("reader source is versioned, closed to providers, and has no package imports", () => {
-  assert.equal(READER_PROTOCOL_VERSION, 5);
+  assert.equal(READER_PROTOCOL_VERSION, 6);
   assert.match(READER_SOURCE, /^#!\/usr\/bin\/env node\n/);
   assert.deepEqual(
     [...READER_SOURCE.matchAll(/from ["']([^"']+)["']/g)].map((match) => match[1]),
@@ -612,6 +612,37 @@ test("folder tones select one complete pair per session folder and never mix in 
   // Workspace roots carry no priority: only cwd selects, even when another root is assigned.
   assert.equal(delivered("antigravity", folderHook("antigravity", { cwd: c, workspacePaths: [a, b] })), guide + "\n\n" + artifact);
   assert.equal(delivered("antigravity", folderHook("antigravity", { cwd: "", workspacePaths: [a] })), guide + "\n\n" + artifact);
+});
+
+test("a bot run by its own tool gets its own tone, then the working folder's, and never another bot's", () => {
+  writePair();
+  const root = realpathSync(scratch);
+  const parent = join(root, "tool");
+  const named = join(parent, "profiles", "ledger");
+  const project = join(root, "project");
+  for (const dir of [named, project]) mkdirSync(dir, { recursive: true });
+  const read = (home: unknown, cwd: unknown) => {
+    const result = folderHook("bot", { home, cwd });
+    return [delivered("bot", result).replace(guide + "\n\n", ""), result.stderr];
+  };
+  // Nothing assigned: the shared tone, without needing any input.
+  assert.equal(folderHook("bot", undefined).stdout, guide + "\n\n" + artifact);
+
+  writeFolderTone(parent, "# Default bot\n");
+  writeFolderTone(project, "# Project\n");
+  assert.deepEqual(read(parent, project), ["# Default bot\n", ""], "its own tone wins over the project it works in");
+  assert.deepEqual(read(named, project), ["# Project\n", ""]);
+  assert.deepEqual(read(named, named), [artifact, ""], "the folder above belongs to another bot");
+  assert.deepEqual(read(named, ""), [artifact, ""], "a container's folder means nothing here");
+  writeFolderTone(named, "# Ledger\n");
+  assert.deepEqual(read(named, project), ["# Ledger\n", ""]);
+  writeFolderTone(named, "# Ledger\n", false);
+  assert.deepEqual(read(named, project), ["", ""], "off here does not fall back to another tone");
+  for (const home of ["relative", join(root, "gone"), undefined]) {
+    const [body, error] = read(home, project);
+    assert.equal(body, "");
+    assert.match(error!, /tonedial-reader:project/);
+  }
 });
 
 test("folder tones fail closed when the session folder is unknown", () => {

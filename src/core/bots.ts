@@ -3,9 +3,9 @@
 // Discovery reads fixed locations only and stores nothing. The folder tone in `config.folders`
 // stays the one record of what a bot was assigned.
 
-import { closeSync, constants, fstatSync, openSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, openSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
 import { physicalFolder } from "./folders.ts";
 import { AGENT_TOOLS, type AgentTool } from "./paths.ts";
@@ -24,6 +24,8 @@ export type Bot = {
   agent: string | null;
   /** Physical path, the key a folder tone is stored under. */
   folder: string;
+  /** Where this bot's own tool loads its extensions; null when an agent's hook delivers the tone instead. */
+  host: string | null;
   /** False for an assigned folder that was moved or deleted. */
   exists: boolean;
   /** The tool's own record of this bot could not be read, so its agent is unknown. */
@@ -36,12 +38,12 @@ export type BotScan = { bots: Bot[]; searched: BotSearch[] };
 const RECORD_MAX_BYTES = 64 * 1024;
 
 /** A small regular file's text, or null. Never waits on a pipe or device. */
-function readRecord(path: string): string | null {
+export function readRecord(path: string, max = RECORD_MAX_BYTES): string | null {
   let descriptor: number | undefined;
   try {
     descriptor = openSync(path, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
     const stat = fstatSync(descriptor);
-    return stat.isFile() && stat.size <= RECORD_MAX_BYTES ? readFileSync(descriptor, "utf8") : null;
+    return stat.isFile() && stat.size <= max ? readFileSync(descriptor, "utf8") : null;
   } catch {
     return null;
   } finally {
@@ -69,20 +71,25 @@ function children(path: string): string[] | null | undefined {
   }
 }
 
+type ToolBots = { bots: Bot[]; search: BotSearch; /** The folder this tool keeps one subfolder per bot in, when it does. */ kept: string | null };
+
+const searchState = (names: string[] | null | undefined): BotSearch["state"] =>
+  names === undefined ? "missing" : names === null ? "unreadable" : "found";
+
 /** Orca keeps one folder per bot with a `bot.json` that names it and its agent. */
-function orcaBots(home: string): { root: string; bots: Bot[]; search: BotSearch } {
+function orcaBots(home: string): ToolBots {
   const root = join(home, ".orca", "bots");
   const names = children(root);
   const bots = (names ?? []).flatMap((id): Bot[] => {
     const record = join(root, id, "bot.json");
-    if (statSync(record, { throwIfNoEntry: false }) === undefined) return [];
+    if (!existsSync(record)) return [];
     let parsed: { name?: unknown; agent?: unknown } | null = null;
     try { parsed = JSON.parse(readRecord(record) ?? "null"); } catch { /* Listed by its folder name instead. */ }
     const readable = parsed !== null && typeof parsed === "object" && !Array.isArray(parsed);
     return [{ id: `orca:${id}`, tool: "orca", name: (readable ? text(parsed!.name) : null) ?? id,
-      agent: readable ? text(parsed!.agent) : null, folder: physical(join(root, id)), exists: true, unreadable: !readable }];
+      agent: readable ? text(parsed!.agent) : null, folder: physical(join(root, id)), host: null, exists: true, unreadable: !readable }];
   });
-  return { root, bots, search: { tool: "orca", path: root, state: names === undefined ? "missing" : names === null ? "unreadable" : "found" } };
+  return { bots, search: { tool: "orca", path: root, state: searchState(names) }, kept: root };
 }
 
 /**
@@ -90,16 +97,19 @@ function orcaBots(home: string): { root: string; bots: Bot[]; search: BotSearch 
  * its bots. `assigned` is the folder list of the saved settings.
  */
 export function findBots(env: NodeJS.ProcessEnv, assigned: readonly string[] = []): BotScan {
-  const home = env.HOME?.trim() || homedir();
-  const orca = orcaBots(home);
-  const bots = [...orca.bots];
+  const home = resolve(env.HOME?.trim() || homedir());
+  const tools = [orcaBots(home)];
+  const bots = tools.flatMap((tool) => tool.bots);
   for (const folder of assigned) {
     if (isDirectory(folder) || bots.some((bot) => bot.folder === folder)) continue;
-    if (dirname(folder) === physical(orca.root)) {
-      bots.push({ id: `orca:${basename(folder)}`, tool: "orca", name: basename(folder), agent: null, folder, exists: false, unreadable: false });
+    const owner = tools.find(({ kept }) => kept !== null && dirname(folder) === physical(kept));
+    if (owner) {
+      const { tool } = owner.search;
+      bots.push({ id: `${tool}:${basename(folder)}`, tool, name: basename(folder), agent: null, folder,
+        host: tool === "orca" ? null : folder, exists: false, unreadable: false });
     }
   }
-  return { bots, searched: [orca.search] };
+  return { bots, searched: tools.map(({ search }) => search) };
 }
 
 /**
@@ -113,6 +123,15 @@ export function matchBots(bots: readonly Bot[], query: string): Bot[] {
   if (folders.length) return folders;
   const wanted = query.toLowerCase();
   return bots.filter((bot) => bot.name.toLowerCase() === wanted || bot.id.toLowerCase() === wanted);
+}
+
+/**
+ * The bot whose own tool runs conversations at a path: the deepest one, since a tool may keep its
+ * named bots inside the default bot's folder.
+ */
+export function hostedBotAt(bots: readonly Bot[], path: string): Bot | null {
+  return bots.filter((bot) => bot.host !== null && (path === bot.folder || path.startsWith(bot.folder + sep)))
+    .sort((a, b) => b.folder.length - a.folder.length)[0] ?? null;
 }
 
 /** The agent ToneDial connects for this bot, or null when it runs one ToneDial does not support. */

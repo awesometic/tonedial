@@ -75,7 +75,7 @@ test("a bot is a folder with a bot.json, and a damaged one is listed by its fold
     ["orca:scout", "Scout", "claude", false],
   ]);
   assert.equal(bots[1]!.folder, join(home, "elsewhere"), "a linked bot keeps its physical folder, as folder tones do");
-  assert.deepEqual(searched, [{ tool: "orca", path: join(home, ".orca/bots"), state: "found" }]);
+  assert.deepEqual(searched.find(({ tool }) => tool === "orca"), { tool: "orca", path: join(home, ".orca/bots"), state: "found" });
   assert.deepEqual(findBots({ HOME: join(home, "work") }).searched[0]!.state, "missing");
 });
 
