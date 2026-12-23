@@ -59,6 +59,7 @@ import {
   fstatSync,
   lstatSync,
   openSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   statSync,
@@ -304,20 +305,41 @@ function unchanged(path, snapshot) {
 
 const isPlainObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
+// A real directory's entries, unchanged while listed; null for any other entry, undefined when missing.
+function directoryEntries(path) {
+  const before = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  if (before === undefined) return undefined;
+  if (!before.isDirectory()) return null;
+  const names = readdirSync(path);
+  const after = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  return after !== undefined && after.isDirectory() && sameIdentity(before, after) && sameMetadata(before, after) ? names : null;
+}
+
+// Only missing storage, or empty per-folder directories left by releases, proves no folder tone.
+function folderStoragePresent(state) {
+  const storage = join(state, FOLDERS_DIRNAME);
+  try {
+    const names = directoryEntries(storage);
+    if (names === undefined) return false;
+    return names === null || !names.every((name) => /^[0-9a-f]{64}$/.test(name) &&
+      directoryEntries(join(storage, name))?.length === 0);
+  } catch {
+    return true;
+  }
+}
+
 // A missing or unreadable config with no folder storage keeps the shared pair the reader sent
 // before folder tones existed. With folder storage present, it fails closed instead.
 function readFolders(root, state) {
   const path = join(state, CONFIG_FILENAME);
   let entry;
-  let storage;
   try {
     entry = lstatSync(path, { throwIfNoEntry: false });
-    storage = lstatSync(join(state, FOLDERS_DIRNAME), { throwIfNoEntry: false });
   } catch {
     throw new ReaderFailure("config");
   }
   const unassigned = () => {
-    if (storage !== undefined) throw new ReaderFailure("config");
+    if (folderStoragePresent(state)) throw new ReaderFailure("config");
     return null;
   };
   if (entry === undefined) return unassigned();

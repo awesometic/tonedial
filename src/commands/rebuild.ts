@@ -1,6 +1,5 @@
 // Shared existing-state preparation for init and doctor. External integrations are a separate
 // phase: historical delivery data never grants this application rebuild new native authority.
-import { lstatSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 
@@ -15,7 +14,7 @@ import { toCompileInput } from "../core/resolve.ts";
 import { isLanguage, LANGUAGES, type Messages } from "../core/i18n.ts";
 import { recoverLegacyTone } from "../core/legacy-tone.ts";
 import { connectionScopeFlag, exportAliasesState, folderArtifactPath, stateOverlapsInstructions, type Paths } from "../core/paths.ts";
-import { folderView, toFolderTone } from "../core/folders.ts";
+import { folderStoragePresent, folderView, toFolderTone } from "../core/folders.ts";
 import {
   applyPreset, matchesPreset, assertPresetSelection, BUNDLED, customPresetDir, inspectPresetLibrary, parsePreset, PRESET_MAX_BYTES,
   resolvePreset, serializePreset, SLUG_PATTERN, type PresetEntry, type PresetLibrary,
@@ -402,7 +401,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
   // A snapshot fills only folder entries the current config names but cannot read; valid current
   // entries keep their version, and folders current config no longer names stay released.
   // A damaged entry nothing restores is refused: dropping it would deliver a parent or shared tone.
-  const folderStorage = lstatSync(join(ctx.paths.root, "folders"), { throwIfNoEntry: false }) !== undefined;
+  const folderStorage = folderStoragePresent(ctx.paths.root);
   const snapshotFolders = savedSource?.config.folders ?? {};
   if (current === null ? folderStorage || Object.keys(snapshotFolders).length > 0 : current.invalid.includes("folders")) {
     const damaged = current === null ? null : damagedFolderKeys(currentText!, current.config.folders);

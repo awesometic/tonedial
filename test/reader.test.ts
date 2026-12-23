@@ -731,6 +731,42 @@ test("folder storage without its config delivers nothing, while no config and no
   }
 });
 
+test("only empty folder directories left by releases count as no folder storage", { skip: process.platform === "win32" }, () => {
+  writePair();
+  const storage = join(state, "folders");
+  const leftover = join(storage, "a".repeat(64));
+  const outside = join(scratch, "outside");
+  mkdirSync(outside);
+  const ambiguous: [string, () => void][] = [
+    ["a file in a released folder", () => writeFileSync(join(leftover, CONTEXT_ARTIFACT_FILENAME), "# Folder tone\n")],
+    ["a nested directory", () => mkdirSync(join(leftover, "nested"))],
+    ["a file beside released folders", () => writeFileSync(join(storage, "stray"), "")],
+    ["an unknown directory name", () => mkdirSync(join(storage, "not-a-folder-hash"))],
+    ["a linked released folder", () => symlinkSync(outside, join(storage, "b".repeat(64)))],
+    ["linked storage", () => { rmSync(storage, { recursive: true }); symlinkSync(outside, storage); }],
+    ["storage as a file", () => { rmSync(storage, { recursive: true }); writeFileSync(storage, ""); }],
+  ];
+  for (const config of [null, "{", JSON.stringify({ folders: [] })]) {
+    const setConfig = () => config === null ? rmSync(join(state, "config.json"), { force: true }) : writeFileSync(join(state, "config.json"), config);
+    rmSync(storage, { recursive: true, force: true });
+    mkdirSync(leftover, { recursive: true });
+    setConfig();
+    assert.equal(invoke("claude").stdout, guide + "\n\n" + artifact, `${config} leftover`);
+    assert.equal(invoke("codex").stdout, codexContext(guide + "\n\n" + artifact), `${config} leftover`);
+    for (const [name, damage] of ambiguous) {
+      rmSync(storage, { recursive: true, force: true });
+      mkdirSync(leftover, { recursive: true });
+      damage();
+      setConfig();
+      for (const provider of ["claude", "codex", "antigravity"]) {
+        const result = invoke(provider);
+        assert.equal(delivered(provider, result), "", `${config} ${name} ${provider}`);
+        assert.match(result.stderr, /tonedial-reader:config/, `${config} ${name} ${provider}`);
+      }
+    }
+  }
+});
+
 test("a differently cased session folder selects the stored physical folder on macOS", { skip: process.platform !== "darwin" }, (t) => {
   writePair();
   const folder = join(realpathSync(scratch), "CaseFolder");

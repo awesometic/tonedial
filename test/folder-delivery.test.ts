@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 
 test("folder selection across the installed reader and CLI", async (t) => {
@@ -164,4 +164,55 @@ test("folder selection across the installed reader and CLI", async (t) => {
   cli(b, "use", "global", "--here");
   assert.deepEqual([files(agents), files(a), files(b)], before);
   assert.ok(!("folders" in JSON.parse(read(config))));
+});
+
+test("released folder directories alone do not block shared delivery or repair of a lost config", (t) => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "tonedial-released-")));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const project = join(home, "project"), agents = join(home, "agents"), state = join(home, "state");
+  for (const dir of [project, agents]) mkdirSync(dir);
+  const env = { HOME: home, TONEDIAL_HOME: state, TONEDIAL_AGENT_HOME: agents, PATH: process.env.PATH, LANG: "en_US.UTF-8" };
+  const config = join(state, "config.json");
+  const run = (...args: string[]) => spawnSync(process.execPath, [resolve("dist/bin.js"), ...args, "--json"], { cwd: project, env, encoding: "utf8" });
+  const cli = (...args: string[]) => {
+    const result = run(...args);
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+    return JSON.parse(result.stdout);
+  };
+  const hook = () => spawnSync(process.execPath, [join(state, "reader.mjs"), "--provider", "claude", "--state", state],
+    { cwd: project, env: { ...env, CLAUDE_PROJECT_DIR: project }, encoding: "utf8" });
+  cli("init", "--tools", "claude", "--global", "--auto", "--lang", "en");
+  const pair = () => readFileSync(join(state, "AGENTS.md"), "utf8") + "\n\n" + readFileSync(join(state, "TONE.md"), "utf8");
+  cli("use", "terse-operator", "--here");
+  cli("use", "global", "--here");
+  assert.ok(!("folders" in JSON.parse(readFileSync(config, "utf8"))));
+  const [leftover] = readdirSync(join(state, "folders"));
+  assert.deepEqual(readdirSync(join(state, "folders", leftover!)), []);
+
+  for (const damage of [() => rmSync(config), () => writeFileSync(config, "{")]) {
+    damage();
+    const result = hook();
+    assert.equal(result.stderr, "");
+    assert.equal(result.stdout, pair());
+  }
+  cli("doctor", "--fix", "--global", "--from-preset", "caring-brother", "--auto");
+  assert.equal(JSON.parse(readFileSync(config, "utf8")).preset, "caring-brother");
+  assert.equal(hook().stdout, pair());
+
+  // Anything else in folder storage may be a tone whose config was lost, so both still refuse.
+  writeFileSync(join(state, "folders", leftover!, "TONE.md"), "# Folder tone\n");
+  writeFileSync(config, "{");
+  const refused = hook();
+  assert.equal(refused.stdout, "");
+  assert.match(refused.stderr, /tonedial-reader:config/);
+  assert.notEqual(run("doctor", "--fix", "--global", "--from-preset", "caring-brother", "--auto").status, 0);
+  assert.equal(readFileSync(config, "utf8"), "{");
+  // A link is never followed, even to empty directories.
+  const outside = join(home, "outside", leftover!);
+  mkdirSync(outside, { recursive: true });
+  rmSync(join(state, "folders"), { recursive: true });
+  symlinkSync(dirname(outside), join(state, "folders"));
+  assert.match(hook().stderr, /tonedial-reader:config/);
+  assert.notEqual(run("doctor", "--fix", "--global", "--from-preset", "caring-brother", "--auto").status, 0);
+  assert.equal(readFileSync(config, "utf8"), "{");
 });

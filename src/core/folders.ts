@@ -1,12 +1,39 @@
 // Folder tones: one complete current tone per physical folder, stored only in the state root.
 
 import { createHash } from "node:crypto";
-import { lstatSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { compile } from "./compile.ts";
 import { toCompileInput } from "./resolve.ts";
 import type { Config, FolderTone } from "./config.ts";
+
+/**
+ * Whether the state root holds folder storage that may still mean something. Only a missing
+ * `folders` directory or one holding nothing but empty per-folder directories, as releases leave,
+ * proves there is none; links, files, other names, contents or unreadable entries all count.
+ */
+export function folderStoragePresent(root: string): boolean {
+  const storage = join(root, "folders");
+  try {
+    const names = directoryEntries(storage);
+    if (names === undefined) return false;
+    return names === null || !names.every((name) => /^[0-9a-f]{64}$/.test(name) && directoryEntries(join(storage, name))?.length === 0);
+  } catch {
+    return true;
+  }
+}
+
+/** A real directory's entries, unchanged while listed; null for any other entry, undefined when missing. */
+function directoryEntries(path: string): string[] | null | undefined {
+  const before = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  if (before === undefined) return undefined;
+  if (!before.isDirectory()) return null;
+  const names = readdirSync(path);
+  const after = lstatSync(path, { bigint: true, throwIfNoEntry: false });
+  return after?.isDirectory() && after.dev === before.dev && after.ino === before.ino &&
+    after.mtimeNs === before.mtimeNs && after.ctimeNs === before.ctimeNs ? names : null;
+}
 
 /** The folder entry for a tone, with the digest of the exact artifact bytes it compiles to. */
 export function toFolderTone(config: Config): FolderTone {
