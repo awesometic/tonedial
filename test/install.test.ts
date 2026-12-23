@@ -221,8 +221,19 @@ function makeCandidate(label: string, version: string, mutate?: (candidate: stri
 
 function makeArchive(label: string, candidate: string): Uint8Array {
   const archive = join(scratch, "candidates", label + ".tgz");
-  execFileSync("tar", ["-czf", archive, "-C", dirname(candidate), "package"]);
+  // Plain ustar, as npm packs it: update refuses PAX records and macOS metadata entries.
+  execFileSync("tar", ["--format=ustar", "-czf", archive, "-C", dirname(candidate), "package"], { env: { ...process.env, COPYFILE_DISABLE: "1" } });
   return readFileSync(archive);
+}
+
+let genuineRelease: { version: string; tarball: Uint8Array; integrity: string } | undefined;
+/** A real newer release: its package and compiled CLI both declare the advertised version. */
+function genuine(): { version: string; tarball: Uint8Array; integrity: string } {
+  if (genuineRelease === undefined) {
+    const tarball = makeArchive("genuine", makeCandidate("genuine", "9.9.9"));
+    genuineRelease = { version: "9.9.9", tarball, integrity: integrityOf(tarball) };
+  }
+  return genuineRelease;
 }
 
 function makeTraversalArchive(label: string): Uint8Array {
@@ -481,33 +492,54 @@ test("update replaces lib and leaves the command working", async () => {
   const before = readFileSync(join(home, "lib", "package.json"), "utf8");
   const oldIdentity = lstatSync(join(home, "lib"), { bigint: true }).ino;
   await byName(home, agent, "init", "--global", "--lang", "en", "--auto", "--tools", "none");
-  await serving({ version: "9.9.9" }, async () => {
+  await serving(genuine(), async () => {
     const payload = JSON.parse(await byName(home, agent, "update", "--json", "--auto")) as {
       replaced: string | null;
       checkedRemote: boolean;
     };
-    // The version the tarball declares, not the one the metadata claimed. The stub serves the
-    // packed artifact under a made-up number, and reporting that number was a lie `update` told
-    // about itself — and it made the no-op check compare metadata against this process's own
-    // constant, so it swapped again on every run forever.
-    assert.equal(payload.replaced, packedVersion);
+    assert.equal(payload.replaced, "9.9.9");
     assert.equal(payload.checkedRemote, true);
   });
   // The old copy is gone and the new one is whole.
   assert.notEqual(lstatSync(join(home, "lib"), { bigint: true }).ino, oldIdentity, "update did not replace the package");
-  assert.equal(readFileSync(join(home, "lib", "package.json"), "utf8"), before);
+  assert.notEqual(readFileSync(join(home, "lib", "package.json"), "utf8"), before);
+  assert.equal(JSON.parse(readFileSync(join(home, "lib", "package.json"), "utf8")).version, "9.9.9");
   assert.ok(!existsSync(join(home, "lib.previous")), "the previous copy was left behind");
   // The command points at `lib/`, and the swap is what could have moved it.
-  assert.match(await byName(home, agent, "--version"), /tonedial \d/);
+  assert.match(await byName(home, agent, "--version"), /tonedial 9\.9\.9/);
   // The user's own state is not the package.
   assert.ok(existsSync(join(home, "config.json")));
   assert.ok(existsSync(join(home, "presets", "builtin", "heavenly-demon.json")));
 });
 
+test("an advertised release whose package declares the installed version replaces nothing", async () => {
+  // The packed artifact served under a made-up number. Installing it reported that number, or the
+  // unchanged one, as an update, and the registry still advertised the higher one, so every
+  // later run downloaded and swapped the same bytes again.
+  const { home, agent } = await install("same-release");
+  const before = readFileSync(join(home, "lib", "package.json"));
+  const oldIdentity = lstatSync(join(home, "lib"), { bigint: true }).ino;
+  await serving({ version: "9.9.9" }, async () => {
+    const payload = JSON.parse(await byName(home, agent, "update", "--json", "--auto")) as { outcome: string; replaced: string | null; installedVersion: string; warnings: string[] };
+    assert.equal(payload.outcome, "unchanged");
+    assert.equal(payload.replaced, null);
+    assert.equal(payload.installedVersion, packedVersion);
+    assert.match(payload.warnings.join("\n"), /download is not a ToneDial package/);
+  });
+  assert.equal(lstatSync(join(home, "lib"), { bigint: true }).ino, oldIdentity, "the same version was swapped in");
+  assert.deepEqual(readFileSync(join(home, "lib", "package.json")), before);
+  // A package declaring a third version is refused before the installer runs.
+  const third = makeArchive("third-version", makeCandidate("third-version", "9.9.7"));
+  await serving({ version: "9.9.9", tarball: third, integrity: integrityOf(third) }, () =>
+    assert.rejects(() => byName(home, agent, "update", "--auto"), /download is not a ToneDial package/));
+  assert.equal(lstatSync(join(home, "lib"), { bigint: true }).ino, oldIdentity, "a third version was installed");
+  assert.deepEqual(readFileSync(join(home, "lib", "package.json")), before);
+});
+
 test("a tarball that fails its hash leaves the install untouched", async () => {
   const { home, agent } = await install("corrupt");
   const before = readFileSync(join(home, "lib", "package.json"), "utf8");
-  await serving({ version: "9.9.9", tarball: Buffer.concat([packedBytes, Buffer.from("corruption")]) }, () =>
+  await serving({ ...genuine(), tarball: Buffer.concat([genuine().tarball, Buffer.from("corruption")]) }, () =>
     // Matched, not merely rejected. A renamed flag or a stub timeout would satisfy a bare
     // `rejects` and prove nothing about the hash.
     assert.rejects(() => byName(home, agent, "update", "--auto"), /download hash differs from the registry/));
@@ -547,7 +579,7 @@ test("an update that cannot write leaves the install exactly as it was", async (
 
   chmodSync(home, 0o500);
   try {
-    await serving({ version: "9.9.9" }, () => assert.rejects(() => byName(home, agent, "update", "--auto")));
+    await serving(genuine(), () => assert.rejects(() => byName(home, agent, "update", "--auto")));
   } finally {
     chmodSync(home, 0o755);
   }
@@ -566,7 +598,7 @@ test("a sibling directory this installer did not create is refused, not removed"
   mkdirSync(join(home, "lib.previous"), { recursive: true });
   writeFileSync(join(home, "lib.previous", "thesis.txt"), "ten years of work");
 
-  await serving({ version: "9.9.9" }, () =>
+  await serving(genuine(), () =>
     assert.rejects(() => byName(home, agent, "update", "--auto"), /did\s+not\s+put\s+it\s+there/));
   assert.ok(existsSync(join(home, "lib.previous", "thesis.txt")), "someone else's file was removed");
   assert.equal(readFileSync(join(home, "lib.previous", "thesis.txt"), "utf8"), "ten years of work");
@@ -576,13 +608,13 @@ test("an integrity string that is not sha512 is refused, whatever it names", asy
   // The algorithm used to come from the response being checked, so a registry naming `md5`
   // would have had its own answer accepted — the party under check choosing the check.
   const { home, agent } = await install("algorithm");
-  const weak = `md5-${createHash("md5").update(readFileSync(join(scratch, "pack", readdirSorted(join(scratch, "pack"))[0]!))).digest("base64")}`;
-  await serving({ version: "9.9.9", integrity: weak }, () =>
+  const weak = `md5-${createHash("md5").update(genuine().tarball).digest("base64")}`;
+  await serving({ ...genuine(), integrity: weak }, () =>
     assert.rejects(() => byName(home, agent, "update", "--auto"), /download hash differs from the registry/));
   // And a correct sha512 still passes, so this is a pin rather than a wall.
-  await serving({ version: "9.9.9" }, async () => {
+  await serving(genuine(), async () => {
     const payload = JSON.parse(await byName(home, agent, "update", "--json", "--auto")) as { replaced: string | null };
-    assert.equal(payload.replaced, packedVersion);
+    assert.equal(payload.replaced, "9.9.9");
   });
 });
 
@@ -609,7 +641,7 @@ test("a sibling the guard refuses is still there afterwards", async () => {
   mkdirSync(join(home, "lib.incoming"), { recursive: true });
   writeFileSync(join(home, "lib.incoming", "theirs.txt"), "not ours");
 
-  await serving({ version: "9.9.9" }, () =>
+  await serving(genuine(), () =>
     assert.rejects(() => byName(home, agent, "update", "--auto"), /did\s+not\s+put\s+it\s+there/));
   assert.ok(existsSync(join(home, "lib.incoming", "theirs.txt")), "the refused directory was deleted anyway");
   assert.equal(readFileSync(join(home, "lib.incoming", "theirs.txt"), "utf8"), "not ours");

@@ -1066,6 +1066,11 @@ curl -fsSL https://raw.githubusercontent.com/awesometic/tonedial/main/install.sh
 
 Requires `curl` and `tar` on `PATH` (in addition to `node`).
 The same `tonedial update` command also updates curl installations.
+It checks the download against the registry's sha512 hash and installs only a package that declares the advertised version.
+A verified package that declares the installed version is not installed: `update` reports `unchanged` with a warning
+and records that version and hash in `update-same-release.json` in the state root, so it does not download the same release again.
+A different hash or a newer release is downloaded again.
+An entry at that name that ToneDial did not write, such as a link or another file, is left unchanged and nothing is recorded.
 For local installer verification before publication, use the [isolated candidate procedure](./TESTING.md#isolated-candidate).
 
 </details>

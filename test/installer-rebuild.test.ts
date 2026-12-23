@@ -18,6 +18,8 @@ let scratch: string;
 let release: string;
 let registry: string;
 let registryVersion: string;
+let servedTarball: Buffer;
+let genuineTarball: Buffer;
 let server: Server;
 
 function environment(root: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
@@ -94,10 +96,20 @@ before(async () => {
   release = candidate("fresh");
   const archive = join(scratch, "release.tgz");
   execFileSync("tar", ["--format=ustar", "-czf", archive, "-C", dirname(release), "package"], { env: environment(join(scratch, "tar-state")) });
-  const tarball = readFileSync(archive);
+  servedTarball = readFileSync(archive);
   const version = (JSON.parse(readFileSync(join(release, "package.json"), "utf8")) as { version: string }).version;
   registryVersion = version;
+  // A real newer release: its package and compiled CLI both declare the advertised version.
+  const genuine = candidate("genuine");
+  writeFileSync(join(genuine, "package.json"), JSON.stringify({ ...JSON.parse(readFileSync(join(genuine, "package.json"), "utf8")), version: "9.9.9" }));
+  const genuineCli = join(genuine, "dist", "cli.js");
+  writeFileSync(genuineCli, readFileSync(genuineCli, "utf8").replace(`VERSION = ${JSON.stringify(version)}`, 'VERSION = "9.9.9"'));
+  assert.match(readFileSync(genuineCli, "utf8"), /VERSION = "9\.9\.9"/);
+  const genuineArchive = join(scratch, "genuine.tgz");
+  execFileSync("tar", ["--format=ustar", "-czf", genuineArchive, "-C", dirname(genuine), "package"], { env: { ...environment(join(scratch, "tar-state")), COPYFILE_DISABLE: "1" } });
+  genuineTarball = readFileSync(genuineArchive);
   server = createServer((request, response) => {
+    const tarball = servedTarball;
     const manifest = { version: registryVersion, dist: { tarball: registry + "/package.tgz", integrity: "sha512-" + createHash("sha512").update(tarball).digest("base64") } };
     // `install.sh` reads the latest manifest; `tonedial update` reads the packument.
     if (request.url === "/tonedial/latest") response.end(JSON.stringify(manifest));
@@ -399,13 +411,16 @@ test("curl package update replaces its program despite damaged config and leaves
   writeFileSync(join(root, "config.json"), bytes);
   const preset = JSON.parse((await cli(root, ["export", "keep-me", "--json"])).stdout);
   const previousVersion = registryVersion;
+  const previousTarball = servedTarball;
   registryVersion = "9.9.9";
+  servedTarball = genuineTarball;
   try {
     const result = await cli(root, ["update", "--auto", "--json"], join(root, "lib"));
     const payload = JSON.parse(result.stdout);
     assert.equal(payload.shape, "curl");
     assert.equal(payload.checkedRemote, true);
-    assert.equal(payload.replaced, previousVersion);
+    assert.equal(payload.replaced, "9.9.9");
+    assert.equal(JSON.parse(readFileSync(join(root, "lib", "package.json"), "utf8")).version, "9.9.9");
     assert.equal(payload.seedVersion, null);
     assert.equal(payload.packageSeedVersion, null);
     assert.equal(payload.recoveryCommand, `tonedial doctor --fix --project "${join(scratch, "agents")}"`);
@@ -416,6 +431,7 @@ test("curl package update replaces its program despite damaged config and leaves
     assert.equal(existsSync(archived(root, "previous")), true);
   } finally {
     registryVersion = previousVersion;
+    servedTarball = previousTarball;
   }
 });
 

@@ -7,7 +7,7 @@ import { TextDecoder } from "node:util";
 
 import { ConfigError, parseConfig, type Config } from "../core/config.ts";
 import { AGENT_TOOLS, UPDATE_COMMAND, connectionScopeFlag, installShape, resolveAgentPaths, shellQuote } from "../core/paths.ts";
-import { REGISTRY, compareVersions, downloadRelease, haveTar, inspectNpmInstall, installRelease, installedVersion, latestRelease, npmLatest, updateNpmInstall, type LatestVersion } from "../core/selfupdate.ts";
+import { REGISTRY, compareVersions, downloadRelease, haveTar, inspectNpmInstall, installRelease, installedVersion, knownSameRelease, latestRelease, npmLatest, rememberSameRelease, updateNpmInstall, type LatestVersion } from "../core/selfupdate.ts";
 import { confirm } from "../ui/prompt.ts";
 import { SEED_VERSION, inspectSeeds, recordedSeedSelection } from "../core/seeds.ts";
 import { humanText, nextStep, receiptLines } from "../ui/format.ts";
@@ -106,6 +106,7 @@ export async function runUpdate(ctx: Ctx): Promise<CommandResult> {
   // Until a package update reports another, the running copy is the installed one.
   let installed = VERSION;
   let outcome: "updated" | "unchanged" | "dry-run" | "approval-required" | "declined";
+  const warnings: string[] = [];
   if (shape !== "curl") {
     // npm answers with the user's own registry configuration; a failed check keeps the update path.
     latest = npmLatest(ctx.env, VERSION);
@@ -144,6 +145,7 @@ export async function runUpdate(ctx: Ctx): Promise<CommandResult> {
     latest = release;
     lines.push(...versionLines(release));
 
+    const sameRelease = { version: release.version, integrity: release.integrity, installed: VERSION };
     if (compareVersions(release.version, VERSION) <= 0) {
       // Nothing downloaded. The common case is an install that is already current, and paying
       // for the whole package to be told so is a cost with nothing on the other side of it.
@@ -162,14 +164,21 @@ export async function runUpdate(ctx: Ctx): Promise<CommandResult> {
       lines.push(`  ${ctx.t.update.wouldReplace(humanText(ctx.paths.lib), humanText(release.version))}`);
       preview();
       if (ctx.flags.auto || (await confirm(ctx.t.update.question(release.version))) === "yes") {
-        const tarball = await downloadRelease(release, ctx.t);
-        lines.push(`  ${ctx.ui.accent(ctx.t.update.found(release.version, tarball.byteLength))}`);
-        installRelease(ctx.paths, tarball, ctx.t);
-        const swapped = installedVersion(ctx.paths);
-        if (swapped === null) throw new ConfigError(ctx.t.update.versionUnknown);
-        installed = replaced = swapped;
-        outcome = "updated";
-        lines.push(`  ${ctx.ui.success(ctx.ui.bold(ctx.t.update.replaced(installed)))}`);
+        // This exact release already delivered the installed version; downloading it again cannot differ.
+        const known = knownSameRelease(ctx.paths, sameRelease);
+        const tarball = known ? null : await downloadRelease(release, ctx.t);
+        if (tarball !== null) lines.push(`  ${ctx.ui.accent(ctx.t.update.found(release.version, tarball.byteLength))}`);
+        if (tarball === null || !installRelease(ctx.paths, tarball, ctx.t, { advertised: release.version, installed: VERSION })) {
+          if (!known) rememberSameRelease(ctx.paths, sameRelease);
+          outcome = "unchanged";
+          warnings.push(ctx.t.update.notAPackage);
+        } else {
+          const swapped = installedVersion(ctx.paths);
+          if (swapped === null) throw new ConfigError(ctx.t.update.versionUnknown);
+          installed = replaced = swapped;
+          outcome = "updated";
+          lines.push(`  ${ctx.ui.success(ctx.ui.bold(ctx.t.update.replaced(installed)))}`);
+        }
       } else {
         outcome = "declined";
         lines.push(`  ${ctx.t.update.declined}`);
@@ -177,7 +186,6 @@ export async function runUpdate(ctx: Ctx): Promise<CommandResult> {
     }
   }
 
-  const warnings: string[] = [];
   // **After a swap, this process can no longer speak for what is installed.** `SEED_VERSION` and
   // `seedFiles` are constants in the copy that has just been replaced, so a release that moved
   // the anchors would be reported against the old ones — which is the exact gap this command
