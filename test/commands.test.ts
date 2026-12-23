@@ -1148,6 +1148,10 @@ test("show --explain says in words why all-3 is not neutral", async () => {
   out = [];
   assert.equal(await cli("show"), 0);
   assert.equal(collapsed(stdout()).includes(collapsed(permissionAxes)), false, "and it is not on the everyday screen");
+  assert.match(stdout(), /tonedial wire --global/, "an unconnected tone is the first thing to act on");
+  assert.equal(await cli("wire", "claude", "--here", "--auto"), 0, stderr());
+  out = [];
+  assert.equal(await cli("show"), 0);
   assert.match(stdout(), /--explain/, "which says where it went");
 });
 

@@ -207,6 +207,42 @@ test("before setup and without bots, the screen says where it looked and what to
   assert.match(text(), /Shared tone: Caring Brother · no agent connected[^]*tonedial use right-hand --here/);
 });
 
+test("show, list, set and doctor name the bot, its connection and the one next command", async () => {
+  const folder = orca("scout", { id: "scout", name: "Scout", agent: "claude" });
+  orca("quill", { id: "quill", name: "Quill", agent: "codex" });
+  await init("claude");
+  assert.equal(await cli("use", "ego-sword", "--bot", "scout"), 0);
+  assert.equal(await cli("use", "royal-advisor", "--bot", "quill"), 0);
+
+  assert.equal(await cli("show", "--bot", "scout"), 0);
+  assert.match(text(), /Scout · on\n {2}.*bots\/scout\n.*Claude Code/);
+  assert.equal(await cli("show", "--bot", "quill"), 0);
+  assert.match(text(), /tonedial wire codex --bot quill\n/);
+  // The shared view counts separate tones; it does not print every folder unless asked.
+  assert.equal(await cli("show"), 0);
+  assert.ok(!text().includes(folder), text());
+  assert.match(text(), /2 bots/);
+  assert.equal(await cli("show", "--verbose"), 0);
+  assert.ok(text().replaceAll("\n", "").includes(folder), text());
+
+  assert.equal(await cli("list"), 0);
+  assert.match(text(), /Scout/);
+  assert.equal(await cli("list", "--json"), 0);
+  assert.deepEqual(json().presets.find((preset: { slug: string }) => preset.slug === "ego-sword").usedBy, [{ kind: "bot", folder }]);
+
+  assert.equal(await cli("set", "warmth=5", "--bot", "scout"), 0, stderr());
+  assert.match(text(), /Scout/);
+  assert.match(text(), /tonedial save .*--bot scout/);
+
+  assert.equal(await cli("doctor", "--global"), 0);
+  assert.match(text(), /Orca +1 connected, 1 not connected/);
+  rmSync(folder, { recursive: true });
+  assert.equal(await cli("doctor", "--global", "--json"), 0, "a missing folder is a notice, not a failure");
+  assert.ok(json().checks.some((check: { state: string; repair?: string; detail: string }) =>
+    check.state === "note" && check.repair === "tonedial bots" && check.detail.includes(folder)), text());
+  assert.ok(config().folders?.[folder], "doctor only reports it");
+});
+
 test("a list taller than its terminal keeps the chosen row in view and refuses Enter when too small", async () => {
   const stdin = new EventEmitter() as unknown as NodeJS.ReadStream;
   Object.assign(stdin, { isTTY: false, isRaw: false, setRawMode: () => stdin, resume: () => stdin, pause: () => stdin });

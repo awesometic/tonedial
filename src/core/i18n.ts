@@ -30,6 +30,7 @@ export type Catalogue = {
   init: {
     welcome: string;
     toneHeading: string;
+    toneUse: string;
     connectionsHeading: string;
     resultHeading: string;
     /** Heading of the app-file pass when init runs on existing state. */
@@ -214,6 +215,24 @@ export type Messages = {
     moveWhere: (tone: string) => string;
     moveReplaces: string;
     recordUnreadable: string;
+    /** One line per place in `show`, `list`, `set` and `doctor`. */
+    toneOfTool: (tool: string, name: string) => string;
+    connectedVia: (agents: string, global: boolean) => string;
+    hookUnrecorded: (agent: string) => string;
+    separateTones: (bots: number, projects: number, missing: number) => string;
+    place: (bot: boolean, name: string) => string;
+    usedBy: (places: string) => string;
+    toneChanged: (name: string) => string;
+    toneSame: (name: string) => string;
+    drifted: string;
+    heading: string;
+    counted: (count: number, state: string) => string;
+    folderGone: (name: string) => string;
+    folderGoneDetail: (tone: string) => string;
+    /** Setup's last step. */
+    found: (count: number, tools: string) => string;
+    setSeparately: string;
+    setLater: string;
   };
   /** Folder tones: which tone a command acts on and what stays unchanged. */
   folder: {
@@ -715,6 +734,9 @@ export type Messages = {
     groups: { tone: string; presets: string; agents: string; upkeep: string; flags: string };
     /** Introduces the first-run commands someone who has just installed this should run. */
     firstSteps: string;
+    steps: Record<"init" | "bots" | "test", string>;
+    /** Introduces commands that name one bot. */
+    botExamples: string;
     examples: string;
     commands: { on: string; off: string; init: string; set: string; get: string; address: string; persona: string; reset: string; show: string; create: string; save: string; list: string; edit: string; use: string; compile: string; export: string; import: string; wire: string; unwire: string; doctor: string; update: string; eject: string; test: string; benchmark: string; bots: string };
     flags: { global: string; here: string; project: string; bot: string; migrateLegacy: string; auto: string; dryRun: string; lang: string; commands: string; tools: string; fix: string; rollback: string; quarantineOperation: string; fromOperation: string; fromPreset: string; restorePreset: string; preset: string; slug: string; acceptUsage: string; presets: string; models: string; requestLanguage: string; out: string; explain: string; check: string; json: string; verbose: string; color: string; version: string; help: string };
@@ -983,6 +1005,22 @@ const enMessages: Messages = {
     moveWhere: (tone) => `Choose the bot that takes over ${tone}.`,
     moveReplaces: "The chosen bot's current tone is replaced. Its preset stays in the library.",
     recordUnreadable: "This bot's record cannot be read, so ToneDial cannot tell which agent it runs.",
+    toneOfTool: (tool, name) => `Tone of the ${tool} bot ${name}`,
+    connectedVia: (agents, global) => `${agents} connected, ${global ? "global" : "project"} hook`,
+    hookUnrecorded: (agent) => `${agent}: a ToneDial hook exists, but no connection is recorded.`,
+    separateTones: (bots, projects, missing) => `Separate tones: ${[bots ? `${bots} bot${bots === 1 ? "" : "s"}` : "", projects ? `${projects} project${projects === 1 ? "" : "s"}` : "", missing ? `${missing} missing folder${missing === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ")}`,
+    place: (bot, name) => `${bot ? "bot" : "project"} ${name}`,
+    usedBy: (places) => `Used by: ${places}`,
+    toneChanged: (name) => `${name}'s tone changed`,
+    toneSame: (name) => `${name}'s tone is unchanged`,
+    drifted: "No longer matches its preset. To keep it in the library:",
+    heading: "Bots",
+    counted: (count, state) => `${count} ${state}`,
+    folderGone: (name) => `${name} folder missing`,
+    folderGoneDetail: (tone) => `${tone} is assigned, but the folder was moved or deleted:`,
+    found: (count, tools) => `Found ${count} bot${count === 1 ? "" : "s"}: ${tools}`,
+    setSeparately: "Set them separately?",
+    setLater: "Skip for now and run tonedial bots any time.",
   },
   folder: {
     thisFolder: "Tone for this folder",
@@ -1505,11 +1543,13 @@ const enMessages: Messages = {
     commandHelp: "Command help: tonedial <command> --help",
     fullReference: "Full reference: tonedial --help",
     feedback: "Found a problem or have an idea? Open an issue:\nhttps://github.com/awesometic/tonedial/issues/new/choose",
-    tagline: "give your coding agent a character and keep it in every project",
+    tagline: "a different tone for each bot",
     footer: "Tone commands act on the tone that applies in the current folder: its nearest folder tone, else the shared tone. Connection commands use the global scope unless you pass --here (current project) or --project DIR. Unattended writes need the scope stated explicitly.",
     recoveryOptions: "Recovery options for doctor --fix: tonedial doctor --help",
     groups: { tone: "Tone", presets: "Preset library", agents: "Connections", upkeep: "Maintenance", flags: "Options" },
-    firstSteps: "To get started, set up, preview and adjust your tone, then connect an agent:",
+    firstSteps: "New here:",
+    steps: { init: "choose the shared tone, connect agents", bots: "set a tone for each bot", test: "hear it in a fresh conversation" },
+    botExamples: "For one bot:",
     examples: "Examples",
     commands: {
       bots: "list bots and set a tone for each",
@@ -1728,7 +1768,8 @@ const en: Catalogue = {
   init: {
     safewordSuggestion: (suggestion) => `Preset suggestion · ${suggestion}`,
     welcome: "ToneDial gives your coding agent a character and keeps its tone across projects.",
-    toneHeading: "Tone",
+    toneHeading: "Shared tone",
+    toneUse: "Used by every bot and project without a tone of its own.",
     connectionsHeading: "Agents",
     resultHeading: "Ready",
     refreshHeading: "Refresh",
@@ -1948,6 +1989,22 @@ const koMessages: Messages = {
     moveWhere: (tone) => `말투를 옮길 봇을 고르세요. 옮길 말투: ${tone}`,
     moveReplaces: "고른 봇의 지금 말투를 바꿉니다. 보관함의 프리셋은 남습니다.",
     recordUnreadable: "이 봇의 기록을 읽을 수 없어 어떤 에이전트를 쓰는지 알 수 없습니다.",
+    toneOfTool: (tool, name) => `${tool} 봇 ${name}의 말투`,
+    connectedVia: (agents, global) => `${agents} 연결됨, ${global ? "전역" : "프로젝트"} 훅`,
+    hookUnrecorded: (agent) => `${agent}: ToneDial 훅은 있지만 연결 기록이 없습니다.`,
+    separateTones: (bots, projects, missing) => `말투를 따로 정한 곳: ${[bots ? `봇 ${bots}` : "", projects ? `프로젝트 ${projects}` : "", missing ? `폴더 없음 ${missing}` : ""].filter(Boolean).join(", ")}`,
+    place: (bot, name) => `${bot ? "봇" : "프로젝트"} ${name}`,
+    usedBy: (places) => `쓰는 곳: ${places}`,
+    toneChanged: (name) => `${name}의 말투 변경됨`,
+    toneSame: (name) => `${name}의 말투 변경 없음`,
+    drifted: "프리셋과 달라졌습니다. 보관함에 남기려면:",
+    heading: "봇",
+    counted: (count, state) => `${count}개 ${state}`,
+    folderGone: (name) => `${name} 폴더 없음`,
+    folderGoneDetail: (tone) => `말투를 정해 뒀지만 폴더를 옮겼거나 지웠습니다. 정해 둔 말투: ${tone}`,
+    found: (count, tools) => `봇 ${count}개를 찾았습니다. ${tools}`,
+    setSeparately: "봇마다 말투를 따로 정할까요?",
+    setLater: "건너뛰어도 나중에 tonedial bots로 정할 수 있습니다.",
   },
   folder: {
     thisFolder: "이 폴더의 말투",
@@ -2472,11 +2529,13 @@ const koMessages: Messages = {
     commandHelp: "명령별 도움말: tonedial <command> --help",
     fullReference: "전체 도움말: tonedial --help",
     feedback: "문제를 찾았거나 아이디어가 있으면 이슈로 알려 주세요:\nhttps://github.com/awesometic/tonedial/issues/new/choose",
-    tagline: "코딩 에이전트에 캐릭터를 더하고 모든 프로젝트에서 유지합니다",
+    tagline: "봇마다 다른 말투를 정하는 CLI",
     footer: "말투 명령은 지금 폴더에 적용되는 말투를 다룹니다. 가장 가까운 폴더 말투가 있으면 그것을, 없으면 전체 말투를 씁니다. 연결 명령은 기본적으로 전역 범위를 씁니다. 현재 프로젝트는 --here, 다른 디렉터리는 --project DIR로 선택하세요. 질문 없이 파일을 바꾸려면 범위를 직접 지정해 주세요.",
     recoveryOptions: "doctor --fix 복구 옵션: tonedial doctor --help",
     groups: { tone: "말투", presets: "프리셋 보관함", agents: "연결", upkeep: "관리", flags: "옵션" },
-    firstSteps: "처음이라면 초기 설정, 미리보기, 말투 조정, 에이전트 연결 순서로 진행하세요:",
+    firstSteps: "처음이라면:",
+    steps: { init: "전체 말투를 고르고 에이전트 연결", bots: "봇마다 말투 정하기", test: "새 대화에서 들어 보기" },
+    botExamples: "봇 하나만 정하려면:",
     examples: "사용 예",
     commands: {
       bots: "봇 목록 확인과 봇마다 말투 정하기",
@@ -2696,7 +2755,8 @@ const ko: Catalogue = {
   init: {
     safewordSuggestion: (suggestion) => `프리셋 제안 · ${suggestion}`,
     welcome: "ToneDial은 코딩 에이전트에 캐릭터를 더하고, 그 말투를 여러 프로젝트에서 유지합니다.",
-    toneHeading: "말투",
+    toneHeading: "전체 말투",
+    toneUse: "따로 정하지 않은 모든 봇과 프로젝트에서 씁니다.",
     connectionsHeading: "에이전트",
     resultHeading: "준비 완료",
     refreshHeading: "새로 고침",

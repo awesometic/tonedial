@@ -8,7 +8,7 @@ import { compile, measure, type SizeReport } from "../core/compile.ts";
 import { ConfigError, SettingsUnreadable, defaultConfig, isConfigV2, parseConfig, serializeConfig, type Config } from "../core/config.ts";
 import { botAgent, findBots, matchBots, type Bot } from "../core/bots.ts";
 import { coversHome, folderView, nearestFolder, physicalFolder, toFolderTone } from "../core/folders.ts";
-import { connectionScopeFlag, folderArtifactPath, readerPath, resolveAgentPaths, shellQuote } from "../core/paths.ts";
+import { AGENT_TOOLS, canonicalDestination, connectionScopeFlag, folderArtifactPath, readerPath, resolveAgentPaths, shellQuote } from "../core/paths.ts";
 import { READER_SOURCE } from "../core/reader.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { assertPresetSelection, matchesPreset, resolvePreset, type PresetLibrary } from "../core/presets.ts";
@@ -251,6 +251,43 @@ export function botConnectionLines(ctx: Ctx, config: Config, bot: Bot): string[]
     ...line(state === "not-connected" ? ctx.t.bots.notConnectedYet(label) : ctx.t.bots.connectionAttention(label), ctx.ui.warn),
     ...nextStep(state === "not-connected" ? `tonedial wire ${agent} ${flag}` : `tonedial doctor ${flag}`, ctx.ui).slice(1),
   ];
+}
+
+/**
+ * How the tone on screen reaches conversations: each agent's connection where it applies, and the
+ * one command to run first when something is missing. Empty for legacy records, which `doctor` reads.
+ */
+export function connectionSummary(ctx: Ctx, config: Config): { lines: string[]; step: string | null } {
+  const { t, ui } = ctx;
+  const bot = toneBot(ctx);
+  if (!isConfigV2(config)) return { lines: [], step: null };
+  const line = (text: string, paint = (value: string) => value) => wrap(text, ui.width - 2).map((part) => `  ${paint(part)}`);
+  const agent = bot ? botAgent(bot) : null;
+  if (bot && agent === null) return { lines: line(t.bots.unsupportedAgent(bot.agent === null ? null : humanText(bot.agent)), ui.warn), step: null };
+  const cwd = canonicalDestination(ctx.cwd);
+  const folder = ctx.tone?.folder ?? (ctx.flags.global || (ctx.env.HOME && cwd === canonicalDestination(ctx.env.HOME)) ? null : cwd);
+  const found = (agent ? [agent] : AGENT_TOOLS).map((tool) => ({ tool, label: TARGETS[tool].label,
+    ...connectionStatus(ctx.paths, config, tool, folder, ctx.env, t) })).filter(({ state }) => state !== "not-connected");
+  const flag = (scope: "global" | "project" | null) => scope === "global" ? "--global" : bot ? botFlag(ctx.flags.bot ?? botRef(findBots(ctx.env).bots, bot))
+    : `--project "${shellQuote(folder!)}"`;
+  if (found.length === 0) {
+    if (agent) return { lines: line(t.bots.notConnectedYet(TARGETS[agent].label), ui.warn), step: `tonedial wire ${agent} ${flag("project")}` };
+    // Connections kept for other folders are listed with the settings; only a complete absence is said here.
+    return Object.keys(config.wiring.registrations).length ? { lines: [], step: null }
+      : { lines: line(t.bots.noAgent, ui.warn), step: "tonedial wire --global" };
+  }
+  const attention = found.find(({ state }) => state === "needs-attention");
+  return {
+    lines: [
+      ...(["global", "project"] as const).flatMap((scope) => {
+        const labels = found.filter((status) => status.state === "connected" && status.scope === scope).map(({ label }) => label);
+        return labels.length ? line(t.bots.connectedVia(labels.join(", "), scope === "global")) : [];
+      }),
+      ...found.flatMap(({ state, label, unrecorded }) => state === "connected" ? []
+        : line(state === "hook-off" ? t.bots.hookOff(label) : unrecorded ? t.bots.hookUnrecorded(label) : t.bots.connectionAttention(label), ui.warn)),
+    ],
+    step: attention ? `tonedial doctor ${flag(attention.scope)}` : null,
+  };
 }
 
 /** A follow-up command that acts on the same tone as this one. */

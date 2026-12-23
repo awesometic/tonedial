@@ -1,14 +1,16 @@
 status: 0
---- stdout --- [bytes=5095; endsWithNewline=true]
-tonedial — 코딩 에이전트에 캐릭터를 더하고 모든 프로젝트에서 유지합니다
+--- stdout --- [bytes=5096; endsWithNewline=true]
+tonedial — 봇마다 다른 말투를 정하는 CLI
 
 tonedial <command> [options]
 
-처음이라면 초기 설정, 미리보기, 말투 조정, 에이전트 연결 순서로 진행하세요:
-  tonedial init --tools none --global
-  tonedial test
-  tonedial set
-  tonedial wire
+처음이라면:
+  tonedial init  전체 말투를 고르고 에이전트 연결
+  tonedial bots  봇마다 말투 정하기
+  tonedial test  새 대화에서 들어 보기
+
+봇 하나만 정하려면:
+  tonedial use right-hand --bot scout
 
 말투
   set <key>=<value>...     축·역할·설정 변경 · 인자 없으면 다이얼

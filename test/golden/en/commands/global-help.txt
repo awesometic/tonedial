@@ -1,14 +1,16 @@
 status: 0
---- stdout --- [bytes=4629; endsWithNewline=true]
-tonedial — give your coding agent a character and keep it in every project
+--- stdout --- [bytes=4641; endsWithNewline=true]
+tonedial — a different tone for each bot
 
 tonedial <command> [options]
 
-To get started, set up, preview and adjust your tone, then connect an agent:
-  tonedial init --tools none --global
-  tonedial test
-  tonedial set
-  tonedial wire
+New here:
+  tonedial init  choose the shared tone, connect agents
+  tonedial bots  set a tone for each bot
+  tonedial test  hear it in a fresh conversation
+
+For one bot:
+  tonedial use right-hand --bot scout
 
 Tone
   set <key>=<value>...     change axes, role or settings · no args opens the

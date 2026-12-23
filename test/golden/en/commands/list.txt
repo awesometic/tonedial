@@ -1,7 +1,8 @@
 status: 0
---- stdout --- [bytes=865; endsWithNewline=true]
-  * caring-brother   Caring Brother · active
+--- stdout --- [bytes=869; endsWithNewline=true]
+  * caring-brother   Caring Brother
     An attentive older brother who looks out for you, his younger sibling.
+    Used by: Shared tone
 
     bratty-kid       Bratty Kid  ! refusal, bravado
     A cheeky kid who talks back and jokes with you.
@@ -21,6 +22,6 @@ status: 0
     right-hand       Right Hand  ! critique
     A trusted right hand who reports to you, the boss, in underworld idioms.
 
-  tonedial show bratty-kid
+  tonedial bots
 --- stderr --- [bytes=0; endsWithNewline=false]
 

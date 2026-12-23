@@ -327,8 +327,16 @@ const RECOVERY_FLAGS: readonly (keyof Messages["help"]["flags"])[] =
   ["rollback", "quarantineOperation", "fromOperation", "fromPreset", "restorePreset"];
 const REFERENCE_FLAGS = FLAG_SYNTAX.filter(([key]) => !RECOVERY_FLAGS.includes(key));
 
-/** The first commands after install: state, a preview, the dial, then an agent connection. */
-const FIRST_STEPS = ["  tonedial init --tools none --global", "  tonedial test", "  tonedial set", "  tonedial wire"];
+/** The first commands after install, then the same tone command for one bot. */
+function firstSteps(ui: Palette, t: Messages): string[] {
+  return [
+    ...wrap(t.help.firstSteps, ui.width),
+    ...helpRows((["init", "bots", "test"] as const).map((step) => [`tonedial ${step}`, t.help.steps[step]]), 13, ui),
+    "",
+    ...wrap(t.help.botExamples, ui.width),
+    "  tonedial use right-hand --bot scout",
+  ];
+}
 
 function helpRows(pairs: [string, string][], width: number, ui: Palette): string[] {
   return pairs.flatMap(([syntax, description]) => {
@@ -360,8 +368,7 @@ function expandedUsage(t: Messages, ui: Palette): string {
     "",
     "tonedial <command> [options]",
     "",
-    ...wrap(t.help.firstSteps, ui.width),
-    ...FIRST_STEPS,
+    ...firstSteps(ui, t),
     ...COMMAND_GROUPS.flatMap(([group, commands]) => [
       "",
       ui.bold(t.help.groups[group]),
@@ -386,8 +393,7 @@ function compactUsage(t: Messages, ui: Palette): string {
     "",
     "tonedial <command> [options]",
     "",
-    ...wrap(t.help.firstSteps, ui.width),
-    ...FIRST_STEPS,
+    ...firstSteps(ui, t),
     "",
     ...COMMAND_GROUPS.flatMap(([group, commands]) => [
       ui.bold(t.help.groups[group]),

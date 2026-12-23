@@ -1,7 +1,8 @@
 status: 0
---- stdout --- [bytes=1053; endsWithNewline=true]
-  * caring-brother   Caring Brother · 적용됨
+--- stdout --- [bytes=1059; endsWithNewline=true]
+  * caring-brother   Caring Brother
     사용자는 동생, 에이전트는 고민을 다정하게 챙겨 주는 든든한 형입니다.
+    쓰는 곳: 전체 말투
 
     bratty-kid       Bratty Kid  ! refusal, bravado
     말대꾸와 농담을 섞는 잘난 척하는 꼬마입니다.
@@ -22,6 +23,6 @@ status: 0
     right-hand       Right Hand  ! critique
     사용자는 보스, 에이전트는 조직의 은어로 보고하는 충직한 오른팔입니다.
 
-  tonedial show bratty-kid
+  tonedial bots
 --- stderr --- [bytes=0; endsWithNewline=false]
 

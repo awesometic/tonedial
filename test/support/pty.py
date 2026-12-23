@@ -776,6 +776,44 @@ def bots_case(root: Path, language: str, node: str, binary: Path) -> dict[str, A
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def init_bots_case(language: str, node: str, binary: Path) -> dict[str, Any]:
+    """First setup offers the bots it found and opens the same screen; declining keeps the setup."""
+    for accept in (True, False):
+        scratch = Path(tempfile.mkdtemp(prefix="tonedial-pty-init-bots-")).resolve()
+        try:
+            folder = scratch / "home" / ".orca" / "bots" / "scout"
+            folder.mkdir(parents=True)
+            (folder / "bot.json").write_text(json.dumps({"id": "scout", "name": "Scout", "agent": "claude"}))
+            (scratch / "project").mkdir()
+            env = {key: value for key, value in base_env(scratch, language).items() if key != "TONEDIAL_AGENT_HOME"}
+            with Session([node, str(binary), "init", "--lang", language, "--tools", "none", "--global"], scratch / "project", env) as session:
+                session.wait_for([b"  > "])
+                for answer in (b"1\n", b"\n", b"\n", b"\n"):
+                    start = session.mark()
+                    session.send(answer)
+                    session.wait_for([b"  > ", b"[y/N]"], since=start)
+                start = session.mark()
+                session.send(b"y\n")
+                session.wait_for([b"[y/N]"], since=start)
+                if b"3. " not in session.output[start:] or b"Orca 1" not in session.output[start:]:
+                    raise ScenarioError("init bots: the step did not say what it found")
+                start = session.mark()
+                session.send(b"y\n" if accept else b"n\n")
+                if accept:
+                    session.wait_for([b"q quit", "q 나가기".encode()], since=start)
+                    session.send(b"q")
+                if session.wait(8) != 0:
+                    raise ScenarioError("init bots: unsuccessful exit")
+                require_termios(session, "init bots")
+                if accept != (b"Scout" in session.output[start:]):
+                    raise ScenarioError("init bots: the answer did not decide whether the screen opened")
+            if json.loads((scratch / "state" / "config.json").read_text()).get("folders"):
+                raise ScenarioError("init bots: a tone was assigned without a choice")
+        finally:
+            shutil.rmtree(scratch, ignore_errors=True)
+    return {"termiosRestored": True}
+
+
 def recovery_case(root: Path, language: str, node: str, binary: Path) -> dict[str, Any]:
     scratch = Path(tempfile.mkdtemp(prefix="tonedial-pty-recovery-")).resolve()
     try:
@@ -871,6 +909,7 @@ def run_all(root: Path, language: str, node: str, binary: Path) -> dict[str, Any
         "create-cancel": lambda: create_case(root, language, node, binary, "cancel"),
         "create-interrupt": lambda: create_case(root, language, node, binary, "interrupt"),
         "create-approval-interrupt": lambda: create_case(root, language, node, binary, "approval-interrupt"),
+        "init-bots": lambda: init_bots_case(language, node, binary),
         "bots": lambda: bots_case(root, language, node, binary),
         "recovery-selection": lambda: recovery_case(root, language, node, binary),
         "invalid-recovery-selection": lambda: invalid_recovery_case(root, language, node, binary),

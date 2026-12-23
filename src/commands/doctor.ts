@@ -9,8 +9,10 @@ import { runAppRebuild, stoppedOperationSteps } from "./rebuild.ts";
 import { runRebuildNative } from "./wire.ts";
 import { compile, measure } from "../core/compile.ts";
 import { ConfigError, defaultConfig, isConfigV2, parseConfig, type Config, type ManagedResource } from "../core/config.ts";
+import { BOT_TOOLS, BOT_TOOL_LABELS, botAgent, findBots } from "../core/bots.ts";
+import { inspectPresetLibrary } from "../core/presets.ts";
 import { inspectOperations, inspectRollback } from "../core/operations.ts";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 
 import { folderView, toFolderTone } from "../core/folders.ts";
 import { AGENT_TOOLS, CONTEXT_ARTIFACT_FILENAME, CONTEXT_GUIDE_FILENAME, UPDATE_COMMAND, connectionScopeFlag, folderArtifactPath, onPath, readerPath, resolveAgentPaths, shimScript, installShape, type AgentTool, type InstallShape, canonicalDestination, canonicalResourcePath, shellQuote} from "../core/paths.ts";
@@ -32,7 +34,8 @@ import {
 import { toCompileInput } from "../core/resolve.ts";
 import { artifactSize, claudeContextCap, hookDuplicateNotice, humanText, isCopyableLine, nextStep, offNotice, receiptLines, recoveryRollbackLines, scopeToken, section } from "../ui/format.ts";
 import type { Paint } from "../ui/style.ts";
-import { wrap } from "../ui/width.ts";
+import { padEnd, wrap } from "../ui/width.ts";
+import { connectionStatus } from "../wiring/status.ts";
 import { ApprovalRequired, applyRollback, assertFresh, planChange, previewRollback, type Change } from "../wiring/apply.ts";
 import { confirm } from "../ui/prompt.ts";
 import { RegionError, find } from "../wiring/region.ts";
@@ -859,6 +862,7 @@ async function doctorReport(ctx: Ctx, showRollbackCommands = true): Promise<Comm
 
   const folders = folderCheck(ctx, config);
   if (folders !== null) checks.push(folders);
+  checks.push(...goneFolders(ctx, config));
 
   const shownPath = wiredAt(ctx.paths.tone, ctx.env);
   const destination = canonicalDestination(ctx.agent.root);
@@ -1016,6 +1020,7 @@ async function doctorReport(ctx: Ctx, showRollbackCommands = true): Promise<Comm
         ? ["", `  ${operationId}  ${ctx.t.doctor.operationState.complete}`, `  tonedial doctor --fix --rollback ${operationId}`]
         : []) : []),
     ...elsewhereReport(elsewhere, ctx),
+    ...botReport(ctx, config),
     // Last, so it covers every hook state above it; only a connected agent shows one.
     ...(integrations.length ? ["", ...wrap(ctx.t.doctor.hookSettingScope, ctx.ui.width - 2).map(line => `  ${ctx.ui.dim(line)}`)] : []),
   ];
@@ -1112,6 +1117,33 @@ function folderCheck(ctx: Ctx, config: Config): Check | null {
     humanDetail,
     ...(repairable ? { repair: repairCommand(ctx, "doctor --fix") } : {}),
   };
+}
+
+/** A tone does not follow a moved or deleted folder. Global only: another scope says nothing about it. */
+function goneFolders(ctx: Ctx, config: Config): Check[] {
+  if (!ctx.agent.live) return [];
+  const library = inspectPresetLibrary(ctx.paths.presets, ctx.t);
+  return Object.entries(config.folders ?? {}).flatMap(([folder, tone]): Check[] => {
+    try { if (statSync(folder).isDirectory()) return []; } catch { /* Reported below, never repaired here. */ }
+    const name = library.entries.find(({ preset }) => preset.slug === tone.preset)?.preset.displayName ?? ctx.t.preset.unsaved;
+    return [{ name: ctx.t.bots.folderGone(basename(folder)), state: "note", detail: `${ctx.t.bots.folderGoneDetail(humanText(name))}\n${folder}`, repair: "tonedial bots" }];
+  });
+}
+
+/** How many of each tool's bots a connection reaches; `tonedial bots` names them. */
+function botReport(ctx: Ctx, config: Config): string[] {
+  if (!ctx.agent.live) return [];
+  const { bots } = findBots(ctx.env);
+  const rows = BOT_TOOLS.flatMap((tool) => {
+    const states = bots.filter((bot) => bot.tool === tool).map((bot) => {
+      const agent = botAgent(bot);
+      return agent === null ? "not-connected" : connectionStatus(ctx.paths, config, agent, bot.folder, ctx.env, ctx.t).state;
+    });
+    const counts = (["connected", "not-connected", "needs-attention", "hook-off"] as const)
+      .flatMap((state) => { const count = states.filter((other) => other === state).length; return count ? [ctx.t.bots.counted(count, ctx.t.bots.state[state])] : []; });
+    return counts.length ? wrap(counts.join(", "), Math.max(20, ctx.ui.width - 13)).map((line, index) => `  ${padEnd(index ? "" : BOT_TOOL_LABELS[tool], 11)}${line}`) : [];
+  });
+  return rows.length ? [...section(ctx.t.bots.heading, ctx.ui), ...rows] : [];
 }
 
 function seedCheck(ctx: Ctx, config: Config, seeds: readonly SeedInspection[]): Check {
