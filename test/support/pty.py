@@ -531,8 +531,21 @@ def init_case(root: Path, language: str, node: str, binary: Path, approve: bool)
             prompt_start = session.mark()
             session.send(b"\n")
             session.wait_for([b"Safeword", "세이프워드".encode()], since=prompt_start)
-            prompt_start = session.mark()
-            session.send(b"\n")
+            if approve:
+                # An invalid phrase asks again in place; the valid retry is the one saved.
+                session.wait_for([b"  > "], since=prompt_start)
+                prompt_start = session.mark()
+                session.send(b'stop "now"\n')
+                quote_error = "큰따옴표".encode() if language == "ko" else b"double quote"
+                session.wait_for([quote_error], since=prompt_start)
+                session.wait_for([b"  > "], since=prompt_start)
+                if b"[y/N]" in session.output[prompt_start:] or snapshot(scratch / "state"):
+                    raise ScenarioError("init safeword retry advanced or wrote state")
+                prompt_start = session.mark()
+                session.send(b"pty plain word\n")
+            else:
+                prompt_start = session.mark()
+                session.send(b"\n")
             session.wait_for([b"[y/N]"], since=prompt_start)
             session.send(b"y\n" if approve else b"n\n")
             code = session.wait(8)
@@ -551,6 +564,8 @@ def init_case(root: Path, language: str, node: str, binary: Path, approve: bool)
         if approve:
             if not (state / "config.json").exists() or not (state / "TONE.md").exists():
                 raise ScenarioError("init approval: state files were not written")
+            if json.loads((state / "config.json").read_text()).get("safeword") != "pty plain word":
+                raise ScenarioError("init approval: the valid safeword retry was not saved")
         elif files:
             raise ScenarioError(f"init cancel: state was written: {sorted(files)}")
         return {"exit": 0, "approved": approve, "termiosRestored": True, "written": approve}
