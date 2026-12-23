@@ -577,6 +577,8 @@ const messages: Messages = {
     editedExpected: "ToneDial が書き込んだ項目：",
     unrecordedEntries: (path) => `このファイルの ToneDial の項目は今も口調を届けていますが、記録している接続がありません：\n${path}`,
     unrecordedAdopt: "ファイルはそのままで、この範囲の接続として記録するには：",
+    unrecordedEarlier: (path) => `このファイルには以前のバージョン形式のToneDialフックがありますが、接続の記録がありません：\n${path}`,
+    unrecordedUpdate: "最新の形式に更新して接続を記録するには：",
     unrecordedEdited: (path) => `このファイルの ToneDial の項目は今も口調を届けていますが、記録している接続がなく、ToneDial が書く内容とも異なるため、そのままにしています：\n${path}`,
     unrecordedEditedNext: (wire) => `手動で削除してから、もう一度接続してください：\n${wire}`,
     orphanedHook: (path, directories) => `このグローバルフックは今もすべてのフォルダーに口調を届けています：\n${path}\nこのフックを残しているのは、以前のバージョンが記録した次のプロジェクト接続だけです：\n${directories.join("\n")}`,

@@ -36,7 +36,7 @@ import { wrap } from "../ui/width.ts";
 import { ApprovalRequired, applyRollback, assertFresh, planChange, previewRollback, type Change } from "../wiring/apply.ts";
 import { confirm } from "../ui/prompt.ts";
 import { RegionError, find } from "../wiring/region.ts";
-import { TARGETS, exactDelivery, inspectContextConsumers, orderedFingerprint, orderedHook, projectDuplicates, recordedHook, regionContent, wiredAt, type DeliveryDuplicate, type WiredAt } from "../wiring/targets.ts";
+import { TARGETS, inspectContextConsumers, orderedFingerprint, orderedHook, projectDuplicates, recordedHook, regionContent, releasedDelivery, wiredAt, type DeliveryDuplicate, type WiredAt } from "../wiring/targets.ts";
 import { connections, folderConnections, riders, wiredElsewhere, type Elsewhere } from "../wiring/scopes.ts";
 import { hasHook, hookCommand, ownedHook, runsReader, withHook, withoutHook } from "../wiring/hooks.ts";
 import { codexHookTrust, type CodexTrust } from "../wiring/codex-trust.ts";
@@ -1258,7 +1258,8 @@ function pathCheck(ctx: Ctx, shape: InstallShape): Check {
 /**
  * An agent this scope has no connection for whose hook file still runs this state root's reader:
  * entries no record owns, or a global hook only earlier-version project records keep. Exact
- * entries are adopted by `doctor --fix --tools`; edited ones get guidance only (decision D5).
+ * entries, in the current shape or one an earlier release wrote, are adopted by
+ * `doctor --fix --tools`; edited ones get guidance only (decision D5).
  */
 function unownedCheck(ctx: Ctx, config: Config, tool: AgentTool, blocked: boolean): Check | null {
   const name = TARGETS[tool].label;
@@ -1283,8 +1284,11 @@ function unownedCheck(ctx: Ctx, config: Config, tool: AgentTool, blocked: boolea
       }
     }
     if (!runsReader(remaining, readerPath(ctx.paths.root), path, ctx.t)) return null;
-    return exactDelivery(remaining, orderedHook(tool, ctx.paths.root, process.execPath), ctx.paths.root, path, ctx.t)
-      ? { name, state: "problem", detail: finding(ctx.t.doctor.unrecordedEntries(path), ctx.t.doctor.unrecordedAdopt),
+    const released = releasedDelivery(remaining, tool, ctx.paths.root, process.execPath, path, ctx.t);
+    return released !== null
+      ? { name, state: "problem", detail: released.current
+          ? finding(ctx.t.doctor.unrecordedEntries(path), ctx.t.doctor.unrecordedAdopt)
+          : finding(ctx.t.doctor.unrecordedEarlier(path), ctx.t.doctor.unrecordedUpdate),
           repair: repairCommand(ctx, `doctor --fix --tools ${tool}`) }
       : { name, state: "problem",
           detail: finding(ctx.t.doctor.unrecordedEdited(path), ctx.t.doctor.unrecordedEditedNext(repairCommand(ctx, `doctor --fix --tools ${tool}`))) };

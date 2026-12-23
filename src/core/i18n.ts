@@ -599,6 +599,8 @@ export type Messages = {
     /** The finding itself. The step that follows it is a separate string, so a blocked layout can omit it. */
     unrecordedEntries: (path: string) => string;
     unrecordedAdopt: string;
+    unrecordedEarlier: (path: string) => string;
+    unrecordedUpdate: string;
     unrecordedEdited: (path: string) => string;
     unrecordedEditedNext: (wire: string) => string;
     orphanedHook: (path: string, directories: readonly string[]) => string;
@@ -1402,6 +1404,8 @@ const enMessages: Messages = {
     editedExpected: "ToneDial wrote these entries:",
     unrecordedEntries: (path) => `ToneDial's entries in this file still send the tone, but no connection records them:\n${path}`,
     unrecordedAdopt: "To record them as this scope's connection, leaving the file as it is:",
+    unrecordedEarlier: (path) => `This file has a ToneDial hook in an earlier version's format, but no connection records it:\n${path}`,
+    unrecordedUpdate: "To update it to the current format and record the connection:",
     unrecordedEdited: (path) => `ToneDial's entries in this file still send the tone, but no connection records them and they differ from what ToneDial writes, so ToneDial leaves them as they are:\n${path}`,
     unrecordedEditedNext: (wire) => `Remove them by hand, then connect again:\n${wire}`,
     orphanedHook: (path, directories) => `This global hook still sends the tone in every folder:\n${path}\nOnly project connections recorded by an earlier version keep it:\n${directories.join("\n")}`,
@@ -2367,6 +2371,8 @@ const koMessages: Messages = {
     editedExpected: "ToneDial이 작성한 항목:",
     unrecordedEntries: (path) => `이 파일의 ToneDial 항목이 여전히 말투를 전달하지만, 이를 기록한 연결이 없습니다:\n${path}`,
     unrecordedAdopt: "파일은 그대로 두고 이 범위의 연결로 기록하려면:",
+    unrecordedEarlier: (path) => `이 파일에 이전 버전 형식의 ToneDial 훅이 있지만 연결 기록이 없습니다:\n${path}`,
+    unrecordedUpdate: "최신 형식으로 바꾸고 연결을 기록하려면:",
     unrecordedEdited: (path) => `이 파일의 ToneDial 항목이 여전히 말투를 전달하지만, 기록한 연결이 없고 ToneDial이 쓰는 내용과도 달라 그대로 두었습니다:\n${path}`,
     unrecordedEditedNext: (wire) => `직접 지운 뒤 다시 연결하세요:\n${wire}`,
     orphanedHook: (path, directories) => `이 전역 훅이 여전히 모든 폴더에 말투를 전달합니다:\n${path}\n이전 버전이 기록한 다음 프로젝트 연결만 이 훅을 유지하고 있습니다:\n${directories.join("\n")}`,

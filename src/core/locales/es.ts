@@ -577,6 +577,8 @@ const messages: Messages = {
     editedExpected: "Entradas que escribió ToneDial:",
     unrecordedEntries: (path) => `Las entradas de ToneDial en este archivo siguen enviando el tono, pero ninguna conexión las registra:\n${path}`,
     unrecordedAdopt: "Para registrarlas como la conexión de este ámbito sin cambiar el archivo:",
+    unrecordedEarlier: (path) => `Este archivo tiene un hook de ToneDial en el formato de una versión anterior, pero ninguna conexión lo registra:\n${path}`,
+    unrecordedUpdate: "Para actualizarlo al formato actual y registrar la conexión:",
     unrecordedEdited: (path) => `Las entradas de ToneDial en este archivo siguen enviando el tono, pero ninguna conexión las registra y difieren de lo que escribe ToneDial, así que ToneDial las deja como están:\n${path}`,
     unrecordedEditedNext: (wire) => `Elimínalas a mano y luego vuelve a conectar:\n${wire}`,
     orphanedHook: (path, directories) => `Este hook global sigue enviando el tono a todas las carpetas:\n${path}\nSolo lo mantienen conexiones de proyecto que registró una versión anterior:\n${directories.join("\n")}`,

@@ -577,6 +577,8 @@ const messages: Messages = {
     editedExpected: "ToneDial 写入的条目：",
     unrecordedEntries: (path) => `此文件中的 ToneDial 条目仍在注入语气，但没有连接记录它们：\n${path}`,
     unrecordedAdopt: "若要保持文件原样并将其记录为此范围的连接：",
+    unrecordedEarlier: (path) => `此文件包含旧版本格式的 ToneDial 钩子，但没有对应的连接记录：\n${path}`,
+    unrecordedUpdate: "要更新为当前格式并记录连接：",
     unrecordedEdited: (path) => `此文件中的 ToneDial 条目仍在注入语气，但没有连接记录它们，且与 ToneDial 写入的内容不同，因此保留原样：\n${path}`,
     unrecordedEditedNext: (wire) => `请手动删除后重新连接：\n${wire}`,
     orphanedHook: (path, directories) => `此全局钩子仍在向每个文件夹注入语气：\n${path}\n只有旧版本记录的以下项目连接仍保留它：\n${directories.join("\n")}`,
