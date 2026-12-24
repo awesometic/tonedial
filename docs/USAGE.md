@@ -308,6 +308,11 @@ JSON reports the command as `command.shown` with `command.result`: `done`, `fail
 
 A role, name or language set in `SOUL.md` should win over the tone.
 The guide sent with the tone asks for that, but a model may not always follow it.
+What the bot calls you often stays with the tone, so set that name in ToneDial with `tonedial address <self> <user> --bot <name>`.
+
+Subagents and scheduled jobs that these tools start get the bot's tone too.
+After `off` or `unwire`, and in OpenClaw after a new tone, a conversation that is already open can keep the style of its earlier replies.
+Start a new conversation for a clean change.
 
 | Tool | Files | Command |
 |---|---|---|
