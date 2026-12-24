@@ -312,7 +312,7 @@ The guide sent with the tone asks for that, but a model may not always follow it
 | Tool | Files | Command |
 |---|---|---|
 | Hermes | `plugins/tonedial/` in the bot's folder | `hermes -p <name> plugins enable tonedial` |
-| OpenClaw | `hooks/tonedial/` in the OpenClaw folder | `openclaw hooks enable tonedial` |
+| OpenClaw | `hooks/tonedial/` in the OpenClaw folder | `openclaw config set hooks.internal.entries.tonedial.enabled true` |
 
 The Hermes plugin adds the tone to a turn only when the conversation does not already carry the current one:
 at the start, after the tone changes and after Hermes compacts the messages that held it.
@@ -321,8 +321,10 @@ After `unwire`, a Python cache folder may remain in `plugins/tonedial/`; it does
 
 OpenClaw cannot switch a hook on for one agent, so connecting one bot connects them all.
 Each bot still gets its own tone, and a bot without one gets the shared tone.
-`openclaw hooks enable` also turns on OpenClaw's main hook switch.
-When that would start other hooks you keep off, or `openclaw.json` is not plain JSON, ToneDial installs the files, leaves the switch alone and prints the command.
+The command works while the OpenClaw gateway runs and needs no restart.
+When you turned OpenClaw's main hook switch off, or `openclaw.json` is not plain JSON, ToneDial installs the files, leaves the switches alone and prints `openclaw hooks enable tonedial`.
+That command turns the main switch on as well, and OpenClaw accepts it only while the gateway is stopped.
+OpenClaw runs hooks in its gateway, so a conversation started with `openclaw agent --local` has no tone.
 `openclaw.json` can hold credentials: ToneDial uses only agent names, workspace folders and the hook switch from it, and never shows or stores the rest.
 A profile started with `openclaw --profile` is not found; set `OPENCLAW_STATE_DIR` to its folder.
 

@@ -32,6 +32,8 @@ export type BotHost = {
   files: (command: readonly string[], tonePath: string) => { path: string; contents: string }[];
   /** The tool's own command, as arguments for a direct run without a shell. */
   command: (bot: Bot, action: "enable" | "disable") => string[];
+  /** What a person runs instead when the switch is `manual`. */
+  byHand?: string;
   /** What the tool's settings say, read without keeping or showing any other part of them. */
   switched: (bot: Bot, env: NodeJS.ProcessEnv) => HostSwitch;
 };
@@ -132,7 +134,7 @@ export type HostCommandResult = "done" | "failed" | "missing";
 
 /** Run the tool's own command. Its output may quote its settings, so none of it is kept or shown. */
 export function runHostCommand([command, ...args]: string[], env: NodeJS.ProcessEnv, cwd: string): HostCommandResult {
-  const result = spawnSync(command!, args, { cwd, env, stdio: "ignore", timeout: 60_000, killSignal: "SIGKILL" });
+  const result = spawnSync(command!, args, { cwd, env, stdio: "ignore", timeout: 120_000, killSignal: "SIGKILL" });
   if ((result.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT") return "missing";
   return result.status === 0 ? "done" : "failed";
 }

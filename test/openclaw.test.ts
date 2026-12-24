@@ -39,7 +39,7 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-/** Behaves like `openclaw hooks enable|disable tonedial`, and prints a secret as a real tool might. */
+/** Behaves like `openclaw config set hooks.internal.entries.tonedial.enabled true|false`, and prints a secret as a real tool might. */
 function installOpenclaw(): void {
   writeFileSync(join(home, "bin/openclaw"), `#!${process.execPath}
 const { appendFileSync, readFileSync, writeFileSync } = require("node:fs");
@@ -48,7 +48,7 @@ appendFileSync(${JSON.stringify(join(home, "calls"))}, args.join(" ") + "\\n");
 console.log(${JSON.stringify(SECRET)}); console.error(${JSON.stringify(SECRET)});
 const path = ${JSON.stringify(join(state(), "openclaw.json"))};
 const config = JSON.parse(readFileSync(path, "utf8"));
-config.hooks = { internal: { enabled: true, entries: { ...config.hooks?.internal?.entries, tonedial: { enabled: args[1] === "enable" } } } };
+config.hooks = { internal: { ...config.hooks?.internal, entries: { ...config.hooks?.internal?.entries, tonedial: { enabled: JSON.parse(args[3]) } } } };
 writeFileSync(path, JSON.stringify(config));
 `);
   chmodSync(join(home, "bin/openclaw"), 0o755);
@@ -92,12 +92,12 @@ test("one approval installs one hook for every bot, and nothing ToneDial writes 
   assert.equal(await cli("wire", "--bot", "ledger", "--dry-run"), 0, stderr());
   assert.match(text(), /OpenClaw folder/);
   assert.match(text(), /cannot switch this on for one bot/);
-  assert.match(text(), /openclaw hooks enable tonedial/);
+  assert.match(text(), /openclaw config set hooks\.internal\.entries\.tonedial\.enabled true/);
   assert.deepEqual([existsSync(hook()), calls()], [false, []]);
 
   assert.equal(await cli("wire", "openclaw", "--bot", "ledger", "--auto", "--verbose"), 0, stderr());
   assert.match(text(), /OpenClaw: extension switched on, every bot/);
-  assert.deepEqual(calls(), ["hooks enable tonedial"]);
+  assert.deepEqual(calls(), ["config set hooks.internal.entries.tonedial.enabled true"]);
   await cli("bots", "--json");
   assert.deepEqual([connection("openclaw:main"), connection("openclaw:ledger")], ["connected", "connected"]);
   for (const command of [["show", "--bot", "ledger"], ["doctor"], ["doctor", "--json"], ["list"]]) await cli(...command);
@@ -106,7 +106,7 @@ test("one approval installs one hook for every bot, and nothing ToneDial writes 
   }
 
   assert.equal(await cli("unwire", "--bot", "openclaw:main", "--auto"), 0, stderr());
-  assert.deepEqual(calls().slice(1), ["hooks disable tonedial"]);
+  assert.deepEqual(calls().slice(1), ["config set hooks.internal.entries.tonedial.enabled false"]);
   assert.equal(existsSync(join(state(), "hooks/tonedial")), false);
   await cli("bots", "--json");
   assert.equal(connection("openclaw:ledger"), "not-connected");
@@ -115,10 +115,13 @@ test("one approval installs one hook for every bot, and nothing ToneDial writes 
 test("the hook is not switched on when that would also start or stop another one", { skip }, async () => {
   installOpenclaw();
   await init();
-  settings({ hooks: { internal: { enabled: false, entries: { "session-memory": { enabled: true } } } } });
-  assert.equal(await cli("wire", "--bot", "openclaw:main", "--auto"), 0, stderr());
-  assert.match(text(), /check them and run it yourself/);
-  assert.match(text(), /openclaw hooks enable tonedial/);
+  // Someone who switched every hook off keeps it that way, whether or not one is named.
+  for (const entries of [{ "session-memory": { enabled: true } }, {}]) {
+    settings({ hooks: { internal: { enabled: false, entries } } });
+    assert.equal(await cli("wire", "--bot", "openclaw:main", "--auto"), 0, stderr());
+    assert.match(text(), /check them and run it yourself/);
+    assert.match(text(), /openclaw hooks enable tonedial/);
+  }
   writeFileSync(join(state(), "openclaw.json"), `{ token: "${SECRET}", }`);
   assert.equal(await cli("wire", "--bot", "openclaw:main", "--auto"), 0, stderr());
   assert.match(text(), /check them and run it yourself/);

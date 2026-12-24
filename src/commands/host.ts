@@ -50,14 +50,15 @@ export type HostRun = {
 export function planHostRun(ctx: Ctx, bot: Bot, action: "enable" | "disable"): HostRun {
   const host = botHost(bot)!;
   const command = host.command(bot, action);
-  const shown = command.join(" ");
+  const switched = host.switched(bot, ctx.env);
+  const shown = switched === "manual" && host.byHand ? host.byHand : command.join(" ");
   const { bots } = ctx.t;
   // The command acts on the folder the tool uses now, so for a bot kept elsewhere it would switch another one.
   const reaches = commandReaches(bot, ctx.env);
   if (!reaches && existsSync(bot.host!)) {
     throw new ConfigError(bots.otherToolFolder(host.label, `${host.home}=${humanText(bot.host!)}`), { reason: "bot-not-found" });
   }
-  const runs = reaches && host.switched(bot, ctx.env) === (action === "enable" ? "off" : "on");
+  const runs = reaches && switched === (action === "enable" ? "off" : "on");
   return { command: runs ? command : null, shown, preview: runs ? {
     trailer: [...line(ctx, action === "enable" ? bots.runsAfter : bots.runsFirst), `  ${ctx.ui.accent(humanText(shown))}`],
     question: action === "enable" ? bots.applyAndRun : bots.runAndRemove,

@@ -45,21 +45,19 @@ export default async function tonedial(event) {
 const record = (value: unknown): Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 
-/** `openclaw hooks enable` also sets the master switch, which can start hooks the person keeps off. */
+/** Naming a hook leaves the master switch alone; a person who set that to off decides about it. */
 function switched(env: NodeJS.ProcessEnv): HostSwitch {
   const settings = openclawSettings(env);
   if (settings === null) return "manual";
   const internal = record(record(record(settings).hooks).internal);
   const entries = record(internal.entries);
   const names = Object.keys(entries);
-  if (internal.enabled !== false) {
-    if (names.includes("tonedial")) return record(entries.tonedial).enabled !== false ? "on" : "off";
-    // With no hook named, or with extra folders, OpenClaw loads every hook it finds. Naming this one would stop the rest.
-    // shortcut: hooks installed as packages are listed in a file this does not read; they would leave this one out.
-    const extra = record(internal.load).extraDirs;
-    return (internal.enabled === true && names.length === 0) || (Array.isArray(extra) && extra.length > 0) ? "always" : "off";
-  }
-  return names.some((name) => name !== "tonedial" && record(entries[name]).enabled !== false) ? "manual" : "off";
+  if (internal.enabled === false) return "manual";
+  if (names.includes("tonedial")) return record(entries.tonedial).enabled !== false ? "on" : "off";
+  // With no hook named, or with extra folders, OpenClaw loads every hook it finds. Naming this one would stop the rest.
+  // shortcut: hooks installed as packages are listed in a file this does not read; they would leave this one out.
+  const extra = record(internal.load).extraDirs;
+  return (internal.enabled === true && names.length === 0) || (Array.isArray(extra) && extra.length > 0) ? "always" : "off";
 }
 
 export const OPENCLAW: BotHost = {
@@ -70,6 +68,8 @@ export const OPENCLAW: BotHost = {
     { path: join("hooks", "tonedial", "HOOK.md"), contents: HOOK },
     { path: join("hooks", "tonedial", "handler.js"), contents: handler(command, tonePath) },
   ],
-  command: (_bot, action) => ["openclaw", "hooks", action, "tonedial"],
+  // `openclaw hooks enable` refuses while OpenClaw's gateway runs, and that is how people keep it.
+  command: (_bot, action) => ["openclaw", "config", "set", "hooks.internal.entries.tonedial.enabled", String(action === "enable")],
+  byHand: "openclaw hooks enable tonedial",
   switched: (_bot, env) => switched(env),
 };
