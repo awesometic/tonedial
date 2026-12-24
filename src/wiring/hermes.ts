@@ -31,9 +31,9 @@ HOME = str(Path(__file__).resolve().parents[2])
 MARKER = "<!-- tonedial-guide:"
 
 
-def _tone():
-    cwd = os.path.abspath(os.path.expanduser(os.environ.get("TERMINAL_CWD") or os.getcwd()))
-    request = json.dumps({"home": HOME, "cwd": cwd if os.path.isdir(cwd) else ""})
+def _tone(cwd):
+    cwd = os.path.expanduser(cwd)
+    request = json.dumps({"home": HOME, "cwd": cwd if os.path.isabs(cwd) and os.path.isdir(cwd) else ""})
     done = subprocess.run(COMMAND, input=request, capture_output=True, encoding="utf-8", timeout=5)
     return done.stdout if done.returncode == 0 else ""
 
@@ -48,17 +48,17 @@ def _carries(messages, tone):
     return False
 
 
-def _before_turn(conversation_history=None, **_):
-    # Whatever goes wrong here, the turn goes on without a tone.
-    try:
-        tone = _tone()
-        return {"context": tone} if tone and not _carries(conversation_history, tone) else None
-    except Exception:
-        return None
-
-
 def register(ctx):
-    ctx.register_hook("pre_llm_call", _before_turn)
+    def before_turn(conversation_history=None, **_):
+        # Whatever goes wrong here, the turn goes on without a tone.
+        try:
+            # One gateway serves every conversation, so its own working folder says nothing about this one.
+            tone = _tone(ctx.session_cwd())
+            return {"context": tone} if tone and not _carries(conversation_history, tone) else None
+        except Exception:
+            return None
+
+    ctx.register_hook("pre_llm_call", before_turn)
 `;
 
 /** `<root>/profiles/<name>` is a named bot; anything else is the default one. */

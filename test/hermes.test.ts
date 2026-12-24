@@ -263,12 +263,15 @@ test("the plugin adds the tone once, again after it changes or is compacted away
   installHermes();
   await init();
   await cli("use", "ego-sword", "--bot", "ledger");
-  assert.equal(await cli("wire", "--bot", "ledger", "--auto"), 0, stderr());
+  mkdirSync(join(home, "shop"));
+  await cli("use", "right-hand", "--project", join(home, "shop"));
+  for (const bot of ["ledger", "hermes:default"]) assert.equal(await cli("wire", "--bot", bot, "--auto"), 0, stderr());
   const probe = `
 import importlib.util, json, sys
 spec = importlib.util.spec_from_file_location("tonedial_plugin", sys.argv[1]); plugin = importlib.util.module_from_spec(spec); spec.loader.exec_module(plugin)
 hooks = {}
-plugin.register(type("Ctx", (), {"register_hook": lambda self, name, fn: hooks.update({name: fn})})())
+cwd = [sys.argv[2]]
+plugin.register(type("Ctx", (), {"register_hook": lambda self, name, fn: hooks.update({name: fn}), "session_cwd": lambda self: cwd[0]})())
 turn = hooks["pre_llm_call"]
 first = turn(session_id="s", user_message="hi", conversation_history=[], is_first_turn=True)["context"]
 carried = [{"role": "user", "content": "hi", "api_content": "hi\\n\\n" + first}, {"role": "assistant", "content": "yes"}]
@@ -278,11 +281,20 @@ result = [turn(conversation_history=carried), turn(conversation_history=parts), 
   turn(conversation_history=[{"role": "user", "content": "summary"}])["context"] == first]
 loop = {}; loop["content"] = loop
 broken = [turn(conversation_history=[loop]), turn(conversation_history=[{"content": {(1, 2): 3}}])]
+elsewhere = []
+for cwd[0] in ["", ".", "/nonexistent"]: elsewhere.append(turn(conversation_history=[])["context"])
 plugin.COMMAND = ["/nonexistent"]
-print(json.dumps([first, result, [*broken, turn(conversation_history=[])]]))`;
-  const [first, turns, failed] = JSON.parse(execFileSync("python3", ["-c", probe, pluginFile("ledger")], { cwd: join(home, "work"), encoding: "utf8",
-    env: { PATH: "/usr/bin:/bin:/usr/local/bin", PYTHONDONTWRITEBYTECODE: "1" } })) as [string, unknown[], null[]];
+print(json.dumps([first, result, [*broken, turn(conversation_history=[])], elsewhere]))`;
+  // Hermes answers every conversation from one process, whose own folder is not the conversation's.
+  const plugin = (bot: string) => JSON.parse(execFileSync("python3", ["-c", probe, pluginFile(bot), join(home, "shop")], { cwd: join(home, "work"), encoding: "utf8",
+    env: { PATH: "/usr/bin:/bin:/usr/local/bin", PYTHONDONTWRITEBYTECODE: "1" } })) as [string, unknown[], null[], string[]];
+  const [first, turns, failed] = plugin("ledger");
   assert.match(first, /^<!-- tonedial-guide:1 -->/);
   assert.match(first, /preset: ego-sword/);
   assert.deepEqual([turns, failed], [[null, null, true, true], [null, null, null]]);
+  // A bot without its own tone takes the one of the folder the conversation is in, else the shared one.
+  const [shop, , , elsewhere] = plugin("default");
+  assert.match(shop, /preset: right-hand/);
+  await cli("bots", "--json");
+  for (const tone of elsewhere) assert.ok(tone.includes(`preset: ${json().global.preset} `), tone.slice(0, 500));
 });
