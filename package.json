@@ -1,6 +1,6 @@
 {
   "name": "tonedial",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Give each bot its own tone. Pick one of 7 characters or tune 12 tone axes for Claude Code, Codex or Antigravity.",
   "license": "MIT",
   "type": "module",
