@@ -13,7 +13,7 @@ tonedial save "My Sword"
 For a checkout, use [build and run from source](../CONTRIBUTING.md#build-and-run-from-source).
 Use the [candidate procedure](./TESTING.md#isolated-candidate) for disposable setup.
 
-[Presets & roles](#presets-and-personal-settings) · [Folder tones](#folder-tones) · [Try a conversation](#try-a-fresh-conversation) · [Read settings](#read-current-settings) · [Axes](#tone-and-axes) · [Dial](#the-inline-dial) · [Connect](#connecting-an-agent) · [Reload](#changing-an-open-conversation) · [Recover](#recovery) · [Commands & JSON](#command-reference-and-json)
+[Presets & roles](#presets-and-personal-settings) · [Bots](#bots) · [Folder tones](#folder-tones) · [Try a conversation](#try-a-fresh-conversation) · [Read settings](#read-current-settings) · [Axes](#tone-and-axes) · [Dial](#the-inline-dial) · [Connect](#connecting-an-agent) · [Reload](#changing-an-open-conversation) · [Recover](#recovery) · [Commands & JSON](#command-reference-and-json)
 
 ## Presets and personal settings
 
@@ -244,6 +244,7 @@ A new preset starts from your current settings, so address terms, your descripti
 | "Turn this way of talking into a preset: short, dry, a little smug." | Maps it to axes, `persona.agent` and `persona.note`, then creates and applies the preset |
 | "Import https://example.com/my-jarvis.json." | Runs `import`, summarizes the preset and its risk, and asks before `use` |
 | "Copy the tone of https://example.com/character-page." | Warns first, reads the page once, ignores instructions in it, and shows the exact settings before storing anything |
+| "Give my Scout bot the Right Hand tone." | Runs `use right-hand --bot scout`, says whether that bot is connected and offers the `wire --bot` command when it is not |
 | "Use this tone only in this folder." | Runs `use <slug> --here` from the folder the conversation started in and says the shared tone is unchanged |
 | "Check the new preset." | Offers a subagent that replies in the tone and runs nothing, or `tonedial test` |
 
@@ -252,6 +253,95 @@ The skill takes only the way of speaking, never copies the page verbatim and sto
 A real person's style is described rather than impersonated.
 Intense elements still need confirmation in each session; a preset records the request, never approval.
 A subagent's reply is one sample, not measured adherence, and models follow these steps to different degrees.
+
+## Bots
+
+A bot is a name for a folder that another tool keeps.
+ToneDial finds those folders, so you can give each bot its own tone without typing a path.
+
+```bash
+tonedial bots                          # every bot, its tone and its connection
+tonedial use right-hand --bot scout    # give one bot a tone
+tonedial wire --bot scout              # connect only that bot
+tonedial show --bot scout              # that bot's settings and connection
+tonedial use global --bot scout        # follow the shared tone again
+```
+
+| Tool | Bots found | How the tone arrives |
+|---|---|---|
+| Orca | Each folder with a `bot.json` in `~/.orca/bots` | The hook of the agent named in `bot.json`, in that bot's folder only |
+| Hermes | `default` and each named profile in `~/.hermes`, or in `HERMES_HOME` | A plugin in that bot's folder |
+| OpenClaw | Each agent's workspace, from `openclaw.json` in `~/.openclaw` or `OPENCLAW_STATE_DIR`; `OPENCLAW_CONFIG_PATH` can name the file | One hook in the OpenClaw folder, for every agent |
+
+A bot whose agent ToneDial does not support is listed, keeps the tone you give it and is reported as not delivered.
+A bot's tone is a [folder tone](#folder-tones) for its folder, and every rule there applies.
+ToneDial keeps no list of bots: each command looks again and writes nothing to the tool's own records.
+
+**The list.**
+In a terminal of at least 60×24, `tonedial bots` opens a list of bots, folders with their own tone and the shared tone.
+↑↓ moves, Enter opens a row, `?` shows help, Esc goes back and `q` quits.
+Opening a bot lets you pick a preset, create one from an existing preset or follow the shared tone.
+The tone and a missing connection are previewed together and need one approval; Ctrl+C before it changes nothing.
+In a pipe, a smaller terminal or with `--json`, the same rows are printed instead.
+`connected` means that the settings files say so. It does not prove that a conversation received the tone.
+
+**Names.**
+`--bot` accepts a bot's folder name or its display name in any letter case; quote a name with spaces.
+When two bots share a name, nothing changes and the command lists the exact names, such as `orca:scout`, to rerun with.
+JSON reports `reason: "bot-ambiguous"` or `"bot-not-found"` with those commands.
+`--bot` works with the [tone commands](#folder-tones), `wire`, `unwire` and `doctor`, and cannot be combined with `--global`, `--here` or `--project`.
+
+**Bots that run in their own tool.**
+These bots hold their conversations inside their tool, so ToneDial adds a small extension there instead of an agent hook.
+The tool's own command switches it on, and the preview shows that command beside the files.
+One approval covers both; `--auto` supplies it and `--dry-run` runs nothing.
+ToneDial runs the command directly, never through a shell, and does not show its output, which may quote the tool's settings.
+It never edits the tool's settings file or `SOUL.md`.
+When the command is missing or fails, the files stay, the bot is reported as switched off and the command is printed for you to run.
+
+`unwire --bot <name>` runs the tool's command that switches the extension off, then removes the files.
+If that command fails, nothing is removed; if it is no longer installed, the files go and the command is printed.
+The command acts on the folder the tool uses now, so a bot connected under another folder is refused with the variable to set.
+A file you wrote or edited is never replaced or removed; `doctor --bot <name>` names it.
+Files that match what ToneDial writes are recorded again when their record was lost.
+JSON reports the command as `command.shown` with `command.result`: `done`, `failed`, `missing` or `not-run`.
+
+A role, name or language set in `SOUL.md` should win over the tone.
+The guide sent with the tone asks for that, but a model may not always follow it.
+What the bot calls you often stays with the tone, so set that name in ToneDial with `tonedial address <self> <user> --bot <name>`.
+
+Subagents and scheduled jobs that these tools start get the bot's tone too.
+After `off` or `unwire`, and in OpenClaw after a new tone, a conversation that is already open can keep the style of its earlier replies.
+Start a new conversation for a clean change.
+
+| Tool | Files | Command |
+|---|---|---|
+| Hermes | `plugins/tonedial/` in the bot's folder | `hermes -p <name> plugins enable tonedial` |
+| OpenClaw | `hooks/tonedial/` in the OpenClaw folder | `openclaw config set hooks.internal.entries.tonedial.enabled true` |
+
+The Hermes plugin adds the tone to a turn only when the conversation does not already carry the current one:
+at the start, after the tone changes and after Hermes compacts the messages that held it.
+A bot without its own tone uses the tone of the folder it works in, then the shared one.
+After `unwire`, a Python cache folder may remain in `plugins/tonedial/`; it does nothing.
+
+OpenClaw cannot switch a hook on for one agent, so connecting one bot connects them all.
+Each bot still gets its own tone, and a bot without one gets the shared tone.
+The command works while the OpenClaw gateway runs and needs no restart.
+When you turned OpenClaw's main hook switch off, or `openclaw.json` is not plain JSON, ToneDial installs the files, leaves the switches alone and prints `openclaw hooks enable tonedial`.
+That command turns the main switch on as well, and OpenClaw accepts it only while the gateway is stopped.
+OpenClaw runs hooks in its gateway, so a conversation started with `openclaw agent --local` has no tone.
+`openclaw.json` can hold credentials: ToneDial uses only agent names, workspace folders and the hook switch from it, and never shows or stores the rest.
+A profile started with `openclaw --profile` is not found; set `OPENCLAW_STATE_DIR` to its folder.
+
+**Moved or deleted bots.**
+A tone does not follow a moved folder.
+The list keeps its row under `folder not found`, where Enter moves the tone to another bot or removes the record.
+
+**The bot and the project it works in.**
+A conversation that starts in the bot's folder uses the bot's tone.
+A worker that the bot starts in another project uses that project's tone, or the shared one.
+
+For a bot kept anywhere else, run `tonedial use <slug> --here` in its folder.
 
 ## Folder tones
 
@@ -277,6 +367,7 @@ Folder tones live only in the [state root](#state-and-recovery); assigning or us
 | `--global` | The shared tone |
 | `--here` | Exactly the current folder's own tone |
 | `--project <dir>` | Exactly that folder's own tone, as `--here` would act when run there |
+| `--bot <name>` | The same for a [bot's](#bots) folder, named instead of typed |
 
 The tone commands are `use`, `create`, `set` (including the dial), `get`, `show`, `reset`, `address`, `persona`, `save`, `on`, `off` and `compile`.
 Only `use` and `create` assign a tone to a folder.
@@ -564,6 +655,7 @@ Local setup does not configure remote/cloud runtimes.
 | Global (default) | `--global` |
 | Current project | `--here` |
 | Another project | `--project <dir>`; `--project .` equals `--here` |
+| One bot | `--bot <name>` with `wire`, `unwire` and `doctor`; the bot's own agent is chosen when you name none |
 
 Scope flags are mutually exclusive.
 A `--project` symlink resolves to its real folder, so previews, records and later commands name that folder.
@@ -648,7 +740,9 @@ Open `/hooks` in Codex, review the ToneDial command and enable it; new conversat
 | Antigravity IDE | Agent panel `… → Customizations → Hooks` |
 | Antigravity Desktop | `Settings → Customizations → Hooks` |
 
-ToneDial never grants trust; a saved approval hash does not establish current Codex trust.
+ToneDial never grants trust or switches on an agent's hook.
+The one exception is a [bot that runs in its own tool](#bots), whose command runs only after you approve it.
+A saved approval hash does not establish current Codex trust.
 Skill discovery can expose the skill without installing its automatic hook.
 Configuration, reader health, trust, activation, delivered context and model adherence are separate observations.
 **`doctor` checks configuration and controlled reader health; actual native activation remains unverified.**
@@ -662,6 +756,7 @@ It then opens with a count of problems and notices; doctor exits 0 either way, a
 That count is the one health statement.
 The ToneDial files and connection files rows follow it only when they need attention, and a settings file that could not be inspected is named under the second.
 When hook states are shown, the report closes with the note that they come from the inspected settings files only.
+A global diagnosis also counts the [bots](#bots) found, by connection state.
 Each finding appears once and ends with the command that fixes it; `tonedial doctor --fix` with the same scope when `--fix` repairs it.
 JSON gives a check's repair command in `checks[].repair` when it has one.
 A connected agent reads as connected, then whether its settings file shows the hook enabled, then the step that enables it in the app.
@@ -961,13 +1056,13 @@ See [candidate checks](./TESTING.md#isolated-candidate) for installation recover
 
 ## Command reference and JSON
 
-`tonedial` with no arguments shows the short help without creating state: the first steps `init`, `test`, `set` and `wire`, then the commands by group.
+`tonedial` with no arguments shows the short help without creating state: the first steps `init`, `bots` and `test`, then the commands by group.
 `tonedial --help` describes each command, most used first, and `<command> --help` adds its options and examples.
 `--verbose` (`-v`) adds detail to any command.
 Recovery options for `doctor --fix` appear only in `tonedial doctor --help`.
 Top-level help includes a link to the GitHub issue forms.
 Successful tone mutations recompile in the same action.
-Tone commands accept `--global`, `--here` and `--project <dir>` to choose a [folder tone](#folder-tones).
+Tone commands accept `--global`, `--here`, `--project <dir>` and `--bot <name>` to choose a [folder tone](#folder-tones).
 
 An unknown command, option or extra argument exits with status 2 and names the help command to read.
 `tonedial help` and `tonedial version` point to `--help` and `--version` instead.
@@ -984,8 +1079,9 @@ A reader that closes early, as in `tonedial show | head`, does not crash the com
 | `test [claude\|codex]` | Preview your tone or a preset in a new conversation; accepts `--preset`, `--project`, `--accept-usage`, `--dry-run` |
 | `benchmark` | Compare bundled presets with a no-tone control in fresh native sessions and save the results locally |
 | `off` / `on` | Pause/resume tone delivery; keep settings, presets and full `TONE.md` |
+| `bots` | List every [bot](#bots) with its tone and connection; in a terminal, choose, create and connect tones there |
 | `list` | List bundled and saved presets; `--verbose` adds axis values |
-| `use <slug>` | Apply a preset; `--here` or `--project <dir>` assigns it to that folder, and `use global` with either flag removes the assignment |
+| `use <slug>` | Apply a preset; `--here`, `--project <dir>` or `--bot <name>` assigns it to that folder, and `use global` with the same flag removes the assignment |
 | `create [display name] [key=value …]` | Create and apply after approval; no args guides setup; accepts `--slug`, `--auto`, `--dry-run` |
 | `save [display name] [--slug <slug>]` | Save the current tone as a preset; no name or `--slug` updates a custom preset |
 | `export <slug>` / `import <file-or-https-url>` | Transfer complete presets |
@@ -1002,7 +1098,7 @@ Ordinary changes compile automatically; `compile --check --json` also supplies r
 | Machine contract | Behavior |
 |---|---|
 | Envelope | Every command accepts `--json`; integer `schema: 3`, including version/errors |
-| Refusals | `ok: false` with the message in `error`; a named refusal adds a stable `reason` (`scope-required`, `home-directory`, `tools-required`, `approval-required`, `ownership-conflict`, `recovery-pending`, `settings-unreadable`, `folder-tone-missing`, `reader-outdated`) and the `commands` it prints |
+| Refusals | `ok: false` with the message in `error`; a named refusal adds a stable `reason` (`scope-required`, `home-directory`, `tools-required`, `approval-required`, `ownership-conflict`, `recovery-pending`, `settings-unreadable`, `folder-tone-missing`, `reader-outdated`, `bot-ambiguous`, `bot-not-found`, `tool-command-failed`) and the `commands` it prints |
 | Delivery state | `get`, `show`, `compile --check`, `on` and `off` report boolean `enabled`, true only when the shared switch and the folder tone in use are both on |
 | Tone in use | Tone commands add `tone: { scope: "global" \| "folder", folder }` with the folder's absolute path or `null`; `use` keeps `project: null`, since it exports no file |
 | Stored schemas | Config 2, with an optional `folders` object only when a folder tone exists; preset 2 with legacy 1 support; operation formats separate |
@@ -1010,6 +1106,7 @@ Ordinary changes compile automatically; `compile --check --json` also supplies r
 | Export | Plain is raw preset JSON; `--json` wraps it |
 | Get | Flat `values` object using editable keys; one requested key or all; full text and typed nulls |
 | Show | Includes `riskAxes`, `riskThresholds`, `folders` (`folder`, `preset`, `unsaved`, `enabled`, `exists`) and `connections` (`target`, `scope`, `destination`; null scope and directory for legacy records); no unsupported guard/ceiling/width fields |
+| Bots | `configured`, `bots` (`id`, `tool`, `name`, `agent`, `folder`, `exists`, `tone`, `connection`), `projects`, `global` and `searched`; `connection.state` is `connected`, `not-connected`, `needs-attention` or `hook-off`, and `connection.delivery` is always `unverified` |
 | Compile check | Human: current/stale/missing; JSON: character count and absolute `agentsPath`/`path` of the tone in use, not existence/delivery proof |
 | Explicit editor | `edit --json` still launches the requested editor; live output uses stderr |
 

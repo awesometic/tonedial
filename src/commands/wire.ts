@@ -28,8 +28,10 @@ import { assertRecordedTextAccess, assertRegisteredFileChange, contentHash, deta
 import { pathLineState, rcPath, withPathLine } from "../wiring/shell.ts";
 import { hookDuplicateNotice, humanText, nativeSetup, receiptLines } from "../ui/format.ts";
 import { pickTools } from "../ui/prompt.ts";
+import { connectHosted, disconnectHosted, hostedTarget } from "./host.ts";
 import { ScopeRequired, connectionsInScope, folderConnections, globalCover, refuseHomeProject, refuseUnscopedDisconnect, riders, wiredElsewhere, type Connection } from "../wiring/scopes.ts";
 import { planConfig } from "./compile.ts";
+import { botAgent } from "../core/bots.ts";
 
 /** The positional form names one target; lists belong to --tools. */
 function selectTool(ctx: Ctx, named: string): AgentTool[] {
@@ -47,7 +49,10 @@ function artifact(ctx: Ctx): Change {
 
 export async function runWire(ctx: Ctx, args: string[]): Promise<CommandResult> {
   if (args[0] !== undefined && ctx.flags.tools !== null) throw new ConfigError(ctx.t.errors.toolsAmbiguous);
-  const selection = args[0] ?? ctx.flags.tools;
+  const hosted = hostedTarget(ctx, args[0] ?? ctx.flags.tools ?? undefined, "wire");
+  if (hosted) return connectHosted(ctx, hosted);
+  // A bot runs one agent, so naming the bot is enough.
+  const selection = args[0] ?? ctx.flags.tools ?? (ctx.bot ? botAgent(ctx.bot) : null);
   refuseHomeProject(ctx.agent, ctx.env, `tonedial wire${args[0] ? ` ${args[0]}` : ctx.flags.tools ? ` --tools ${ctx.flags.tools}` : ""} --global`, ctx.t);
   if (selection === null) {
     if (ctx.flags.auto || !ctx.canPrompt) {
@@ -87,6 +92,20 @@ class NativeOperationPending extends Error {
     super("native operation needs recovery", { cause });
     this.operationId = operationId;
   }
+}
+
+/**
+ * One agent's connection in this scope, planned onto `config` so a caller approves it together
+ * with its own changes. The caller has checked that nothing in this scope already connects it.
+ */
+export function planConnection(ctx: Ctx, tool: AgentTool, config: ConfigV2): { changes: Change[]; actions: PlannedOperationAction[] } {
+  const delivery = planOrderedDelivery(ctx.paths, ctx.agent, tool, config.wiring, ctx.t);
+  const seeds = planSeedChanges(ctx.paths, config.managedSeeds, { native: true }, ctx.t);
+  const skills = planSelectedSkills(ctx.agent, [tool], join(ctx.paths.skill, SKILL_NAME), delivery.wiring, seeds.skillFiles, ctx.t);
+  config.wiring = skills.wiring;
+  config.managedSeeds = seeds.records;
+  config.seedVersion = SEED_VERSION;
+  return { changes: [...seeds.changes, ...delivery.checks, delivery.change], actions: skills.actions };
 }
 
 /** The new data owner does not infer permission to alter an external consumer. */
@@ -391,7 +410,10 @@ async function wireSelected(ctx: Ctx, requested: AgentTool[], rebuilding?: Nativ
  * global default would otherwise remove a different connection than the one in front of the user.
  */
 export async function runUnwire(ctx: Ctx, args: string[]): Promise<CommandResult> {
-  const named = args[0] !== undefined ? selectTool(ctx, args[0]) : null;
+  const hosted = hostedTarget(ctx, args[0], "unwire");
+  if (hosted) return disconnectHosted(ctx, hosted);
+  const own = ctx.bot ? botAgent(ctx.bot) : null;
+  const named = args[0] !== undefined ? selectTool(ctx, args[0]) : own === null ? null : [own];
   refuseHomeProject(ctx.agent, ctx.env, `tonedial unwire${named ? ` ${named[0]}` : ""} --global`, ctx.t);
   const explicit = ctx.scopeExplicit ?? (ctx.flags.global || ctx.flags.here === true || ctx.flags.project !== null);
   if (named === null && (ctx.flags.auto || !ctx.canPrompt)) {

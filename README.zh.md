@@ -1,8 +1,8 @@
 # ToneDial
 
-**给编程代理一个角色。**
+**让每个机器人有不同的语气。**
 
-ToneDial 是一个 CLI，为 Claude Code、Codex 和 Antigravity 赋予你选定的人设和语气，并可在不同项目中复用。
+ToneDial 是一个 CLI，为你的机器人及其使用的 Claude Code、Codex 或 Antigravity 赋予你选定的人设和语气。
 从七个角色中选一个，或调节十二个语气轴；ToneDial 会在你的电脑上将其编译为 `TONE.md` 文件，结果确定，且不调用模型。
 各代理的钩子会把语气送入新对话，ToneDial 技能可在对话中途更改或重新加载语气。
 语气只改变表达方式；权限和批准提示仍按代理自身的设置。
@@ -13,6 +13,31 @@ ToneDial 是一个 CLI，为 Claude Code、Codex 和 Antigravity 赋予你选定
 
 > **开发中：** 各语气轴的效果可能不如预期明显，相邻档位的表现也可能相近。
 > 即使设置相同，结果也会因模型、语言和对话上下文而有所不同。
+
+## 为每个机器人设置语气
+
+ToneDial 会找到你的机器人，你可以按名称逐个设置：
+
+```bash
+tonedial bots
+tonedial use right-hand --bot scout
+tonedial wire --bot scout
+```
+
+1. `bots` 列出每个机器人的语气和连接状态。
+   在终端中按 Enter 可选择或新建语气；确认将更改的文件后，即可连接该机器人。
+2. `use --bot` 只为一个机器人设置语气，其他机器人保持不变。
+3. `wire --bot` 只连接该机器人；OpenClaw 用一个钩子同时连接所有机器人。
+
+未单独设置语气的机器人使用共享语气。
+
+| 机器人所在位置 | 语气如何送达 |
+| --- | --- |
+| Orca | 仅安装在该机器人文件夹中的 Claude Code、Codex 或 Antigravity 钩子 |
+| Hermes | 安装在该机器人文件夹中的小插件，用 Hermes 自带的命令启用 |
+| OpenClaw | 一个钩子，按机器人查找各自的语气，用 OpenClaw 自带的命令启用 |
+
+其他文件夹也可以用 `--here` 单独设置语气。[机器人说明](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## 先看实际回复
 
@@ -51,6 +76,7 @@ tonedial wire
 
 1. `init` 会询问角色、对你的称呼和可选的安全词，然后列出将写入的文件并请求批准。
    `--tools none` 暂不连接任何代理。
+   如果找到机器人，会接着询问是否为它们设置语气。
 2. `test` 会先征得使用你服务商账号的同意，再以该语气打开一个全新的 Claude Code 或 Codex 对话。
    两个客户端都没有时，直接跳到 `wire`。
 3. `set` 打开面板；按 Enter 应用更改。

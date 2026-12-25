@@ -1,0 +1,16 @@
+status: 0
+--- stdout --- [bytes=512; endsWithNewline=true]
+ToneDial · bots                                                         봇 2개
+
+  이름            말투                       연결           에이전트
+  Orca
+  Quill           Caring Brother (전체)      연결 안 됨     Codex CLI
+  Scout           Right Hand                 연결 안 됨     Claude Code
+
+  전체 말투       Caring Brother             연결 안 됨
+
+  연결은 설정 파일 기준입니다. 실제 전달은 확인하지 않았습니다.
+
+  tonedial use <slug> --bot quill
+--- stderr --- [bytes=0; endsWithNewline=false]
+

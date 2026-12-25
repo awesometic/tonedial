@@ -1,6 +1,8 @@
 status: 0
---- stdout --- [bytes=1232; endsWithNewline=true]
+--- stdout --- [bytes=1307; endsWithNewline=true]
 ToneDial · show · Example (unsaved changes)               TONE.md 4,765 chars
+  Shared tone · on
+  No agent is connected, so nothing is delivered.
 
                         Current   Default
   form     formality    ▮▯▯▯▯  1   *3
@@ -24,9 +26,9 @@ ToneDial · show · Example (unsaved changes)               TONE.md 4,765 chars
   user context: A younger sibling sharing problems with an older brother.
   no safeword · register plain (non-honorific) · address frequency auto
   Interface language en
-  Connections: none
 
   * differs from ToneDial's default · Not saved to a preset.
+  tonedial wire --global
   tonedial save
 --- stderr --- [bytes=0; endsWithNewline=false]
 

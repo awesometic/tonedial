@@ -1,17 +1,14 @@
 // One inline preview shares the printed gauge renderer and restores the terminal on exit.
 
-import { emitKeypressEvents, clearScreenDown, moveCursor } from "node:readline";
 import { stripVTControlCharacters } from "node:util";
 
 import { AXIS_ORDER, type Axes, type Axis, type Level } from "../core/anchors.ts";
 import { readDisplayName } from "../core/presets.ts";
 import { gaugeBlock, gaugeHeader } from "./gauge.ts";
-import { guardTerminal } from "./prompt.ts";
+import { SCREEN_MIN, screen, screenSize, type Key } from "./screen.ts";
 import type { Catalogue } from "../core/i18n.ts";
 import type { Palette } from "./style.ts";
-import { UNKNOWN_WIDTH, maxCells, resolveBudget, truncate, wrap } from "./width.ts";
-
-type Key = { name?: string; sequence?: string; ctrl?: boolean };
+import { maxCells, resolveBudget, truncate, wrap } from "./width.ts";
 
 export type DialOptions = { presetName?: string };
 
@@ -32,17 +29,10 @@ export function dial(
   const t = copy.cli;
   const axes: Axes = { ...start };
   let cursor = 0;
-  let painted = 0;
   let help = false;
-  let finished = false;
-
-  const size = () => ({
-    columns: Number.isFinite(stdout.columns) ? Math.max(0, Math.floor(stdout.columns)) : UNKNOWN_WIDTH + 1,
-    rows: Number.isFinite(stdout.rows) ? Math.max(0, Math.floor(stdout.rows)) : 24,
-  });
 
   const frame = (): { lines: string[]; editable: boolean } => {
-    const { columns, rows } = size();
+    const { columns, rows } = screenSize(stdout);
     const width = columns < 2 ? 0 : resolveBudget(columns);
     const paint = { ...ui, width };
     const indented = (text: string) => wrap(text, Math.max(1, width - 2)).map((line) => `  ${ui.dim(line)}`);
@@ -54,7 +44,7 @@ export function dial(
       const notice = wrap(t.artifact.dialTooSmall, width).slice(0, Math.max(0, availableRows - cancel.length - 1));
       return { lines: [...notice, ...(notice.length ? [""] : []), ...cancel], editable: false };
     };
-    if (columns < 60 || rows < 24) return tooSmall();
+    if (columns < SCREEN_MIN.columns || rows < SCREEN_MIN.rows) return tooSmall();
 
     const changed = AXIS_ORDER.some((axis) => axes[axis] !== start[axis]);
     const nameBudget = width - 2 - maxCells(t.artifact.dialPreview("", changed));
@@ -114,133 +104,59 @@ export function dial(
     return lines.length > availableRows ? tooSmall() : { lines, editable: !help };
   };
 
-  // Clear the owned visible block. Resize reflow can strand older rows in normal-buffer
-  // history; never guess extra cursor movement or clear scrollback at the user's expense.
-  // Complete resize-history removal would need an explicit terminal-buffer ownership contract.
-  const erase = () => {
-    if (painted > 0) {
-      moveCursor(stdout, 0, -painted);
-      clearScreenDown(stdout);
-      painted = 0;
-    }
+  const move = (axis: Axis, by: number) => {
+    axes[axis] = Math.min(5, Math.max(1, axes[axis] + by)) as Level;
   };
 
-  const draw = () => {
-    if (finished) return;
-    const { lines } = frame();
-    erase();
-    if (!lines.length) return;
-    stdout.write(`${lines.join("\n")}\n`);
-    painted = lines.length;
+  const onKey = (key: Key, finish: (result: Axes | null) => void): boolean => {
+    if (key.ctrl) {
+      if (key.name === "c") finish(null);
+      return false;
+    }
+    if (key.name === "escape" || key.name === "q") {
+      finish(null);
+      return false;
+    }
+    if (key.sequence === "?" || key.name === "?") {
+      help = !help;
+      return true;
+    }
+    // Help and small windows hide the preview. Neither accepts edits or Apply.
+    if (!frame().editable) return false;
+
+    const axis = AXIS_ORDER[cursor]!;
+    switch (key.name) {
+      case "up":
+      case "k":
+        cursor = (cursor - 1 + AXIS_ORDER.length) % AXIS_ORDER.length;
+        break;
+      case "down":
+      case "j":
+      case "tab":
+        cursor = (cursor + 1) % AXIS_ORDER.length;
+        break;
+      case "left":
+      case "h":
+        move(axis, -1);
+        break;
+      case "right":
+      case "l":
+        move(axis, +1);
+        break;
+      case "return":
+      case "enter":
+        finish(axes);
+        return false;
+      default: {
+        // Both arrows and vim motions above, and a digit here: a level is a number one to
+        // five, so typing it is the shortest path to a value you already know you want.
+        const digit = Number(key.sequence);
+        if (!Number.isInteger(digit) || digit < 1 || digit > 5) return false;
+        axes[axis] = digit as Level;
+      }
+    }
+    return true;
   };
 
-  return new Promise((resolve, reject) => {
-    let release: ReturnType<typeof guardTerminal> | undefined;
-
-    const cleanup = () => {
-      stdin.removeListener("keypress", onKey);
-      stdin.removeListener("error", fail);
-      stdin.removeListener("end", onEnd);
-      stdin.removeListener("close", onEnd);
-      stdout.removeListener("error", fail);
-      stdout.removeListener("resize", redraw);
-      try { release?.(); } finally { stdin.pause(); }
-    };
-    const finish = (result: Axes | null) => {
-      if (finished) return;
-      finished = true;
-      try {
-        cleanup();
-        resolve(result);
-      } catch (error) {
-        reject(error);
-      }
-    };
-    function fail(error: unknown) {
-      if (finished) return;
-      finished = true;
-      // Preserve the original stream/render failure if restoring that same stream also fails.
-      try { cleanup(); } catch { /* the original failure remains the rejection */ }
-      reject(error);
-    }
-    function onEnd() { finish(null); }
-    function redraw() {
-      try { draw(); } catch (error) { fail(error); }
-    }
-
-    const move = (axis: Axis, by: number) => {
-      const next = Math.min(5, Math.max(1, axes[axis] + by));
-      axes[axis] = next as Level;
-    };
-
-    function onKey(_: string, key: Key) {
-      if (finished) return;
-      try { handleKey(key); } catch (error) { fail(error); }
-    }
-
-    function handleKey(key: Key) {
-      if (!key) return;
-      if (key.ctrl && key.name === "c") return finish(null);
-      if (key.ctrl && key.name === "z") return release?.suspend();
-      if (key.ctrl) return;
-      if (key.name === "escape" || key.name === "q") return finish(null);
-      if (key.sequence === "?" || key.name === "?") {
-        help = !help;
-        return draw();
-      }
-      // Help and small windows hide the preview. Neither accepts edits or Apply.
-      if (!frame().editable) return;
-
-      const axis = AXIS_ORDER[cursor]!;
-      switch (key.name) {
-        case "up":
-        case "k":
-          cursor = (cursor - 1 + AXIS_ORDER.length) % AXIS_ORDER.length;
-          break;
-        case "down":
-        case "j":
-        case "tab":
-          cursor = (cursor + 1) % AXIS_ORDER.length;
-          break;
-        case "left":
-        case "h":
-          move(axis, -1);
-          break;
-        case "right":
-        case "l":
-          move(axis, +1);
-          break;
-        case "return":
-        case "enter":
-          return finish(axes);
-        default: {
-          // Both arrows and vim motions above, and a digit here: a level is a number one to
-          // five, so typing it is the shortest path to a value you already know you want.
-          const digit = Number(key.sequence);
-          if (!Number.isInteger(digit) || digit < 1 || digit > 5) return;
-          axes[axis] = digit as Level;
-        }
-      }
-      draw();
-    }
-
-    try {
-      release = guardTerminal(stdin, stdout, {
-        raw: true,
-        onRestore: erase,
-        onResume: redraw,
-      });
-      emitKeypressEvents(stdin);
-      stdin.on("keypress", onKey);
-      stdin.on("error", fail);
-      stdin.on("end", onEnd);
-      stdin.on("close", onEnd);
-      stdout.on("error", fail);
-      stdout.on("resize", redraw);
-      stdin.resume();
-      draw();
-    } catch (error) {
-      fail(error);
-    }
-  });
+  return screen(() => frame().lines, onKey, null, stdin, stdout);
 }

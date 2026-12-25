@@ -83,6 +83,22 @@ export function orderedHook(tool: AgentTool, stateRoot: string, runtime: string)
   };
 }
 
+/**
+ * The other shapes releases have written for this tool, newest first. 0.1.0 hooked SessionStart
+ * alone, and Codex handlers had no context limit before 0.1.10. Only a repair that names the agent
+ * uses these, to recognise entries no record describes; anything else counts as edited.
+ */
+function earlierHooks(tool: AgentTool, stateRoot: string, runtime: string): HookSpec[] {
+  if (tool === "antigravity") return [];
+  const current = orderedHook(tool, stateRoot, runtime);
+  const unlimited = <Part extends { handler: HookHandler }>(part: Part): Part => {
+    const { additionalContextLimit: _, ...handler } = part.handler;
+    return { ...part, handler };
+  };
+  const { events, ...first } = unlimited(current);
+  return [...(tool === "codex" ? [{ ...first, events: events!.map(unlimited) }] : []), first];
+}
+
 /** Version 2 identifies an ordered-pair hook, not an arbitrary legacy provider registration. */
 export function recordedHook(resource: ManagedResource, registrationId: string): HookSpec | null {
   const metadata = resource.managedByRegistration?.[registrationId];
@@ -174,19 +190,25 @@ export function orderedFingerprint(spec: HookSpec, path: string, t: Messages): s
   return contentHash(ownedHook(withHook(null, spec, path, t), spec, path, t) ?? "");
 }
 
-/**
- * Whether `before` runs this state root's reader only through `spec`'s entries, complete and
- * unedited: the one shape an explicit repair may record as its own without rewriting it.
- */
-export function exactDelivery(before: string | null, spec: HookSpec, stateRoot: string, path: string, t: Messages): boolean {
+/** Whether `before` runs this state root's reader only through `spec`'s entries, complete and unedited. */
+function exactDelivery(before: string | null, spec: HookSpec, stateRoot: string, path: string, t: Messages): boolean {
   const owned = ownedHook(before, spec, path, t);
   return owned !== null && contentHash(owned) === orderedFingerprint(spec, path, t) &&
     !runsReader(withoutHook(before!, spec, path, t, "document"), readerPath(stateRoot), path, t);
 }
 
+/** The released shape `before` holds complete and unedited, and whether it is the current one. */
+export function releasedDelivery(before: string | null, tool: AgentTool, stateRoot: string, runtime: string, path: string,
+  t: Messages): { spec: HookSpec; current: boolean } | null {
+  const specs = [orderedHook(tool, stateRoot, runtime), ...earlierHooks(tool, stateRoot, runtime)];
+  const index = specs.findIndex((spec) => exactDelivery(before, spec, stateRoot, path, t));
+  return index < 0 ? null : { spec: specs[index]!, current: index === 0 };
+}
+
 /**
- * Init and wire share exact handler ownership and the same file planner. `adopt` lets an
- * explicit repair record unrecorded entries that `exactDelivery` accepts, leaving the bytes.
+ * Init and wire share exact handler ownership and the same file planner. `adopt` lets an explicit
+ * repair record unrecorded entries in a released shape: current ones keep their bytes, earlier
+ * ones are replaced by the current shape.
  */
 export function planOrderedDelivery(
   paths: Paths,
@@ -220,7 +242,8 @@ export function planOrderedDelivery(
   if (replacesLegacy) checks.push({ ...legacy, after: legacy.before });
   const before = planned.before;
   const desiredOwned = ownedHook(before, desired, path, t);
-  const adopting = adopt && !prior && !replacesLegacy && exactDelivery(before, desired, paths.root, path, t);
+  const released = adopt && !prior && !replacesLegacy ? releasedDelivery(before, tool, paths.root, runtime, path, t) : null;
+  const adopting = released?.current === true;
   if (tool === "antigravity" && !prior && !adopting && before?.trim() && Object.hasOwn(JSON.parse(before), "tonedial")) {
     throw new OwnershipConflict(t.errors.ownershipConflict(path));
   }
@@ -235,14 +258,19 @@ export function planOrderedDelivery(
       delete handlerOnly.documentDescription;
       remaining = withoutHook(before, handlerOnly, path, t);
     }
-  } else if (desiredOwned !== null && !adopting) {
+  } else if (released !== null && !adopting) {
+    const { documentDescription: _, ...handlerOnly } = released.spec;
+    remaining = withoutHook(before!, handlerOnly, path, t);
+  } else if (!adopting && (desiredOwned !== null || (!replacesLegacy &&
+      wiring.resources[resourceKey(planned.realPath, "hook")] === undefined && runsReader(before, readerPath(paths.root), path, t)))) {
+    // An edited entry already sends the tone; adding ours beside it would send it twice.
     throw new OwnershipConflict(t.errors.ownershipConflict(path));
   }
   const previousDescription = (prior ?? wiring.resources[resourceKey(planned.realPath, "hook")])?.documentDescription;
   const descriptionBefore = tool === "antigravity" ? undefined : hookDocumentDescription(remaining, path, t);
   const ownsDescription = (desired.documentDescription !== undefined && descriptionBefore === undefined) ||
     (previousDescription !== undefined && descriptionBefore === previousDescription) ||
-    (adopting && descriptionBefore === desired.documentDescription);
+    (released !== null && descriptionBefore === desired.documentDescription);
   let after = adopting ? before! : withHook(remaining, desired, path, t);
   if (tool === "antigravity" && previous && before !== null) {
     const enabled = JSON.parse(before).tonedial?.enabled;
@@ -285,7 +313,7 @@ export function planOrderedDelivery(
   if (ownsDescription && typeof descriptionAfter === "string") recorded.documentDescription = descriptionAfter;
   else delete recorded.documentDescription;
   // A file that is exactly what setup would create is one disconnect may delete again.
-  if (adopting) recorded.created ||= before === withHook(null, desired, path, t);
+  if (released !== null) recorded.created ||= before === withHook(null, released.spec, path, t);
   // Carry the retired record's creation fact onto the resource, not onto the `Change`.
   //
   // The two answer different questions with the same word. Ownership asks whether this tool ever

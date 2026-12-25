@@ -8,7 +8,9 @@ import type { CommandResult, Ctx } from "../cli.ts";
 import { recoveryPendingError, runAppRebuild } from "./rebuild.ts";
 import { runRebuildNative } from "./wire.ts";
 import { ScopeRequired, refuseHomeProject } from "../wiring/scopes.ts";
+import { runBots } from "./bots.ts";
 import { activationStep } from "./test.ts";
+import { BOT_TOOLS, BOT_TOOL_LABELS, findBots } from "../core/bots.ts";
 import { ConfigError, OwnershipConflict, ToolsRequired, defaultConfig, requireConfigV2, safewordRejection, serializeConfig } from "../core/config.ts";
 import { compile, measure } from "../core/compile.ts";
 import { toCompileInput } from "../core/resolve.ts";
@@ -244,7 +246,7 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
 
   // Spread rather than assigned: `exactOptionalPropertyTypes` draws a line between "no handoff"
   // and "a handoff that is undefined", and the first one is what this means.
-  const after = hostHandoff(ctx, applied, tools);
+  const after = botsStep(ctx, applied, hostHandoff(ctx, applied, tools));
   return {
     previewed: wiring.reason === "dry-run",
     lines,
@@ -357,6 +359,30 @@ async function rebuildExisting(entry: Ctx): Promise<CommandResult> {
   };
 }
 
+/** First setup's third step: bots keep the shared tone unless the person sets them now. */
+function botsStep(ctx: Ctx, applied: boolean, next: (() => Promise<void>) | undefined): (() => Promise<void | number>) | undefined {
+  if (!applied || !ctx.agent.live || !ctx.canPrompt || ctx.flags.auto || ctx.flags.dryRun) return next;
+  const { bots } = findBots(ctx.env);
+  if (!bots.length) return next;
+  const counts = BOT_TOOLS.flatMap((tool) => {
+    const count = bots.filter((bot) => bot.tool === tool).length;
+    return count ? [`${BOT_TOOL_LABELS[tool]} ${count}`] : [];
+  });
+  return async () => {
+    process.stdout.write(`${[...section(`3. ${ctx.t.bots.heading}`, ctx.ui),
+      ...wrap(ctx.t.bots.found(bots.length, counts.join(", ")), ctx.ui.width - 2).map((line) => `  ${line}`),
+      ...wrap(ctx.t.bots.setLater, ctx.ui.width - 2).map((line) => `  ${ctx.ui.dim(line)}`)].join("\n")}\n`);
+    if (await confirm(`  ${ctx.t.bots.setSeparately}`) === "yes") {
+      process.stdout.write("\n");
+      const result = await runBots(ctx);
+      if (result.lines.length) process.stdout.write(`${result.lines.join("\n")}\n`);
+      const status = await result.after?.();
+      if (typeof status === "number") return status;
+    }
+    return next?.();
+  };
+}
+
 /** Offer a post-receipt host handoff; the host owns hook-trust review and approval. */
 function hostHandoff(
   ctx: Ctx,
@@ -429,7 +455,7 @@ async function ask(ctx: Ctx, copy: ReturnType<typeof catalogue>, fresh: boolean,
   try {
     const answers: Answers = {};
     if (fresh) {
-    process.stdout.write(`${section(copy.init.toneHeading, ctx.ui).join("\n")}\n${ctx.ui.bold(questionText(copy.init.preset))}\n`);
+    process.stdout.write(`${section(`1. ${copy.init.toneHeading}`, ctx.ui).join("\n")}\n${ctx.ui.dim(questionText(copy.init.toneUse))}\n${ctx.ui.bold(questionText(copy.init.preset))}\n`);
     for (const [i, preset] of BUNDLED.entries()) {
       const summary = copy.presets[preset.slug] ?? "";
       const label = `    ${i + 1}. ${padEnd(preset.displayName, 18)} `;
@@ -467,7 +493,7 @@ async function ask(ctx: Ctx, copy: ReturnType<typeof catalogue>, fresh: boolean,
 
     if (selection !== null) return answers;
 
-    process.stdout.write(`${section(copy.init.connectionsHeading, ctx.ui).join("\n")}\n${questionText(copy.init.tools)}\n`);
+    process.stdout.write(`${section(`${fresh ? "2. " : ""}${copy.init.connectionsHeading}`, ctx.ui).join("\n")}\n${questionText(copy.init.tools)}\n`);
     answers.tools = await pickTools(rl, true, ctx.t);
 
     return answers;

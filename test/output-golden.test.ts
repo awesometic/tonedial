@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test } from "node:test";
@@ -67,6 +67,19 @@ const scenarios: Record<string, Scenario> = {
   save: initialized(() => ["save", "Example"]),
   create: initialized(() => ["create", "Example", "--slug", "example", "warmth=2", "--auto"]),
   list: initialized(() => ["list"]),
+  bots: {
+    ...initialized(() => ["bots"]),
+    setup: async (workspace, language) => {
+      await init(workspace, language);
+      for (const [id, agent] of [["quill", "codex"], ["scout", "claude"]] as const) {
+        const folder = join(workspace.env.HOME!, ".orca", "bots", id);
+        mkdirSync(folder, { recursive: true });
+        writeFileSync(join(folder, "bot.json"), JSON.stringify({ id, name: `${id[0]!.toUpperCase()}${id.slice(1)}`, agent }));
+      }
+      const result = await captureCli(workspace, ["use", "right-hand", "--bot", "scout"]);
+      assert.equal(result.status, 0, `setup use failed: ${result.stderr}`);
+    },
+  },
   edit: initialized(() => ["edit", "--dry-run"]),
   update: initialized(() => ["update", "--dry-run"]),
   use: initialized(() => ["use", "ego-sword"]),

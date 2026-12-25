@@ -6,7 +6,7 @@ import {
 } from "./paths.ts";
 import { DELIVERY_OFF_MARKER } from "./anchors.ts";
 
-export const READER_PROTOCOL_VERSION = 5 as const;
+export const READER_PROTOCOL_VERSION = 6 as const;
 export const GUIDE_FORMAT_VERSION = 1 as const;
 export const GUIDE_FORMAT_MARKER = `<!-- tonedial-guide:${GUIDE_FORMAT_VERSION} -->`;
 
@@ -51,6 +51,10 @@ export const READER_REPAIR_HINTS = {
  * event's hook input cwd, with no session cache, so a host that changes cwd between events
  * changes the selection. Only Antigravity's explicit empty cwd selects the shared tone.
  * Any other missing or invalid input fails closed while folder tones exist.
+ *
+ * The `bot` provider is an extension running inside a bot's own tool. It names the bot's folder and
+ * its working folder on stdin: the bot's own tone wins, then the nearest one at the working folder
+ * that does not sit above the bot's folder, where another bot of the same tool may live.
  */
 export const READER_SOURCE = String.raw`#!/usr/bin/env node
 import {
@@ -75,7 +79,7 @@ const FOLDERS_DIRNAME = "folders";
 const GUIDE_MARKER = ${JSON.stringify(GUIDE_FORMAT_MARKER)};
 const DELIVERY_OFF_MARKER = ${JSON.stringify(DELIVERY_OFF_MARKER)};
 const REPAIR_HINTS = ${JSON.stringify(READER_REPAIR_HINTS)};
-const PROVIDERS = new Set(["codex", "claude", "antigravity"]);
+const PROVIDERS = new Set(["codex", "claude", "antigravity", "bot"]);
 const EVENTS = new Set(["SessionStart", "UserPromptSubmit", "Stop", "PreInvocation"]);
 const MAX_HOOK_INPUT = 128 * 1024;
 const NO_FOLLOW = constants.O_NOFOLLOW ?? 0;
@@ -368,6 +372,10 @@ function sessionFolder(provider, input) {
     start = input.value.cwd;
     if (provider === "antigravity" && start === "") return null;
   }
+  return physicalFolder(start);
+}
+
+function physicalFolder(start) {
   if (typeof start !== "string" || start === "" || start.includes("\0") || !isAbsolute(start)) {
     throw new ReaderFailure("project");
   }
@@ -381,9 +389,26 @@ function sessionFolder(provider, input) {
   }
 }
 
-function nearestFolder(folders, start) {
+function covers(folder, home) {
+  const path = relative(folder, home);
+  return path === "" || (path !== ".." && !path.startsWith(".." + sep) && !isAbsolute(path));
+}
+
+function selectFolder(folders, provider, input) {
+  if (provider !== "bot") {
+    const start = sessionFolder(provider, input);
+    return start === null ? null : nearestFolder(folders, start, null);
+  }
+  if (input.diagnostic !== null) throw new ReaderFailure("input");
+  const home = physicalFolder(input.value.home);
+  // An empty cwd means the tool works somewhere this machine cannot resolve, such as a container.
+  return nearestFolder(folders, home, home) ??
+    (input.value.cwd === "" ? null : nearestFolder(folders, physicalFolder(input.value.cwd), home));
+}
+
+function nearestFolder(folders, start, home) {
   for (let folder = start; ; folder = dirname(folder)) {
-    if (Object.hasOwn(folders, folder)) {
+    if (Object.hasOwn(folders, folder) && !(home !== null && folder !== home && covers(folder, home))) {
       const tone = folders[folder];
       if (!isPlainObject(tone) || typeof tone.enabled !== "boolean" || typeof tone.sha256 !== "string" ||
           !/^[0-9a-f]{64}$/.test(tone.sha256)) throw new ReaderFailure("config");
@@ -553,8 +578,7 @@ async function main() {
     const assigned = readFolders(pair.root, state);
     if (assigned !== null) {
       if (provider !== "claude") input = await hookInput();
-      const start = sessionFolder(provider, input);
-      const selected = start === null ? null : nearestFolder(assigned.folders, start);
+      const selected = selectFolder(assigned.folders, provider, input);
       if (selected !== null) {
         if (!selected.enabled) {
           empty(provider, event);

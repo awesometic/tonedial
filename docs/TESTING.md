@@ -194,6 +194,10 @@ Verify:
 - Merged/foreign handlers and settings, guide-before-tone output and correct project/global paths.
 - Scoped removal preserves foreign hooks, custom profiles and other scopes.
 
+For bots, create `$HOME/.orca/bots/<id>/bot.json` with an invented `name` and `agent` in the disposable home.
+For a bot that runs in its own tool, put a stand-in for that tool's command first on the disposable `PATH`.
+Never point a check at real bot folders: `bots` reads them, and `use` and `wire` would write to them.
+
 Fake clients/config checks do not prove actual host loading.
 
 <details>

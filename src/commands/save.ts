@@ -2,7 +2,7 @@
 
 import type { CommandResult, Ctx } from "../cli.ts";
 import { AXIS_DEFAULT, AXIS_ORDER, riskyAxes, type Axes, type Level } from "../core/anchors.ts";
-import { ConfigError } from "../core/config.ts";
+import { ConfigError, type Config } from "../core/config.ts";
 import { BUNDLED, PRESET_SCHEMA, SLUG_PATTERN, preparePresetWrite, presetSettings, resolvePreset, slugify, type Preset, type PresetEntry } from "../core/presets.ts";
 import { artifactSize, humanText, nextStep, riskAxesShort, riskNotice } from "../ui/format.ts";
 import { cells, truncate, wrap } from "../ui/width.ts";
@@ -34,13 +34,13 @@ export async function runSave(ctx: Ctx, args: string[]): Promise<CommandResult> 
     existing ? { slug: existing.preset.slug, existing } : {});
 }
 
-/** Save and create share one preset/config/artifact transaction. */
-export async function savePreset(
+/** The library file for the current tone, planned onto `config`. Refuses before anything is written. */
+export function planPresetSave(
   ctx: Ctx,
   displayName: string,
-  state: ReturnType<typeof planTone>,
+  config: Config,
   options: { slug?: string; create?: boolean; existing?: PresetEntry } = {},
-): Promise<CommandResult> {
+) {
   if (!displayName) throw new ConfigError(ctx.t.preset.needsDisplayName);
 
   const slug = options.slug ?? ctx.flags.slug ?? slugify(displayName, ctx.t);
@@ -49,7 +49,6 @@ export async function savePreset(
     throw new ConfigError(`${ctx.t.preset.bundledSlug(slug)}\n${ctx.t.preset.saveAsNew}`);
   }
 
-  const { change: configChange, config } = state;
   const values = movedValues(config.axes);
   const preset = { schema: PRESET_SCHEMA, slug, displayName, values, settings: presetSettings(config) } satisfies Preset;
   const prepared = preparePresetWrite(ctx.paths.presets, preset, ctx.t, options.existing ? { existing: options.existing } : {});
@@ -66,6 +65,18 @@ export async function savePreset(
 
   config.preset = slug;
   config.unsaved = false;
+  return { slug, values, preset, replaced, changes: [...selectionReads, presetChange] };
+}
+
+/** Save and create share one preset/config/artifact transaction. */
+export async function savePreset(
+  ctx: Ctx,
+  displayName: string,
+  state: ReturnType<typeof planTone>,
+  options: { slug?: string; create?: boolean; existing?: PresetEntry } = {},
+): Promise<CommandResult> {
+  const { change: configChange, config } = state;
+  const { slug, values, preset, replaced, changes } = planPresetSave(ctx, displayName, config, options);
   // The slug rides in the generation comment, so saving changes the artifact. Without this
   // the config named a preset that `tone.md` still called `unsaved`.
   const { change: toneChange, size } = planArtifact(ctx, config);
@@ -88,7 +99,7 @@ export async function savePreset(
     // What is being saved leads; the file changes that carry it follow, then the approval.
     process.stdout.write(`${review.join("\n")}\n`);
   }
-  const result = await applyPlanned(ctx, [...selectionReads, presetChange, toneChange], [finalConfig], options.create === true);
+  const result = await applyPlanned(ctx, [...changes, toneChange], [finalConfig], options.create === true);
 
   if (options.create && !result.applied) return {
     previewed: result.reason === "dry-run",

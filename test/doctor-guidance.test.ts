@@ -515,6 +515,45 @@ test("a hook left after a damaged config is restored is reported, then adopted e
   assert.equal(existsSync(join(home, ".agents", "skills", "tonedial")), false);
 });
 
+for (const [release, tool, edit] of [
+  // 0.1.0 hooked SessionStart alone; Codex handlers had no context limit before 0.1.10.
+  ["0.1.0", "claude", (hooks: Record<string, unknown[]>) => ({ SessionStart: hooks.SessionStart })],
+  ["0.1.0", "codex", (hooks: Record<string, unknown[]>) => JSON.parse(JSON.stringify({ SessionStart: hooks.SessionStart }).replace(/,"additionalContextLimit":0/g, ""))],
+  ["0.1.9", "codex", (hooks: Record<string, unknown[]>) => JSON.parse(JSON.stringify(hooks).replace(/,"additionalContextLimit":0/g, ""))],
+] as const) {
+  test(`an unrecorded ${tool} hook written by ${release} is updated and recorded, and an edited one is not`, async () => {
+    assert.equal((await human(["init", "--tools", tool, "--global", "--auto"])).code, 0);
+    const hook = tool === "codex" ? join(home, ".codex", "hooks.json") : join(home, ".claude", "settings.json");
+    const current = JSON.parse(readFileSync(hook, "utf8"));
+    const own = { matcher: "startup", hooks: [{ type: "command", command: "echo mine" }] };
+    const earlier = { ...current, hooks: edit(current.hooks) };
+    earlier.hooks.SessionStart = [own, ...earlier.hooks.SessionStart];
+    writeFileSync(join(home, ".tonedial", "config.json"), "{");
+    writeFileSync(hook, JSON.stringify(earlier, null, 2));
+    assert.equal((await human(["doctor", "--fix", "--global", "--from-preset", "caring-brother", "--auto"])).code, 0);
+
+    const label = tool === "codex" ? "Codex CLI" : "Claude Code";
+    const found = block((await human(["doctor", "--global"])).out, label);
+    assert.match(found.join(" "), /earlier version's format/);
+    assert.equal(found.at(-1), `tonedial doctor --fix --tools ${tool} --global`);
+
+    const edited = JSON.stringify(earlier, null, 2).replace("startup|resume|clear|compact", "startup|resume");
+    writeFileSync(hook, edited);
+    assert.equal((await human(["doctor", "--fix", "--tools", tool, "--global", "--auto"])).code, 0);
+    assert.equal(readFileSync(hook, "utf8"), edited, "an edited hook keeps its bytes");
+
+    writeFileSync(hook, JSON.stringify(earlier, null, 2));
+    const fixed = await human(["doctor", "--fix", "--tools", tool, "--global", "--auto"]);
+    assert.equal(fixed.code, 0, fixed.err);
+    const after = JSON.parse(readFileSync(hook, "utf8"));
+    assert.deepEqual(after.hooks.SessionStart, [own, ...current.hooks.SessionStart]);
+    assert.deepEqual([after.hooks.UserPromptSubmit, after.hooks.Stop], [current.hooks.UserPromptSubmit, current.hooks.Stop]);
+    assert.equal((await json(["doctor", "--global"])).value.checks.find((row: { name: string }) => row.name === label).state, "ok");
+    assert.equal((await human(["unwire", tool, "--global", "--auto"])).code, 0);
+    assert.deepEqual(JSON.parse(readFileSync(hook, "utf8")).hooks, { SessionStart: [own] });
+  });
+}
+
 test("an edited unrecorded entry is preserved and its guidance reconnects after manual cleanup", async () => {
   assert.equal((await human(["init", "--tools", "codex", "--global", "--auto"])).code, 0);
   const hook = join(home, ".codex", "hooks.json");

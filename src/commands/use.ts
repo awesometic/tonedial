@@ -9,7 +9,7 @@ import { ConfigError, PresetNotFound } from "../core/config.ts";
 import { check as checkCombos } from "../core/combos.ts";
 import { withPreset, presetSettings, assertPresetSelection, inspectPresetLibrary, resolvePreset } from "../core/presets.ts";
 import { nearestFolder } from "../core/folders.ts";
-import { applyPlanned, contextCapWarnings, deliveryEnabled, planArtifact, planTone, scoped, scopeLines, scopeNotes, serializeRelease, serializeTone, toneOffNotice, tonePath, unsavedEdits } from "./compile.ts";
+import { applyPlanned, contextCapWarnings, deliveryEnabled, planArtifact, planTone, botConnectionLines, scoped, scopeLines, scopeNotes, serializeRelease, serializeTone, toneBot, toneOffNotice, tonePath, unsavedEdits } from "./compile.ts";
 import { activationStep } from "./test.ts";
 import { planChange, rawReadCheck } from "../wiring/apply.ts";
 import { artifactSize, combination, humanText, nextStep, riskNotice } from "../ui/format.ts";
@@ -77,13 +77,17 @@ export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
   // An axis-only preset keeps the separate settings of the tone it replaces; say whose.
   const inherited = ctx.tone?.folder && preset.settings === undefined
     ? wrap(ctx.tone.created ? ctx.t.folder.inheritedShared : ctx.t.folder.inheritedFolder, ui.width - 2).map((line) => `  ${ui.dim(line)}`) : [];
+  const bot = toneBot(ctx);
   const lines = [
-    ...scopeLines(ctx),
-    ...wrap(ctx.t.preset.active(truncate(humanText(preset.displayName), ui.width - 12)), ui.width - 2)
+    ...(bot ? [] : scopeLines(ctx)),
+    ...wrap(bot ? ctx.t.bots.applied(humanText(bot.name), truncate(humanText(preset.displayName), ui.width - 12))
+      : ctx.t.preset.active(truncate(humanText(preset.displayName), ui.width - 12)), ui.width - 2)
       .map((line) => `  ${ui.success(ui.bold(line))}`),
-    `  ${ctx.t.artifact.generated}`,
+    ...(bot ? [`  ${humanText(bot.folder)}`] : []),
+    ...(bot && deliveryEnabled(ctx, config) ? botConnectionLines(ctx, config, bot) : []),
+    ...(bot ? [] : [`  ${ctx.t.artifact.generated}`]),
     ...(ctx.flags.verbose ? [`  ${ui.dim(artifactSize(size, ctx.t))}`] : []),
-    ...scopeNotes(ctx, true),
+    ...(bot ? [] : scopeNotes(ctx, true)),
     ...inherited,
     // A new folder tone replaces nothing: the shared tone it started from is unchanged.
     ...(replaced.needsSave && settingsChanged && !ctx.tone?.created ? ["",
@@ -95,7 +99,7 @@ export async function runUse(ctx: Ctx, args: string[]): Promise<CommandResult> {
     "",
     ...safeword,
     ...(notice.riskAxes ? wrap(humanText(notice.riskAxes), ui.width - 2).map((folded) => `  ${riskNotice(folded, ui)}`) : []),
-    ...(deliveryEnabled(ctx, config) ? nextStep(activationStep(ctx, config) ?? scoped(ctx, "tonedial show"), ui) : toneOffNotice(ctx, config)),
+    ...(deliveryEnabled(ctx, config) ? bot ? [] : nextStep(activationStep(ctx, config) ?? scoped(ctx, "tonedial show"), ui) : toneOffNotice(ctx, config)),
   ];
 
   return {
@@ -133,11 +137,11 @@ async function releaseFolder(ctx: Ctx, configChange: ReturnType<typeof planTone>
   const ui = ctx.ui;
   return {
     lines: [
-      `  ${ui.bold(ctx.t.folder.thisFolder)}`, `  ${humanText(folder)}`,
+      ...scopeLines(ctx),
       ...wrap(parent === null || parent === folder ? ctx.t.folder.released : ctx.t.folder.releasedToParent, ui.width - 2)
         .map((line) => `  ${ui.success(ui.bold(line))}`),
       ...(parent === null || parent === folder ? [] : [`  ${humanText(parent)}`]),
-      ...nextStep("tonedial show", ui),
+      ...nextStep(ctx.bot ? scoped(ctx, "tonedial show") : "tonedial show", ui),
     ],
     json: { preset: null, released: assigned, folder, parent: parent === folder ? null : parent, path, project: null },
     warnings: reserved ? [ctx.t.folder.reservedPreset] : [],

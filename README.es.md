@@ -1,8 +1,8 @@
 # ToneDial
 
-**Dale un personaje a tu agente de programación.**
+**Un tono distinto para cada bot.**
 
-ToneDial es una CLI que da a Claude Code, Codex y Antigravity una personalidad y un tono que eliges y reutilizas entre proyectos.
+ToneDial es una CLI que da a tus bots, y al Claude Code, Codex o Antigravity que usan, una personalidad y un tono que eliges tú.
 Elige uno de los siete personajes o ajusta doce ejes de tono; ToneDial los compila en un archivo `TONE.md` en tu equipo, de forma determinista y sin llamar a ningún modelo.
 Los hooks de cada agente lo entregan a las conversaciones nuevas, y una habilidad de ToneDial lo cambia o lo recarga a mitad de conversación.
 El tono solo cambia el estilo; los permisos y las solicitudes de aprobación quedan como los configura tu agente.
@@ -13,6 +13,31 @@ El tono solo cambia el estilo; los permisos y las solicitudes de aprobación que
 
 > **En desarrollo:** El efecto de cada eje de tono puede ser menor de lo esperado, y los niveles contiguos pueden sonar parecidos.
 > Incluso con la misma configuración, los resultados varían según el modelo, el idioma y el contexto de la conversación.
+
+## Da a cada bot su propio tono
+
+ToneDial encuentra tus bots, así que puedes configurar cada uno por su nombre:
+
+```bash
+tonedial bots
+tonedial use right-hand --bot scout
+tonedial wire --bot scout
+```
+
+1. `bots` muestra cada bot con su tono y si está conectado.
+   En una terminal, Enter elige o crea un tono y conecta ese bot, después de mostrar todos los cambios de archivos para que los apruebes.
+2. `use --bot` da un tono a un solo bot; los demás conservan el suyo.
+3. `wire --bot` conecta solo ese bot; en OpenClaw, un solo hook conecta todos sus bots a la vez.
+
+Un bot sin tono propio sigue el tono compartido.
+
+| Bots en | Cómo llega el tono |
+| --- | --- |
+| Orca | Un hook de Claude Code, Codex o Antigravity solo en la carpeta de ese bot |
+| Hermes | Un pequeño plugin en la carpeta de ese bot, que se activa con el comando de Hermes |
+| OpenClaw | Un solo hook que busca el tono de cada bot, y que se activa con el comando de OpenClaw |
+
+Cualquier otra carpeta puede tener su propio tono con `--here`. [Bots](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## Mira cómo responde
 
@@ -51,6 +76,7 @@ tonedial wire
 
 1. `init` pregunta por un personaje, cómo dirigirse a ti y una palabra clave opcional; luego muestra los archivos que escribirá y pide aprobación.
    `--tools none` todavía no conecta ningún agente.
+   Si encuentra bots, ofrece configurar su tono a continuación.
 2. `test` abre una conversación nueva de Claude Code o Codex con ese tono, tras pedir permiso para usar tu cuenta del proveedor.
    Si no tienes ninguno de los dos clientes, pasa a `wire`.
 3. `set` abre el dial; Enter aplica los cambios.

@@ -573,7 +573,7 @@ test("default show keeps all axes before complete role settings within 80 column
   assert.match(screen, /verbosity\s+[▮▯]{5}\s+3\s+3/);
   assert.match(screen, /refusal\s+[▮▯]{5}\s+3!\s+\*1/);
   assert.ok(screen.includes(EN.artifact.displaySettings("en")));
-  assert.ok(screen.includes(EN.artifact.connectionRecords([])));
+  assert.ok(screen.replace(/\s+/g, " ").includes(EN.bots.noAgent));
 
   await cli("address", "guide", "friend");
   out = [];
@@ -991,14 +991,15 @@ test("list rides the risk mark beside the title, flush right only on a terminal,
   const piped = await rows(100, false);
   assert.ok(piped.includes("    bratty-kid       Bratty Kid  ! refusal, bravado"), "a pipe gets two spaces, not a column");
   assert.ok(piped.includes("    A cheeky kid who talks back and jokes with you."), "and the description is one line under it");
-  assert.ok(piped.some((line) => /^ {2}\* every-risk +Every Risk At Once · active · user preset$/.test(line)), "the active row reads slug, name · states");
+  assert.ok(piped.some((line) => /^ {2}\* every-risk +Every Risk At Once · user preset$/.test(line)), "the active row reads slug, name · states");
+  assert.ok(piped.includes(`    ${EN.bots.usedBy(EN.folder.shared)}`), "and says where it is in use");
   const screen = await rows(80, true);
   const bratty = screen.find((line) => line.includes("bratty-kid"))!;
   assert.equal(maxCells(bratty), 79, "on a terminal the mark ends at the last column, with colour off as well");
   assert.match(bratty, /Bratty Kid {3,}! refusal, bravado$/);
   const narrow = await rows(60, true);
   const at = narrow.findIndex((line) => line.includes("every-risk"));
-  assert.deepEqual(narrow.slice(at + 2, at + 4), ["    ! profanity, critique, flattery, conviction,", "      compliance, refusal, bravado"],
+  assert.deepEqual(narrow.slice(at + 3, at + 5), ["    ! profanity, critique, flattery, conviction,", "      compliance, refusal, bravado"],
     "seven axes fold under the description with a hanging indent");
   assert.doesNotMatch([...piped, ...screen, ...narrow].join("\n"), /harsh language|biased judgments/, "the explanation belongs to show");
   // At 60 columns the name gives way before the words a person scans for, in the longer locales too.

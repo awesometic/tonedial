@@ -325,6 +325,14 @@ test("the public batch exposes candidate and before/after manifests for its prov
   }
 });
 
+test("the landing page's bot replies keep their recorded bytes and name no local path", () => {
+  const serialized = readFileSync(join(root, "docs/media/readme/en/bot-replies.json"), "utf8");
+  const { replies } = JSON.parse(serialized) as { replies: { bot: string; preset: string; reply: string; replySha256: string }[] };
+  assert.doesNotMatch(serialized, /\/Users\/|\/private\//);
+  assert.deepEqual(replies.map(({ bot, preset }) => [bot, preset]), [["Scout", "ego-sword"], ["Quill", "royal-advisor"], ["Ledger", "right-hand"]]);
+  for (const { bot, reply, replySha256 } of replies) assert.equal(hash(reply), replySha256, bot);
+});
+
 test("the transcript renderer refuses an unknown preset without emitting an image", () => {
   const result = spawnSync(process.execPath, [join(root, "scripts/voice-svg.ts"), "en", "missing-preset"], { cwd: root, encoding: "utf8" });
   assert.notEqual(result.status, 0);

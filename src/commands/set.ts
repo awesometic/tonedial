@@ -19,7 +19,7 @@ import { artifactSize, combination, humanText, nextStep, riskWarnings } from "..
 import { guardTerminal, interactive } from "../ui/prompt.ts";
 import { createInterface } from "node:readline/promises";
 import { cells, padEnd, truncate, wrap } from "../ui/width.ts";
-import { applyPlanned, contextCapWarnings, planArtifact, planTone, scopeFlag, scopeLines, scopeNotes, serializeTone, toneOffNotice, unsavedEdits } from "./compile.ts";
+import { applyPlanned, botConnectionLines, contextCapWarnings, deliveryEnabled, planArtifact, planTone, scopeFlag, scopeLines, scopeNotes, serializeTone, toneBot, toneOffNotice, unsavedEdits } from "./compile.ts";
 
 /** A raw number is bucketed on write; the stored and compiled value is always the band. */
 function bucketAge(value: string, t: Messages, asJson: boolean): string {
@@ -257,6 +257,26 @@ async function commit(
   await applyPlanned(ctx, [configChange, toneChange], [finalConfig]);
   // The receipt confirming a language switch is the first screen in that language.
   const t = applied.changed.includes("language") && isLanguage(config.language) ? catalogue(config.language).cli : ctx.t;
+  const receipt = { changed: applied.changed, moves: applied.moves, config: toCompileInput(config), chars: size.chars };
+  const warnings = [...applied.warnings, ...riskWarnings(config.axes, ctx.t), ...comboWarnings(config, ctx.t),
+    ...contextCapWarnings(config, size.chars, ctx.t)];
+  const bot = toneBot(ctx);
+  if (bot) {
+    const same = finalConfig.before === finalConfig.after;
+    const { needsSave, saveCommand } = unsavedEdits(ctx, config, inspectPresetLibrary(ctx.paths.presets, ctx.t), configChange.before);
+    const name = humanText(bot.name);
+    return {
+      lines: [
+        ...wrap(same ? t.bots.toneSame(name) : t.bots.toneChanged(name), ctx.ui.width - 2).map((line) => `  ${ctx.ui.bold(same ? line : ctx.ui.success(line))}`),
+        ...movementLines(applied.moves, ctx, config.axes),
+        ...(ctx.flags.verbose ? [`  ${ctx.ui.dim(artifactSize(size, t))}`] : []),
+        ...(deliveryEnabled(ctx, config) ? botConnectionLines(ctx, config, bot) : toneOffNotice(ctx, config)),
+        ...(needsSave ? [...wrap(t.bots.drifted, ctx.ui.width - 2).map((line) => `  ${line}`), ...nextStep(saveCommand, ctx.ui).slice(1)] : []),
+      ],
+      json: receipt,
+      warnings,
+    };
+  }
   return {
     lines: [
       ...scopeLines(ctx),
@@ -267,14 +287,8 @@ async function commit(
       ...(finalConfig.before === finalConfig.after ? [] : scopeNotes(ctx)),
       ...toneOffNotice(ctx, config),
     ],
-    json: {
-      changed: applied.changed,
-      moves: applied.moves,
-      config: toCompileInput(config),
-      chars: size.chars,
-    },
-    warnings: [...applied.warnings, ...riskWarnings(config.axes, ctx.t), ...comboWarnings(config, ctx.t),
-      ...contextCapWarnings(config, size.chars, ctx.t)],
+    json: receipt,
+    warnings,
   };
 }
 

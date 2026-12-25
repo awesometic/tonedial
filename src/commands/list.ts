@@ -1,15 +1,17 @@
 // The bundled and user presets, with the active one marked.
 
 import { existsSync } from "node:fs";
+import { basename } from "node:path";
 
 import type { CommandResult, Ctx } from "../cli.ts";
 import { AXIS_DEFAULT, riskyAxes } from "../core/anchors.ts";
+import { findBots } from "../core/bots.ts";
 import { parseConfig, type Config } from "../core/config.ts";
 import { applyPreset, inspectPresetLibrary, matchesPreset } from "../core/presets.ts";
 import { nonDefaultAxes } from "../core/combos.ts";
 import { catalogue, configLanguage, detectLanguage, isLanguage } from "../core/i18n.ts";
 import { cells, maxCells, padEnd, truncate, wrap } from "../ui/width.ts";
-import { nextStep, riskAxesShort, riskNotice } from "../ui/format.ts";
+import { humanText, nextStep, riskAxesShort, riskNotice } from "../ui/format.ts";
 import { captureRawEntry, rawReadChange } from "../wiring/apply.ts";
 
 export function runList(ctx: Ctx): CommandResult {
@@ -30,6 +32,17 @@ export function runList(ctx: Ctx): CommandResult {
   const ambiguous = conflicts.some((conflict) => conflict.slug === config?.preset);
   const activeKnown = config !== null && !ambiguous;
 
+  const folders = Object.entries(config?.folders ?? {});
+  const bots = findBots(ctx.env, folders.map(([folder]) => folder)).bots;
+  /** Where a preset is in use, the shared tone first. */
+  const usedBy = (slug: string) => [
+    ...(activeKnown && config!.preset === slug ? [{ kind: "global" as const, name: ctx.t.folder.shared, folder: null }] : []),
+    ...folders.filter(([, tone]) => tone.preset === slug).map(([folder]) => {
+      const bot = bots.find((candidate) => candidate.folder === folder);
+      return { kind: bot ? "bot" as const : "project" as const, name: bot?.name ?? basename(folder), folder };
+    }),
+  ];
+
   const rows = library.entries.map(({ preset: p, source }) => {
     const axes = applyPreset(p);
     const count = nonDefaultAxes(axes, AXIS_DEFAULT).length;
@@ -42,13 +55,12 @@ export function runList(ctx: Ctx): CommandResult {
       source,
       available: true,
       active: activeKnown ? p.slug === config!.preset : null,
+      usedBy: usedBy(p.slug).map(({ kind, folder }) => ({ kind, folder })),
     };
   });
 
   const copy = catalogue(config && isLanguage(config.language) ? config.language : configLanguage(ctx.paths.config) ?? detectLanguage(ctx.env));
 
-  // Suggest a look at a profile other than the one already applied.
-  const preview = rows.find((row) => !row.active);
   const ui = ctx.ui;
   // The names line up beneath the longest slug; a longer one only pushes its own row.
   const slugWidth = Math.min(16, Math.max(...rows.map((r) => cells(r.slug))));
@@ -57,14 +69,15 @@ export function runList(ctx: Ctx): CommandResult {
       ...rows.flatMap((r, index) => {
         // Same rule as `show`: the active row says when the current tone has drifted from it.
         const drifted = r.active && (config!.unsaved || !matchesPreset(config!, library.entries[index]!.preset));
-        const states = [r.active ? ctx.t.preset.activeState : null, drifted ? ctx.t.preset.unsaved : null,
+        const places = usedBy(r.slug).map(({ kind, name }) => kind === "global" ? name : ctx.t.bots.place(kind === "bot", humanText(name)));
+        const states = [drifted ? ctx.t.preset.unsaved : null,
           r.bundled ? null : ctx.t.preset.yours].filter((state) => state !== null);
         const summary = copy.presets[r.slug] ?? ctx.t.preset.nonDefault(r.nonDefaultAxes);
         const values = library.entries[index]!.preset.values;
         const changed = Object.entries(values).filter(([axis, level]) => AXIS_DEFAULT[axis as keyof typeof AXIS_DEFAULT] !== level)
           .map(([axis, level]) => `${axis}=${level}`).join("  ");
         const head = `${padEnd(r.slug, slugWidth)}  `;
-        // The name gives way first: "active" and "unsaved changes" are what a person scans for.
+        // The name gives way first: "unsaved changes" is what a person scans for.
         const suffix = states.map((state) => ` · ${state}`).join("");
         const room = ui.width - 4 - maxCells(head);
         const title = room - maxCells(suffix) >= 2
@@ -79,6 +92,7 @@ export function runList(ctx: Ctx): CommandResult {
         return [
           `  ${r.active ? ui.accent("*") : " "} ${head}${ui.bold(title)}${beside ? " ".repeat(gap) + riskNotice(risk, ui) : ""}`,
           ...wrap(summary, ui.width - 4).map((line) => `    ${line}`),
+          ...(places.length ? wrap(ctx.t.bots.usedBy(places.join(", ")), ui.width - 4).map((line) => `    ${ui.success(line)}`) : []),
           ...(risk !== "" && !beside
             ? wrap(risk, ui.width - 6).map((line, row) => `    ${row === 0 ? "" : "  "}${riskNotice(line, ui)}`) : []),
           ...(ctx.flags.verbose && changed ? wrap(changed, ui.width - 4).map((line) => `    ${ui.dim(line)}`) : []),
@@ -87,7 +101,7 @@ export function runList(ctx: Ctx): CommandResult {
       }),
       ...library.unavailable.flatMap((entry) => wrap(ctx.t.preset.unavailable(entry.slug, entry.reason), ui.width - 2)
         .map((line) => `  ${ui.warn(line)}`)),
-      ...nextStep(preview ? `tonedial show ${preview.slug}` : "tonedial doctor", ui),
+      ...nextStep(notSetUp ? "tonedial init" : "tonedial bots", ui),
     ],
     json: {
       presets: [...rows, ...library.unavailable.map((entry) => ({ ...entry, available: false, active: null }))],

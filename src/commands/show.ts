@@ -7,7 +7,8 @@ import { stripVTControlCharacters } from "node:util";
 import type { CommandResult, Ctx } from "../cli.ts";
 import { AXIS_DEFAULT, AXIS_GROUP, AXIS_KIND, AXIS_ORDER, AXIS_RISK_FROM, riskyAxes } from "../core/anchors.ts";
 import { check as checkCombos, PERSONA_DESCRIPTION_MAX } from "../core/combos.ts";
-import { PresetNotFound, settingValues } from "../core/config.ts";
+import { BOT_TOOL_LABELS, findBots } from "../core/bots.ts";
+import { PresetNotFound, isConfigV2, settingValues } from "../core/config.ts";
 import { compile, measure } from "../core/compile.ts";
 import { withPreset, inspectPresetLibrary, resolvePreset } from "../core/presets.ts";
 import { toCompileInput } from "../core/resolve.ts";
@@ -16,14 +17,14 @@ import { AGENT_TOOLS } from "../core/paths.ts";
 import { catalogue, isLanguage, type Messages } from "../core/i18n.ts";
 import { explainBlock, gaugeBlock, gaugeHeader } from "../ui/gauge.ts";
 import { folderView } from "../core/folders.ts";
-import { deliveryEnabled, planTone, resumeCommand, scoped, scopeLines, tonePath, unsavedEdits } from "./compile.ts";
+import { connectionSummary, deliveryEnabled, planTone, resumeCommand, scoped, scopeLines, toneBot, tonePath, unsavedEdits } from "./compile.ts";
 import { artifactSize, combination, humanText, isCopyableLine, nextStep, riskWarnings, scopeToken } from "../ui/format.ts";
 import { maxCells, truncate, wrap } from "../ui/width.ts";
 import { connections, riders, type Connection } from "../wiring/scopes.ts";
 import { inspectContextConsumers } from "../wiring/targets.ts";
 
 export function runShow(ctx: Ctx, args: string[]): CommandResult {
-  const { change: configChange, config } = planTone(ctx);
+  const { change: configChange, config } = planTone(ctx, { effective: true });
   const ui = ctx.ui;
   const [slug] = args;
   const library = inspectPresetLibrary(ctx.paths.presets, ctx.t);
@@ -83,7 +84,14 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
   // Paused delivery is the first thing to know about a tone that seems to have no effect.
   const enabled = deliveryEnabled(ctx, config);
   const paused = preview === null && !enabled;
-  lines.push(...scopeLines(ctx));
+  const current = preview === null && !fresh;
+  const reach = current && enabled ? connectionSummary(ctx, config) : { lines: [], step: null };
+  if (current) {
+    const bot = toneBot(ctx);
+    const who = bot ? ctx.t.bots.toneOfTool(BOT_TOOL_LABELS[bot.tool], humanText(bot.name)) : ctx.tone?.folder ? ctx.t.folder.thisFolder : ctx.t.folder.shared;
+    lines.push(...wrap(`${who} · ${ctx.t.folder.state(enabled)}`, ui.width - 2).map((line) => `  ${line}`),
+      ...(ctx.tone?.folder ? [`  ${humanText(ctx.tone.folder)}`] : []), ...reach.lines);
+  } else lines.push(...scopeLines(ctx));
   if (paused) lines.push(...wrap(ctx.t.delivery.offNotice, ui.width - 2).map((line) => `  ${ui.warn(line)}`));
   // A folder artifact is rebuilt by compile in that folder; doctor names it too.
   if (!artifactOnDisk && ctx.tone?.folder) lines.push(...wrap(ctx.t.artifact.notWritten, ui.width - 2).map((line) => `  ${ui.warn(line)}`));
@@ -137,7 +145,7 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
   const shared = new Set(AGENT_TOOLS.flatMap((tool) => riders(config, tool, ctx.env, ctx.cwd)).map((rider) => JSON.stringify(rider)));
   const recorded = connections(config).map((connection) =>
     shared.has(JSON.stringify(connection)) ? { ...connection, sharesGlobalHook: true as const } : connection);
-  if (preview === null) details.push(...connectionRows(recorded, detailWidth, ctx.t));
+  if (preview === null && (recorded.length || !isConfigV2(config))) details.push(...connectionRows(recorded, detailWidth, ctx.t));
   if (layout !== null) {
     const advice = layout.kind === "fresh"
       ? ctx.t.artifact.notSetUp
@@ -163,7 +171,16 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
   }
   lines.push("");
   const folders = folderList(ctx, configChange.before, library);
-  if (folders.length) {
+  if (folders.length && !ctx.flags.verbose) {
+    // One line here; `tonedial bots` shows them all with their connections.
+    if (current && !ctx.tone?.folder) {
+      const bots = new Set(findBots(ctx.env, folders.map(({ folder }) => folder)).bots.map((bot) => bot.folder));
+      const present = folders.filter(({ exists }) => exists);
+      const own = present.filter(({ folder }) => bots.has(folder)).length;
+      lines.splice(lines.indexOf(""), 0, ...wrap(ctx.t.bots.separateTones(own, present.length - own, folders.length - present.length), ui.width - 2)
+        .map((line) => `  ${line}`));
+    }
+  } else if (folders.length) {
     lines.push(`  ${ui.bold(ctx.t.folder.listHeading)}`);
     for (const folder of folders) {
       const label = [folder.name, ctx.t.folder.state(folder.enabled), ...(folder.exists ? [] : [ctx.t.folder.notFound])].join(" · ");
@@ -188,7 +205,9 @@ export function runShow(ctx: Ctx, args: string[]): CommandResult {
     if (legend) lines.push(`  ${moved ? "* " : ""}${ui.dim(first!)}`, ...rest.map((line) => `  ${moved ? "  " : ""}${ui.dim(line)}`));
     lines.push(
       ...nextStep(preview ? scoped(ctx, `tonedial use ${preview.slug}`) : fresh ? "tonedial init --tools none --global"
-        : needsSave ? saveCommand : paused ? resumeCommand(ctx) : scoped(ctx, "tonedial show --explain"), ui).slice(1));
+        : paused ? resumeCommand(ctx) : reach.step ?? (needsSave ? saveCommand : scoped(ctx, "tonedial show --explain")), ui).slice(1),
+      // The notice above names unsaved changes, so its command stays even when a connection comes first.
+      ...(needsSave && reach.step ? nextStep(saveCommand, ui).slice(1) : []));
   }
 
   const combinations = checkCombos(axes);

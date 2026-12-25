@@ -535,7 +535,8 @@ function renderRows(rows: PreviewRow[], roots: PreviewRoot[], ui: Palette): stri
     const shown = paths.filter((path) => always === true || under.has(path));
     return shown.length === 0 ? [] : ["", ...heading, ...shown.flatMap((root) => [...(pathShown === true ? [] : [`  ${humanText(root)}`]),
       ...(under.get(root) ?? []).flatMap((row) => {
-        const path = humanText(`${relative(root, row.path)}${row.names ? sep : ""}`);
+        // A folder's digest names nothing a person can read; --verbose still prints it whole.
+        const path = humanText(`${relative(root, row.path)}${row.names ? sep : ""}`).replace(/\b([0-9a-f]{8})[0-9a-f]{56}\b/g, "$1…");
         const paint = (kind: string) => row.removed ? ui.warn(kind) : kind;
         // A description too long for the row moves under its path rather than past the budget.
         return [
@@ -2496,6 +2497,10 @@ export type GateOptions = {
   heading?: string;
   /** Lines the preview shows after its change count, before the approval they inform. */
   notice?: string[];
+  /** Lines after the file list, for what runs beside the listed changes under the same approval. */
+  trailer?: string[];
+  /** Replaces the approval question when that approval covers more than the listed changes. */
+  question?: (count: number) => string;
   /** This scope's agent root: the compact preview lists its files under it. */
   agent?: { root: string; live: boolean };
   /** The caller already printed that root, so the compact preview names it by heading and not again by path. */
@@ -2615,6 +2620,7 @@ export async function gate(changes: Change[], opts: GateOptions): Promise<GateRe
   if (!opts.recoveryPresentation && !opts.verbose && real.length + finalReal.length > 0) {
     lines.push("", `  ${opts.ui.dim(opts.t.wiring.previewMore)}`);
   }
+  if (opts.trailer?.length) lines.push("", ...opts.trailer);
 
   if (opts.dryRun) return { applied: false, lines, reason: "dry-run", diff };
 
@@ -2630,7 +2636,7 @@ export async function gate(changes: Change[], opts: GateOptions): Promise<GateRe
       // would make the unattended case the one with the least oversight.
       throw new ApprovalRequired(opts.t);
     }
-    const answer = await (opts.ask ?? confirm)(`  ${opts.t.wiring.applyQuestion(real.length + operationActions.length + finalReal.length)}`);
+    const answer = await (opts.ask ?? confirm)(`  ${(opts.question ?? opts.t.wiring.applyQuestion)(real.length + operationActions.length + finalReal.length)}`);
     if (answer === "no") return { applied: false, lines, reason: "declined", diff };
   }
 

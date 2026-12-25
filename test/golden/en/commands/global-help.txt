@@ -1,14 +1,16 @@
 status: 0
---- stdout --- [bytes=4496; endsWithNewline=true]
-tonedial — give your coding agent a character and keep it in every project
+--- stdout --- [bytes=4641; endsWithNewline=true]
+tonedial — a different tone for each bot
 
 tonedial <command> [options]
 
-To get started, set up, preview and adjust your tone, then connect an agent:
-  tonedial init --tools none --global
-  tonedial test
-  tonedial set
-  tonedial wire
+New here:
+  tonedial init  choose the shared tone, connect agents
+  tonedial bots  set a tone for each bot
+  tonedial test  hear it in a fresh conversation
+
+For one bot:
+  tonedial use right-hand --bot scout
 
 Tone
   set <key>=<value>...     change axes, role or settings · no args opens the
@@ -37,6 +39,7 @@ Preset library
   edit [preset <slug>]     open settings or a preset in $EDITOR
 
 Connections
+  bots                     list bots and set a tone for each
   init                     set up and refresh bundled files
   wire [tool]              connect an agent in the chosen scope · no args
                            prompts
@@ -55,6 +58,7 @@ Options
   --here                   this folder's tone · connections: current project
   --project=DIR            that folder's tone · connections: another project
                            directory
+  --bot=NAME               one bot's tone · connections: that bot only
   --migrate-legacy         init: approve validated older state
   --auto                   skip approval prompt · always show diff
   --dry-run                show changes · write nothing
