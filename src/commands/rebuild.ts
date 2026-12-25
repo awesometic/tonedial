@@ -302,7 +302,8 @@ async function quarantineOneOperation(
 }
 
 /** `heading` names the run: recovery for doctor --fix, a refresh when init runs again. */
-export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading): Promise<AppRebuildResult> {
+export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
+  review: (config: ConfigV2, defaulted: string[]) => string[] = () => []): Promise<AppRebuildResult> {
   const t: Messages = ctx.t;
   const operations = inspectOperations(ctx.paths);
   const pending = operations.journals.filter(entry => entry.state === "pending");
@@ -560,7 +561,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
     ...(nativeAttention ? [`  ${t.recovery.nativePending}\ntonedial doctor ${connectionScopeFlag(ctx.agent, ctx.cwd)}`] : []),
     ...(quarantined ? [`  ${t.recovery.quarantine(quarantined.operationId)}`] : []),
     ...(retirementId ? [`  ${t.recovery.retire(retirementId)}`] : []),
-  ].flatMap(line => receiptLines(line.trimStart(), ctx.ui.width - 2).map(part => `  ${part}`));
+  ].flatMap(line => receiptLines(line.trimStart(), ctx.ui.width - 2).map(part => `  ${part}`)).concat(review(config, [...defaulted]));
   const options = {
     paths: ctx.paths, operationActions, retention: { kind: "migration" as const, reason: "app-rebuild" as const },
     auto: ctx.flags.auto, dryRun: ctx.flags.dryRun, verbose: ctx.flags.verbose, ui: ctx.ui, t,

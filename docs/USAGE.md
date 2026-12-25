@@ -13,7 +13,39 @@ tonedial save "My Sword"
 For a checkout, use [build and run from source](../CONTRIBUTING.md#build-and-run-from-source).
 Use the [candidate procedure](./TESTING.md#isolated-candidate) for disposable setup.
 
-[Presets & roles](#presets-and-personal-settings) · [Bots](#bots) · [Folder tones](#folder-tones) · [Try a conversation](#try-a-fresh-conversation) · [Read settings](#read-current-settings) · [Axes](#tone-and-axes) · [Dial](#the-inline-dial) · [Connect](#connecting-an-agent) · [Reload](#changing-an-open-conversation) · [Recover](#recovery) · [Commands & JSON](#command-reference-and-json)
+[Setup](#set-up) · [Presets & roles](#presets-and-personal-settings) · [Bots](#bots) · [Folder tones](#folder-tones) · [Try a conversation](#try-a-fresh-conversation) · [Read settings](#read-current-settings) · [Axes](#tone-and-axes) · [Dial](#the-inline-dial) · [Connect](#connecting-an-agent) · [Reload](#changing-an-open-conversation) · [Recover](#recovery) · [Commands & JSON](#command-reference-and-json)
+
+## Set up
+
+Each route uses the same CLI, state and approval gate.
+
+| Route | Install | Start setup |
+|---|---|---|
+| Terminal | `npm install --global tonedial` | `tonedial init` |
+| Skill in Claude Code | `npx skills add awesometic/tonedial` | `/tonedial init` |
+| Skill in Codex | `npx skills add awesometic/tonedial` | `$tonedial init` |
+| Claude Code plugin | `/plugin marketplace add awesometic/tonedial`, then `/plugin install tonedial@tonedial` | `/tonedial:tonedial init` |
+
+`npx skills add` needs Node 22.20+ and installs for the current project unless you pass `-g` ([skills CLI](https://github.com/vercel-labs/skills)).
+Installing the skill or plugin adds instructions for the agent, not the ToneDial CLI or a hook.
+Claude Code [namespaces plugin skills](https://code.claude.com/docs/en/plugins) as `/plugin:skill`;
+run `/reload-plugins` if Claude Code asks after the install.
+
+Skill setup works as follows:
+
+1. If the CLI is missing, it offers `npm install --global tonedial` and installs only after you consent to that separately.
+2. It asks for the agents, scope, tone and address terms.
+3. It shows the proposed settings, including inherited values, and names the affected files before asking for approval.
+   For direct edits it shows the proposed assignments because `set` has no `--dry-run`.
+4. Agent connections get their own `wire` preview and approval; declining leaves connection files untouched.
+
+| Before setup | Settings in the preview | What changes |
+|---|---|---|
+| No ToneDial state | Your choices over inherited `caring-brother` defaults | State and the chosen connections |
+| Existing state | Your current settings and saved presets, preserved | Only missing connections and the edits you ask for |
+
+Whichever route connects Codex, open `/hooks` and enable the ToneDial command yourself ([host enablement](#review-host-enablement)).
+Afterwards, adjust with `tonedial set` in a terminal or [ask the skill](#ask-your-agent).
 
 ## Presets and personal settings
 
@@ -81,6 +113,16 @@ tonedial create "Another Jarvis" --slug another-jarvis warmth=3 --dry-run --json
 
 JSON and dry-run never ask questions: provide the name and desired assignments.
 `--auto` supplies approval without hiding the file preview; `created: true` confirms a write.
+
+You can preview a custom tone before setup.
+Run `tonedial init --tools none --global --dry-run --json` to see the initial files,
+then `tonedial create "My tone" warmth=4 "persona.note=Dry wit" --global --dry-run --json`.
+Both previews include the full tone in `profile.values`.
+`profile.base` identifies the starting tone and `profile.sources` marks each value as
+`set` (your choice), `base` (inherited) or `default` (filled in).
+Review inherited names and roles as well as the axes.
+When `setup.required` is true, run the displayed setup command first,
+then preview creation again before approving it.
 
 ### Set address, roles and language
 
@@ -234,7 +276,8 @@ Saving a retired cache creates a custom preset while preserving the original cac
 
 ### Ask your agent
 
-With the ToneDial skill linked by `wire` or `init`, ask in plain words; in Claude Code, `/tonedial` followed by the request also works.
+With the ToneDial skill linked by `wire` or `init`, or [installed on its own](#set-up), ask in plain words.
+You can also name the skill before the request: `/tonedial` in Claude Code, `$tonedial` in Codex, or `/tonedial:tonedial` from the Claude Code plugin.
 The skill turns the request into ToneDial commands and reports what it changed.
 A new preset starts from your current settings, so address terms, your description and register carry over unless you ask to change them.
 
@@ -708,6 +751,11 @@ Codex keys hook trust to the definition, so review a rewritten hook again in `/h
 Tone changes regenerate the artifact without rewriting the guide.
 Setup merges owned entries and preserves unrelated handlers; no home instruction-file import is added.
 Codex and Claude Code share the skill link `.agents/skills/tonedial` in the project or home directory; Claude Code also gets `.claude/skills/tonedial`.
+If another installer already put a recognizable ToneDial skill there, ToneDial leaves the directory or link in place.
+Its `foreign` status means that disconnecting won't remove it.
+Check the installed versions if `doctor` flags different content.
+Ambiguous entries can still block wiring with `ownership-conflict`.
+The Claude Code plugin includes only the skill. All automatic tone delivery uses the CLI's hooks.
 Antigravity's skill link is `.agents/skills/tonedial` in a project or `~/.gemini/config/skills/tonedial` globally.
 Its `~/.gemini/antigravity-ide/` and `~/.gemini/antigravity/` app-data directories are not hook locations.
 `init --commands` adds Claude's optional `/tone` command and requires Claude in the selection; `init --migrate-legacy` imports legacy tone state.
@@ -895,7 +943,7 @@ Missing/slow input, malformed metadata, recognized data/code and some ambiguous 
 
 ## Changing an open conversation
 
-Use the generated skill as `/tonedial` where the host exposes it as a command; otherwise ask in ordinary language.
+Use the skill as `/tonedial` where the host exposes it as a command, `$tonedial` in Codex or `/tonedial:tonedial` from the Claude Code plugin; otherwise ask in ordinary language.
 
 ```text
 /tonedial drop the flattery
@@ -1277,7 +1325,8 @@ scoped to the global installation (`tonedial doctor --fix --global`) so an unatt
 ToneDial does not require root privileges; npm's global prefix must be writable by your user.
 For `EACCES` or `EPERM`, follow [npm permission recovery](#npm-permissions).
 
-`npx` is unsupported: skill/control commands need a durable executable.
+Running ToneDial itself through `npx tonedial` is unsupported: skill/control commands need a durable executable.
+`npx skills add awesometic/tonedial` only installs the [skill](#set-up).
 For source builds, see [CONTRIBUTING.md](../CONTRIBUTING.md#build-and-run-from-source).
 
 <details>

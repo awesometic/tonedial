@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, dirname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -210,4 +210,22 @@ test("the shipped controls take a doctor check's own repair command instead of c
     assert.match(contents, /`doctor --json` check that has a fix reports it in `checks\[\]\.repair`/, `${surface} omits the per-check repair`);
     assert.match(contents, /offer that command\s+instead of composing `doctor --fix` yourself/, `${surface} lets the agent guess the repair`);
   }
+});
+
+test("the repository and hook-free Claude plugin ship the CLI skill and its setup gates", () => {
+  const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+  const plugin = JSON.parse(read(".claude-plugin/plugin.json"));
+  const marketplace = JSON.parse(read(".claude-plugin/marketplace.json"));
+  assert.equal(plugin.name, "tonedial");
+  assert.equal(marketplace.name, "tonedial");
+  assert.equal(marketplace.plugins[0].name, plugin.name);
+  assert.equal(marketplace.plugins[0].source, "./");
+  assert.equal(plugin.hooks, undefined);
+  assert.equal(existsSync(join(ROOT, "hooks/hooks.json")), false);
+  assert.equal(read("skills/tonedial/SKILL.md"), SKILL_MD, "run node scripts/generate-skill.ts");
+  assert.equal(read("skills/tonedial/references/traits.md"), SKILL_TRAITS_MD);
+  assert.match(SKILL_MD, /Only if the executable is missing.*npm install --global tonedial.*separate explicit approval/s);
+  assert.match(SKILL_MD, /init --tools none --global --dry-run --json.*On refusal write nothing.*init --tools none --global --auto --json/s);
+  assert.match(SKILL_MD, /wire --tools=claude,codex --global --dry-run --json.*ask separately.*\/hooks/s);
+  assert.doesNotMatch(TONE_COMMAND_MD, /npm install --global/);
 });

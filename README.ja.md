@@ -65,22 +65,76 @@ tonedial wire --bot scout
 ## 試してみる
 
 **Node 22以降**とnpmが必要です。
+ターミナルからでもエージェントからでも設定できます。どちらも同じCLIと設定を使います。
+
+**ターミナル**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang ja
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init` はキャラクター、あなたの呼び方、任意の合言葉を尋ね、書き込むファイルを表示して承認を求めます。
-   `--tools none` では、まだエージェントに接続しません。
-   ボットが見つかると、続けてボットごとの口調を設定するか尋ねます。
-2. `test` はプロバイダーアカウントの利用について確認したうえで、その口調でClaude CodeかCodexの新しい会話を1つ開きます。
-   どちらのクライアントもない場合は `wire` に進んでください。
-3. `set` でダイヤルを開き、Enterで変更を適用します。
-4. `wire` は接続するエージェントを尋ね、変更をプレビューし、最後にそのエージェントでの有効化手順を示します。
+`init` はキャラクター、あなたの呼び方、任意の合言葉、接続するエージェントを尋ね、書き込むファイルを表示して承認を求めます。
+設定がすでにある場合は、保存済みの設定とプリセットを維持します。
+
+**エージェントスキル**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+続けて、Claude Codeでは `/tonedial init`、Codexでは `$tonedial init` を入力します。
+`skills` インストーラー自体にはNode 22.20以降が必要です。
+
+**スキルの代わりにClaude Codeプラグインを使う場合**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+Claude Codeから `/reload-plugins` の実行を求められた場合は、最後のコマンドの前に実行してください。
+
+エージェントから設定する場合:
+
+- CLIがなければ、スキルが `npm install --global tonedial` を提案し、このインストールへの同意を別に得てから実行します。
+- 接続するエージェント、適用範囲、口調、呼び方を尋ねます。
+- 適用する設定と変更するファイルの一覧を示し、承認を待ちます。
+- エージェントの接続は、別にプレビューして承認を得ます。スキルやプラグインをインストールしてもフックは追加されません。
+- 初回設定では、変更しない項目は `caring-brother` の既定値を引き継ぎます。
+- 既存の設定がある場合は現在の設定とプリセットを維持し、未接続のエージェントだけを接続して、頼まれた編集だけを行います。
+
+**Codex:** どちらの方法でも、`/hooks` を開いてToneDialのコマンドを確認し、自分で有効にしてください。
+
+### 調整する
+
+どちらの方法で設定しても、ターミナルから変更するか、スキルに頼めます。
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial もう少し温かい口調にして
+$tonedial もう少し温かい口調にして
+/tonedial:tonedial もう少し温かい口調にして
+```
+
+1行目はスキルを入れたClaude Code、2行目はCodex、3行目はプラグイン用です。
+
+### 任意の操作
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test` はプロバイダーアカウントの利用について確認したうえで、その口調でClaude CodeかCodexの新しい会話を1つ開きます。
+- `set` でダイヤルを開き、Enterで変更を適用します。
+- `wire` は変更を表示して承認を得たあと、すべてのフォルダー向けにClaude CodeとCodexを接続します。
+  Codexは `/hooks` での承認が別に必要です。
 
 [エージェントを接続する](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [一時設定で試す](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 

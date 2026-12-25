@@ -295,6 +295,14 @@ const messages: Messages = {
     notCreated: "未创建预设，当前设置未变更。",
     descriptionCount: (count, cap) => `${count}/${cap} 字符`,
     reviewHeading: "待保存的预设",
+    setupFiles: "尚未初始化，因此上面的文件都显示为新文件。初始化会先用起始语气创建 config.json 和 TONE.md，随后此命令会更改设置并添加预设。",
+    setupFirst: "请先运行初始化，再重新运行此命令：",
+  },
+  profile: {
+    heading: "待保存的语气",
+    set: "本次指定的值",
+    from: { bundled: "来自内置预设", initial: "来自初始化将保存的语气", current: "沿用当前语气", shared: "取自共享语气" },
+    defaults: "以默认值补充",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -583,6 +591,7 @@ const messages: Messages = {
     skillLinked: "已链接到内置副本",
     skillCopied: "已复制 · 平台不支持链接",
     skillForeign: (path) => `${path}：不是由 ToneDial 安装，因此不会替换`,
+    skillDiffers: (path) => `${path}：不是由 ToneDial 安装，且内容与此版本的技能不同；将保持原样`,
     skillNotLinked: "未链接",
     skillNotSeeded: "缺少技能包",
     imported: "import 已连接",

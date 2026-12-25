@@ -358,6 +358,17 @@ export type Messages = {
     notCreated: string;
     descriptionCount: (count: number, cap: number) => string;
     reviewHeading: string;
+    /** Why a preview made before setup lists files as new that setup will create first. */
+    setupFiles: string;
+    /** Follows `setupFiles`; the setup command is on its own line below. */
+    setupFirst: string;
+  };
+  /** The full tone shown before setup or creation is approved, grouped by where each value came from. */
+  profile: {
+    heading: string;
+    set: string;
+    from: Record<"bundled" | "initial" | "current" | "shared", string>;
+    defaults: string;
   };
   recovery: {
     /** Folder tones that neither config.json nor the selected operation can restore. */
@@ -612,6 +623,8 @@ export type Messages = {
     skillLinked: string;
     skillCopied: string;
     skillForeign: (path: string) => string;
+    /** A ToneDial skill another installer added, whose files are not this version's. */
+    skillDiffers: (path: string) => string;
     skillNotLinked: string;
     skillNotSeeded: string;
     imported: string;
@@ -1164,6 +1177,14 @@ const enMessages: Messages = {
     notCreated: "No preset created; current settings unchanged.",
     descriptionCount: (count, cap) => `${count}/${cap} characters`,
     reviewHeading: "Preset to save",
+    setupFiles: "ToneDial is not set up yet, so every file above is new. Setup first creates config.json and TONE.md with the starting tone; this command then changes the settings and adds the preset.",
+    setupFirst: "Run setup, then this command again:",
+  },
+  profile: {
+    heading: "Tone to save",
+    set: "Set now",
+    from: { bundled: "From the bundled preset", initial: "From the tone setup would save", current: "Kept from the current tone", shared: "Copied from the shared tone" },
+    defaults: "Filled with defaults",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -1452,6 +1473,7 @@ const enMessages: Messages = {
     skillLinked: "linked to bundled copy",
     skillCopied: "copied · platform does not support links",
     skillForeign: (path) => `${path}: not installed by ToneDial, so it will not be replaced`,
+    skillDiffers: (path) => `${path}: not installed by ToneDial and different from this version's skill; it is left as it is`,
     skillNotLinked: "not linked",
     skillNotSeeded: "skill bundle missing",
     imported: "import connected",
@@ -2166,6 +2188,14 @@ const koMessages: Messages = {
     notCreated: "프리셋을 만들지 않았습니다. 현재 설정을 유지했습니다.",
     descriptionCount: (count, cap) => `${count}/${cap}자`,
     reviewHeading: "저장할 프리셋",
+    setupFiles: "아직 초기 설정 전이라 위 파일이 모두 새 파일로 표시됩니다. 초기 설정이 먼저 시작 말투로 config.json과 TONE.md를 만들고, 그다음 이 명령이 설정을 바꾸고 프리셋을 추가합니다.",
+    setupFirst: "초기 설정을 실행한 뒤 이 명령을 다시 실행하세요:",
+  },
+  profile: {
+    heading: "저장할 말투",
+    set: "이번에 지정한 값",
+    from: { bundled: "기본 제공 프리셋의 값", initial: "초기 설정이 저장할 말투의 값", current: "현재 말투에서 이어받은 값", shared: "전체 말투에서 가져온 값" },
+    defaults: "기본값으로 채운 값",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -2456,6 +2486,7 @@ const koMessages: Messages = {
     skillLinked: "기본 파일 사본에 연결됨",
     skillCopied: "복사됨 · 이 플랫폼은 링크를 쓰지 않음",
     skillForeign: (path) => `${path}: ToneDial이 설치한 스킬이 아니므로 교체하지 않습니다`,
+    skillDiffers: (path) => `${path}: ToneDial이 설치한 스킬이 아니며 이 버전의 스킬과 내용이 다릅니다. 그대로 둡니다`,
     skillNotLinked: "연결되지 않음",
     skillNotSeeded: "스킬 기본 파일 없음",
     imported: "import 연결됨",

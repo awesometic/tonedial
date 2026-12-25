@@ -6,8 +6,8 @@ import { isDeepStrictEqual } from "node:util";
 import { basename, dirname, join } from "node:path";
 
 import { AXIS_DEFAULT, AXIS_ORDER, type Axes, type Level } from "./anchors.ts";
-import { ConfigError, defaultConfig, nearestAxis, parseConfig, type Config } from "./config.ts";
-import { catalogue, LANGUAGES, type Messages, type RoleDefaults } from "./i18n.ts";
+import { ConfigError, defaultConfig, nearestAxis, parseConfig, requireConfigV2, type Config, type ConfigV2 } from "./config.ts";
+import { catalogue, LANGUAGES, type Language, type Messages, type RoleDefaults } from "./i18n.ts";
 import { captureRawEntry, type RawEntryCapture } from "../wiring/apply.ts";
 
 export const PRESET_SCHEMA = 2;
@@ -439,6 +439,13 @@ export function preparePresetWrite(
 /** A preset's values over the defaults. Every axis ends up set, because every axis is emitted. */
 export function applyPreset(preset: Preset): Axes {
   return { ...AXIS_DEFAULT, ...preset.values };
+}
+
+/** A new root's settings: this bundled preset, in this interface language. */
+export function startingConfig(language: Language, preset?: Preset): ConfigV2 {
+  const t = catalogue(language).cli;
+  const config = requireConfigV2(defaultConfig(), t);
+  return Object.assign(config, withPreset(config, preset ?? localizedPreset(BUNDLED[0]!, t)), { language });
 }
 
 /** Schema 1 keeps the current separate settings; schema 2 replaces its complete tone snapshot. */

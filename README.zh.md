@@ -65,22 +65,76 @@ tonedial wire --bot scout
 ## 开始试用
 
 需要 **Node 22 或更高版本**和 npm。
+可以在终端中设置，也可以交给代理；两种方式使用同一个 CLI 和同一套设置。
+
+**终端**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang zh
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init` 会询问角色、对你的称呼和可选的安全词，然后列出将写入的文件并请求批准。
-   `--tools none` 暂不连接任何代理。
-   如果找到机器人，会接着询问是否为它们设置语气。
-2. `test` 会先征得使用你服务商账号的同意，再以该语气打开一个全新的 Claude Code 或 Codex 对话。
-   两个客户端都没有时，直接跳到 `wire`。
-3. `set` 打开面板；按 Enter 应用更改。
-4. `wire` 会询问要连接哪个代理，预览更改，最后给出该代理的启用步骤。
+`init` 会询问角色、对你的称呼、可选的安全词和要连接的代理，然后列出将写入的文件并请求批准。
+如果已有设置，会保留已保存的设置和预设。
+
+**代理技能**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+然后在 Claude Code 中输入 `/tonedial init`，或在 Codex 中输入 `$tonedial init`。
+`skills` 安装器本身需要 Node 22.20 或更高版本。
+
+**用 Claude Code 插件代替技能**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+如果 Claude Code 提示运行 `/reload-plugins`，请在最后一条命令之前运行。
+
+通过代理设置时：
+
+- 如果缺少 CLI，技能会提议运行 `npm install --global tonedial`，并在你单独同意后才执行。
+- 它会询问要连接的代理、适用范围、语气和称呼方式。
+- 它会列出拟应用的设置和要更改的文件，等待你批准。
+- 连接代理会单独预览并请求批准；安装技能或插件不会添加钩子。
+- 首次设置时，你未更改的项目沿用 `caring-brother` 的默认值。
+- 已有设置时保留当前设置和预设；只连接尚未连接的代理，只做你要求的修改。
+
+**Codex：** 无论用哪种方式，都要打开 `/hooks`，检查 ToneDial 命令并亲自启用。
+
+### 调整语气
+
+无论用哪种方式设置，都可以在终端中修改，或请技能代劳：
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial 语气更温暖一些
+$tonedial 语气更温暖一些
+/tonedial:tonedial 语气更温暖一些
+```
+
+第一行用于安装了技能的 Claude Code，第二行用于 Codex，第三行用于插件。
+
+### 可选操作
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test` 会先征得使用你服务商账号的同意，再以该语气打开一个全新的 Claude Code 或 Codex 对话。
+- `set` 打开面板；按 Enter 应用更改。
+- `wire` 会先显示更改并请求批准，然后为所有文件夹连接 Claude Code 和 Codex。
+  Codex 仍需你在 `/hooks` 中批准。
 
 [连接代理](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [使用临时设置试用](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 

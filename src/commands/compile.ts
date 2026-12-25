@@ -10,9 +10,10 @@ import { findBots, hostedBotAt, matchBots, type Bot } from "../core/bots.ts";
 import { coversHome, folderView, nearestFolder, physicalFolder, toFolderTone } from "../core/folders.ts";
 import { AGENT_TOOLS, canonicalDestination, connectionScopeFlag, folderArtifactPath, readerPath, resolveAgentPaths, shellQuote } from "../core/paths.ts";
 import { READER_SOURCE } from "../core/reader.ts";
+import { detectLanguage } from "../core/i18n.ts";
 import { toCompileInput } from "../core/resolve.ts";
-import { assertPresetSelection, matchesPreset, resolvePreset, type PresetLibrary } from "../core/presets.ts";
-import { contextArtifactTargets, GUIDE_MD, inspectContextLayout } from "../core/seeds.ts";
+import { assertPresetSelection, matchesPreset, resolvePreset, startingConfig, type PresetLibrary } from "../core/presets.ts";
+import { contextArtifactTargets, GUIDE_MD, inspectContextLayout, planSeedChanges, SEED_VERSION, stateExists } from "../core/seeds.ts";
 import { recoveryPendingError } from "./rebuild.ts";
 import { claudeContextCap, humanText, nextStep, num, offNotice } from "../ui/format.ts";
 import { wrap } from "../ui/width.ts";
@@ -66,9 +67,10 @@ export function planConfig(ctx: Pick<Ctx, "paths" | "t">): { change: Change; con
 
 /**
  * Refuse a state root that cannot take a write, and bind what was read here to that write. A command
- * that writes more than once calls this again before each one.
+ * that writes more than once calls this again before each one. `beforeSetup` lets a preview that
+ * writes nothing run where setup has nothing to keep.
  */
-export function requireCurrentState(ctx: Ctx, connection = false): void {
+export function requireCurrentState(ctx: Ctx, connection = false, beforeSetup = false): void {
   const { paths, agent, cwd, env, t } = ctx;
   const { change, config } = planConfig(ctx);
   const layout = inspectContextLayout(paths, change, t, {
@@ -81,12 +83,23 @@ export function requireCurrentState(ctx: Ctx, connection = false): void {
   // The steps name the scope a plain `doctor` from here inspects: the command's own, or global.
   const doctorScope = connectionScopeFlag(connection ? agent : resolveAgentPaths({ global: true, project: null }, env, cwd), cwd);
   if (layout.cause === "operation") throw recoveryPendingError(paths, t, doctorScope);
+  if (beforeSetup && layout.kind === "fresh" && !stateExists(paths)) {
+    ctx.contextChecks = layout.checks;
+    return;
+  }
   if (layout.kind === "legacy" || layout.kind === "conflict" ||
       layout.kind === "fresh") {
     throw new ConfigError(t.errors.contextLayout(layout.kind, paths.root, `tonedial doctor ${doctorScope} --json`,
     `tonedial doctor --fix ${doctorScope}`));
   }
   ctx.contextChecks = layout.checks;
+}
+
+/** The settings an unattended state-only setup would save here, or null once there is state to keep. */
+export function settingsBeforeSetup(ctx: Ctx): Config | null {
+  if (stateExists(ctx.paths)) return null;
+  const seeds = planSeedChanges(ctx.paths, {}, { native: false }, ctx.t);
+  return { ...startingConfig(detectLanguage(ctx.env)), managedSeeds: seeds.records, seedVersion: SEED_VERSION };
 }
 
 /** Which tone a tone command reads and writes, settled once by `planTone`. */
@@ -108,8 +121,9 @@ export type ToneTarget = {
  * working folder, else the shared tone. Only `assign` (use, create) may create a folder tone;
  * every other command refuses a folder that has none before anything is written.
  */
-export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolean; shared?: boolean; effective?: boolean } = {}): { change: Change; config: Config } {
+export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolean; shared?: boolean; effective?: boolean; initial?: Config | null } = {}): { change: Change; config: Config } {
   const planned = planConfig(ctx);
+  if (options.initial) planned.config = options.initial;
   const { config } = planned;
   const { flags } = ctx;
   const shared = flags.global || options.shared === true;
@@ -140,7 +154,8 @@ export function planTone(ctx: Ctx, options: { assign?: boolean; release?: boolea
   // A tone for a folder that does not exist would apply nowhere; a moved folder's tone can still be released.
   if (entry === undefined && !isDirectory(folder)) throw new ConfigError(ctx.t.folder.missingFolder(folder));
   // Every assignment needs a reader that delivers folder tones; the gate rechecks it with the writes.
-  if (options.assign) ctx.contextChecks = [...(ctx.contextChecks ?? []), readerCheck(ctx, config)];
+  // Before setup there is no reader to be outdated.
+  if (options.assign && !options.initial) ctx.contextChecks = [...(ctx.contextChecks ?? []), readerCheck(ctx, config)];
   if (entry !== undefined) return { change: planned.change, config: folderView(config, entry) };
   // A new folder tone starts from the shared tone, switched on: the shared switch still governs delivery.
   ctx.tone.created = true;

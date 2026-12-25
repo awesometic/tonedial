@@ -295,6 +295,14 @@ const messages: Messages = {
     notCreated: "プリセットは作成していません。現在の設定は変更していません。",
     descriptionCount: (count, cap) => `${count}/${cap}文字`,
     reviewHeading: "保存するプリセット",
+    setupFiles: "まだ初期設定されていないため、上のファイルはすべて新規と表示されます。まず初期設定が開始時の口調で config.json と TONE.md を作成し、その後このコマンドが設定を変更してプリセットを追加します。",
+    setupFirst: "初期設定を実行してから、このコマンドをもう一度実行してください：",
+  },
+  profile: {
+    heading: "保存する口調",
+    set: "今回指定した値",
+    from: { bundled: "同梱プリセットの値", initial: "初期設定で保存される口調の値", current: "現在の口調から引き継ぐ値", shared: "共通の口調から取り込む値" },
+    defaults: "既定値で補った値",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -583,6 +591,7 @@ const messages: Messages = {
     skillLinked: "同梱コピーへのリンクあり",
     skillCopied: "コピー済み · この環境はリンク非対応",
     skillForeign: (path) => `${path}: ToneDialがインストールしたものではないため置き換えません`,
+    skillDiffers: (path) => `${path}: ToneDialがインストールしたものではなく、このバージョンのスキルと内容が異なります。そのまま残します`,
     skillNotLinked: "リンクなし",
     skillNotSeeded: "スキル一式がありません",
     imported: "import 接続済み",

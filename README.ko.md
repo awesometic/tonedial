@@ -66,22 +66,76 @@ tonedial wire --bot scout
 ## 바로 시작하기
 
 **Node 22 이상**과 npm이 필요합니다.
+터미널에서 설정해도 되고 에이전트에게 맡겨도 됩니다. 두 방법 모두 같은 CLI와 설정을 씁니다.
+
+**터미널**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang ko
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init`은 캐릭터, 사용자를 부를 호칭, 선택 사항인 세이프워드를 물은 뒤 작성할 파일을 보여 주고 승인을 받습니다.
-   `--tools none`이므로 아직 에이전트는 연결하지 않습니다.
-   봇을 찾으면 이어서 봇마다 말투를 정할지 묻습니다.
-2. `test`는 프로바이더 계정을 사용해도 되는지 물은 뒤, 그 말투로 Claude Code나 Codex 새 대화를 하나 엽니다.
-   두 클라이언트가 모두 없다면 `wire`로 건너뛰세요.
-3. `set`은 다이얼을 열고, Enter를 누르면 변경 내용을 적용합니다.
-4. `wire`는 연결할 에이전트를 묻고 변경 내용을 미리 보여 준 뒤, 마지막으로 그 에이전트에서 활성화하는 방법을 안내합니다.
+`init`은 캐릭터, 사용자를 부를 호칭, 선택 사항인 세이프워드, 연결할 에이전트를 물은 뒤 작성할 파일을 보여 주고 승인을 받습니다.
+이미 설정이 있으면 저장해 둔 설정과 프리셋을 그대로 둡니다.
+
+**에이전트 스킬**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+그다음 Claude Code에서는 `/tonedial init`, Codex에서는 `$tonedial init`을 입력하세요.
+`skills` 설치 도구 자체에는 Node 22.20 이상이 필요합니다.
+
+**스킬 대신 Claude Code 플러그인**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+Claude Code가 `/reload-plugins`를 실행하라고 안내하면 마지막 명령 전에 실행하세요.
+
+에이전트로 설정할 때:
+
+- CLI가 없으면 스킬이 `npm install --global tonedial`을 제안하고, 이 설치에 따로 동의해야 실행합니다.
+- 연결할 에이전트, 적용 범위, 말투, 호칭을 묻습니다.
+- 적용할 설정과 변경할 파일 목록을 먼저 보여 주고 승인을 기다립니다.
+- 에이전트 연결은 따로 미리 보여 주고 승인을 받습니다. 스킬이나 플러그인을 설치해도 훅은 추가되지 않습니다.
+- 처음 설정할 때는 따로 바꾸지 않은 항목에 `caring-brother`의 기본값을 이어받습니다.
+- 기존 설정이 있으면 현재 설정과 프리셋을 유지하고, 빠진 에이전트만 연결하며 요청한 내용만 고칩니다.
+
+**Codex:** 어느 방법을 쓰든 `/hooks`를 열고 ToneDial 명령을 확인한 뒤 직접 활성화해야 합니다.
+
+### 말투 다듬기
+
+어느 방법으로 설정했든 터미널에서 바꾸거나 스킬에 부탁할 수 있습니다.
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial 좀 더 다정하게 해 줘
+$tonedial 좀 더 다정하게 해 줘
+/tonedial:tonedial 좀 더 다정하게 해 줘
+```
+
+첫 줄은 스킬을 설치한 Claude Code, 둘째 줄은 Codex, 셋째 줄은 플러그인용입니다.
+
+### 선택 사항
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test`는 프로바이더 계정을 사용해도 되는지 물은 뒤, 그 말투로 Claude Code나 Codex 새 대화를 하나 엽니다.
+- `set`은 다이얼을 열고, Enter를 누르면 변경 내용을 적용합니다.
+- `wire`는 변경 내용을 보여 주고 승인을 받은 뒤, 모든 폴더에서 쓰도록 Claude Code와 Codex를 연결합니다.
+  Codex는 `/hooks`에서 따로 승인해야 합니다.
 
 [에이전트 연결하기](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [임시 설정으로 시험하기](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 

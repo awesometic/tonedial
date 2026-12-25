@@ -98,6 +98,8 @@ Preserve these boundaries:
   Generated markers do not authorize unrelated overwrites.
 - **Evidence:** generated config, host activation, delivered context and model adherence are distinct claims.
 - **Skill parity:** audit generated skill guidance and seed provenance whenever its exposed CLI contract changes; see [AGENTS.md](./AGENTS.md).
+  Run `node scripts/generate-skill.ts` after editing `src/core/skill.ts` to refresh the repository and plugin copies.
+  Bump the plugin version in `.claude-plugin/plugin.json` when publishing changed plugin content.
 
 ## New native hosts
 

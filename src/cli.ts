@@ -270,7 +270,7 @@ const COMMAND_EXAMPLES: Record<keyof Messages["help"]["commands"], readonly stri
   persona: ["tonedial persona", 'tonedial persona "Fictional reviewer" "Developer"'],
   reset: ["tonedial reset", "tonedial reset warmth"],
   show: ["tonedial show", "tonedial show --explain", "tonedial show --global"],
-  create: ["tonedial create", "tonedial create Jarvis address_frequency=rarely --auto",
+  create: ["tonedial create", 'tonedial create Jarvis warmth=4 --dry-run --json', "tonedial create Jarvis address_frequency=rarely --auto",
     'tonedial create Jarvis "persona.note=Dry wit" --auto'],
   save: ["tonedial save", 'tonedial save "My Tone"'],
   list: ["tonedial list"],
@@ -281,9 +281,9 @@ const COMMAND_EXAMPLES: Record<keyof Messages["help"]["commands"], readonly stri
   compile: ["tonedial compile --check"],
   export: ["tonedial export caring-brother > caring-brother.json"],
   import: ["tonedial import ./caring-brother.json", "tonedial import https://example.com/my-tone.json"],
-  wire: ["tonedial wire codex --here --dry-run"],
+  wire: ["tonedial wire codex --here --dry-run", "tonedial wire --tools=claude,codex --global --dry-run"],
   unwire: ["tonedial unwire codex --here --dry-run"],
-  init: ["tonedial init --tools none --global --auto", "tonedial init --tools codex --here"],
+  init: ["tonedial init", "tonedial init --tools claude --global --dry-run", "tonedial init --tools none --global --auto", "tonedial init --tools codex --here"],
   doctor: ["tonedial doctor", "tonedial doctor --fix --global --tools none --dry-run",
     "tonedial doctor --fix --quarantine-operation ID --global"],
   eject: ["tonedial eject --here --dry-run"],
@@ -709,7 +709,7 @@ export async function run(
     ctx.scopeShown = introduction.length > 0;
     const contextExempt = name === "compile" && flags.check;
     if (command.context !== undefined && command.context !== "setup" && !contextExempt) {
-      requireCurrentState(ctx, connection);
+      requireCurrentState(ctx, connection, name === "create" && flags.dryRun);
     }
     // Disconnecting reads no settings, so it skips the gate above, but a held operation lock still
     // refuses its write. Say so now, with the commands for it, rather than after a preview.

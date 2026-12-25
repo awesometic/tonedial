@@ -295,6 +295,14 @@ const messages: Messages = {
     notCreated: "No se creó ningún preajuste; los ajustes actuales no cambian.",
     descriptionCount: (count, cap) => `${count}/${cap} caracteres`,
     reviewHeading: "Preajuste que se guardará",
+    setupFiles: "ToneDial aún no está configurado, así que todos los archivos de arriba figuran como nuevos. La configuración crea primero config.json y TONE.md con el tono inicial; después este comando cambia los ajustes y añade el preajuste.",
+    setupFirst: "Ejecuta la configuración y después repite este comando:",
+  },
+  profile: {
+    heading: "Tono que se guardará",
+    set: "Definido ahora",
+    from: { bundled: "Del preajuste incluido", initial: "Del tono que guarda la configuración inicial", current: "Se conserva del tono actual", shared: "Copiado del tono compartido" },
+    defaults: "Completado con valores predeterminados",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -583,6 +591,7 @@ const messages: Messages = {
     skillLinked: "enlazado a la copia incluida",
     skillCopied: "copiado · la plataforma no admite enlaces",
     skillForeign: (path) => `${path}: no lo instaló ToneDial; no se reemplazará`,
+    skillDiffers: (path) => `${path}: no lo instaló ToneDial y es distinto de la habilidad de esta versión; se deja como está`,
     skillNotLinked: "sin enlazar",
     skillNotSeeded: "falta el paquete de habilidades",
     imported: "import conectado",

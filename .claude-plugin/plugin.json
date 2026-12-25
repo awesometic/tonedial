@@ -1,0 +1,8 @@
+{
+  "name": "tonedial",
+  "version": "0.1.0",
+  "author": { "name": "awesometic" },
+  "description": "Set up ToneDial and adjust how your agent speaks through the ToneDial CLI.",
+  "homepage": "https://github.com/awesometic/tonedial",
+  "license": "MIT"
+}

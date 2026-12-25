@@ -1,12 +1,11 @@
 // Save the current axis values, including unsaved changes, as a preset.
 
 import type { CommandResult, Ctx } from "../cli.ts";
-import { AXIS_DEFAULT, AXIS_ORDER, riskyAxes, type Axes, type Level } from "../core/anchors.ts";
+import { AXIS_DEFAULT, AXIS_ORDER, type Axes, type Level } from "../core/anchors.ts";
 import { ConfigError, type Config } from "../core/config.ts";
 import { BUNDLED, PRESET_SCHEMA, SLUG_PATTERN, preparePresetWrite, presetSettings, resolvePreset, slugify, type Preset, type PresetEntry } from "../core/presets.ts";
-import { artifactSize, humanText, nextStep, riskAxesShort, riskNotice } from "../ui/format.ts";
+import { artifactSize, humanText, nextStep } from "../ui/format.ts";
 import { cells, truncate, wrap } from "../ui/width.ts";
-import { PERSONA_DESCRIPTION_MAX } from "../core/combos.ts";
 import { applyPlanned, contextCapWarnings, planArtifact, planTone, scopeLines, scopeNotes, serializeTone } from "./compile.ts";
 import { activationStep } from "./test.ts";
 import { planChange, rawReadChange, rawReadCheck } from "../wiring/apply.ts";
@@ -73,7 +72,7 @@ export async function savePreset(
   ctx: Ctx,
   displayName: string,
   state: ReturnType<typeof planTone>,
-  options: { slug?: string; create?: boolean; existing?: PresetEntry } = {},
+  options: { slug?: string; create?: boolean; existing?: PresetEntry; review?: string[] } = {},
 ): Promise<CommandResult> {
   const { change: configChange, config } = state;
   const { slug, values, preset, replaced, changes } = planPresetSave(ctx, displayName, config, options);
@@ -81,23 +80,10 @@ export async function savePreset(
   // the config named a preset that `tone.md` still called `unsaved`.
   const { change: toneChange, size } = planArtifact(ctx, config);
   const finalConfig = { ...configChange, after: serializeTone(ctx, config) };
-  const review: string[] = [];
-  if (options.create && !ctx.asJson) {
-    const address = config.persona.address;
-    const details = [
-      `${ctx.t.create.reviewHeading} · ${humanText(displayName)} (${slug})`,
-      [address?.self_ref ? ctx.t.persona.callsItself(humanText(address.self_ref)) : "",
-        address?.user_ref ? ctx.t.persona.callsYou(humanText(address.user_ref)) : ""].filter(Boolean).join(" · "),
-      ...(["user", "agent"] as const).map((field) =>
-        `${ctx.t.persona.descriptionFull(field, humanText(config.persona[field] ?? ""))} (${ctx.t.create.descriptionCount([...(config.persona[field] ?? "")].length, PERSONA_DESCRIPTION_MAX)})`),
-      `${config.safeword ? ctx.t.settings.safewordSet(humanText(config.safeword)) : ctx.t.settings.noSafeword} · ${ctx.t.settings.register(config.speech_level)} · ${ctx.t.settings.addressUse(config.address_frequency)}`,
-    ];
-    for (const detail of details.filter(Boolean)) review.push(...wrap(detail, ctx.ui.width - 2).map((line) => `  ${line}`));
-    // Risky levels are visible before approval, not only in the notice after the write.
-    const risks = riskyAxes(config.axes);
-    review.push(`  ${ctx.t.preset.nonDefault(Object.keys(values).length)}${risks.length ? ` · ${riskNotice(riskAxesShort(risks), ctx.ui)}` : ""}`);
+  if (options.review && !ctx.asJson) {
     // What is being saved leads; the file changes that carry it follow, then the approval.
-    process.stdout.write(`${review.join("\n")}\n`);
+    const heading = wrap(`${ctx.t.create.reviewHeading} · ${humanText(displayName)} (${slug})`, ctx.ui.width - 2).map((line) => `  ${line}`);
+    process.stdout.write(`${[...heading, ...options.review].join("\n")}\n`);
   }
   const result = await applyPlanned(ctx, [...changes, toneChange], [finalConfig], options.create === true);
 

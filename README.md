@@ -65,22 +65,76 @@ At `gpt-5.6-sol` / `high`, one fresh session used Codex defaults and one used th
 ## Try it
 
 Requires **Node 22+** and npm.
+Set up from a terminal or from your agent; both use the same CLI and settings.
+
+**Terminal**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang en
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init` asks for a character, how it addresses you and an optional safeword, then shows the files it will write for approval.
-   `--tools none` connects no agent yet.
-   When it finds bots, it offers to set their tones next.
-2. `test` opens one fresh Claude Code or Codex conversation with that tone, after asking to use your provider account.
-   Without either client, skip to `wire`.
-3. `set` opens the dial; Enter applies your changes.
-4. `wire` asks which agent to connect, previews the change and ends with that agent's enablement step.
+`init` asks for a character, how it addresses you, an optional safeword and which agents to connect, then shows the files it will write for approval.
+On an existing setup, it keeps your saved settings and presets.
+
+**Agent skill**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+Then enter `/tonedial init` in Claude Code, or `$tonedial init` in Codex.
+The `skills` installer itself needs Node 22.20+.
+
+**Claude Code plugin, instead of the skill**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+Run `/reload-plugins` if Claude Code asks you to before the last command.
+
+Setup from the agent:
+
+- If the CLI is missing, the skill offers `npm install --global tonedial` and runs it only after you agree to that separately.
+- It asks which agents, which scope, which tone and how to address you.
+- It shows the proposed settings and names the files that will change, then waits for your approval.
+- Connecting agents has its own preview and approval; installing the skill or plugin adds no hook.
+- A fresh setup inherits the `caring-brother` defaults for what you do not change.
+- An existing setup keeps its current settings and presets; the skill connects only missing agents and makes only the edits you ask for.
+
+**Codex:** whichever route you use, open `/hooks`, review the ToneDial command and enable it yourself.
+
+### Adjust it
+
+After either route, change the tone from a terminal or ask the skill:
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial be warmer
+$tonedial be warmer
+/tonedial:tonedial be warmer
+```
+
+Use the first line in Claude Code with the skill, the second in Codex and the third with the plugin.
+
+### Optional
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test` opens one fresh Claude Code or Codex conversation with the tone, after asking to use your provider account.
+- `set` opens the dial; Enter applies your changes.
+- `wire` connects Claude Code and Codex for every folder, after showing the changes for approval.
+  Codex still needs your approval in `/hooks`.
 
 [Connect your agent](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [Try with disposable settings](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 
