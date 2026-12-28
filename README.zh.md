@@ -83,7 +83,8 @@ tonedial init
 npx skills add awesometic/tonedial
 ```
 
-然后在 Claude Code 中输入 `/tonedial init`，或在 Codex 中输入 `$tonedial init`。
+在 Claude Code 中输入 `/tonedial init`。
+在 Codex 中，先在 `/skills` 列表中确认有 `tonedial`，再输入 `$tonedial init` 开始设置。
 `skills` 安装器本身需要 Node 22.20 或更高版本。
 
 **用 Claude Code 插件代替技能**
@@ -105,7 +106,9 @@ npx skills add awesometic/tonedial
 - 首次设置时，你未更改的项目沿用 `caring-brother` 的默认值。
 - 已有设置时保留当前设置和预设；只连接尚未连接的代理，只做你要求的修改。
 
-**Codex：** 无论用哪种方式，都要打开 `/hooks`，检查 ToneDial 命令并亲自启用。
+**Codex** — 先预览连接范围和文件变更，再决定是否批准。
+如果只连接当前项目，请在项目文件夹中打开 Codex，出现信任提示时只信任该文件夹。
+在 `/hooks` 中核对命令，仅手动启用 ToneDial 的三个条目。
 
 ### 调整语气
 
@@ -344,8 +347,10 @@ Eager Sycophant 等预设会有意调高这个值。
 
 ### 如何更改 Codex CLI 的语气？
 
-运行 `tonedial wire codex`。
-它会在 Codex 的 `hooks.json` 中添加 `SessionStart` 钩子，在新对话中传递 `TONE.md`。请在 Codex 的 `/hooks` 中启用该钩子。
+如果已在使用 ToneDial，运行 `tonedial wire codex --here` 可仅连接当前项目，运行 `tonedial wire codex --global` 可连接所有项目。
+核对并应用变更后，在 `/hooks` 中检查 ToneDial 的三条命令并手动启用。
+`SessionStart` 在对话开始时传递指南和语气设置，`UserPromptSubmit` 在每次提交提示时刷新这两项内容。
+必要时，`Stop` 可针对每条回复请求一次语气修正。
 Codex 自身的 `personality` 设置已不再选择风格（[OpenAI 配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)）。
 [Codex 接入步骤](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

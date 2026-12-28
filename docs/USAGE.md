@@ -31,7 +31,10 @@ Installing the skill or plugin adds instructions for the agent, not the ToneDial
 Claude Code [namespaces plugin skills](https://code.claude.com/docs/en/plugins) as `/plugin:skill`;
 run `/reload-plugins` if Claude Code asks after the install.
 
-Skill setup works as follows:
+In Codex, open `/skills` to check that `tonedial` is available, then enter `$tonedial init` to invoke it.
+Alternatively, run `tonedial init` in a terminal. You only need one setup route.
+
+When you use the skill, it guides you through these steps.
 
 1. If the CLI is missing, it offers `npm install --global tonedial` and installs only after you consent to that separately.
 2. It asks for the agents, scope, tone and address terms.
@@ -44,7 +47,8 @@ Skill setup works as follows:
 | No ToneDial state | Your choices over inherited `caring-brother` defaults | State and the chosen connections |
 | Existing state | Your current settings and saved presets, preserved | Only missing connections and the edits you ask for |
 
-Whichever route connects Codex, open `/hooks` and enable the ToneDial command yourself ([host enablement](#review-host-enablement)).
+For a project connection, open Codex in the selected folder and trust only that folder if prompted.
+After applying the connection, review the commands in `/hooks` and enable only the [three ToneDial entries](#codex-cli-tone) yourself.
 Afterwards, adjust with `tonedial set` in a terminal or [ask the skill](#ask-your-agent).
 
 ## Presets and personal settings
@@ -737,7 +741,7 @@ Otherwise a dry run stops wherever the real run would, such as an unscoped `unwi
 
 | Host | Hook files: project / global | Delivery |
 |---|---|---|
-| Codex | `.codex/hooks.json` / `~/.codex/hooks.json` | `SessionStart` + `UserPromptSubmit` refresh |
+| Codex | `.codex/hooks.json` / `~/.codex/hooks.json` | `SessionStart` and `UserPromptSubmit` deliver context. `Stop` can request a style correction. |
 | Claude Code | `.claude/settings.json` / `~/.claude/settings.json` | `SessionStart` + `UserPromptSubmit` refresh |
 | Antigravity IDE/Desktop | `.agents/hooks.json` / `~/.gemini/config/hooks.json` | Named `tonedial` hook with direct `PreInvocation` commands; JSON `injectSteps[].ephemeralMessage` |
 
@@ -770,20 +774,33 @@ without a terminal it stops and shows an example command.
 ### Codex CLI tone
 
 Codex's own `personality` setting is now a deprecated compatibility setting; `friendly` and `pragmatic` no longer select a style ([configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)).
-ToneDial gives Codex a tone through its `SessionStart` and `UserPromptSubmit` hooks ([Codex hooks](https://learn.chatgpt.com/docs/hooks)):
+If you skipped Codex during setup, choose one connection scope.
+From the project folder, preview the changes and run the second command only if you want to apply them.
 
 ```bash
-tonedial wire codex --global
+tonedial wire codex --here --dry-run
+tonedial wire codex --here
 ```
 
-Open `/hooks` in Codex, review the ToneDial command and enable it; new conversations then receive the tone.
+For all projects, replace `--here` with `--global` in both commands.
+Review the file changes before confirming.
+For a project connection, trust only the selected project folder when Codex asks.
+
+In [Codex](https://learn.chatgpt.com/docs/hooks), open `/hooks` and check that each ToneDial command runs the expected
+`reader.mjs` with `--provider codex` and your ToneDial state path.
+Enable only these three entries yourself, then start a new conversation.
+
+- `SessionStart` delivers the guide and tone at the start of the session.
+- `UserPromptSubmit` refreshes both with each prompt.
+- `Stop` can request [one style correction](#hook-refresh-and-bounded-style-feedback) per response if needed.
+
 `tonedial test codex` previews the tone in a fresh conversation first.
 
 ### Review host enablement
 
 | Host | Where to review |
 |---|---|
-| Codex | `/hooks` → `SessionStart` → ToneDial; review the command and enable the hook |
+| Codex | In `/hooks`, review and enable only the ToneDial entries for `SessionStart`, `UserPromptSubmit` and `Stop` |
 | Claude Code | Interactive sessions run hooks only in trusted folders; `/hooks` → `SessionStart` lists the ToneDial command and its settings source |
 | Antigravity IDE | Agent panel `… → Customizations → Hooks` |
 | Antigravity Desktop | `Settings → Customizations → Hooks` |

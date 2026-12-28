@@ -83,7 +83,8 @@ Si ya hay una configuración, conserva tus ajustes y preajustes guardados.
 npx skills add awesometic/tonedial
 ```
 
-Después escribe `/tonedial init` en Claude Code, o `$tonedial init` en Codex.
+En Claude Code, escribe `/tonedial init`.
+En Codex, comprueba que `tonedial` aparece en `/skills` y escribe `$tonedial init` para iniciar la configuración.
 El instalador `skills` necesita Node 22.20 o posterior.
 
 **Plugin de Claude Code, en lugar de la skill**
@@ -105,7 +106,9 @@ Configuración desde el agente:
 - Una configuración nueva hereda los valores de `caring-brother` en lo que no cambies.
 - Una configuración existente conserva sus ajustes y preajustes; la skill solo conecta los agentes que faltan y solo hace los cambios que pidas.
 
-**Codex:** sea cual sea la vía, abre `/hooks`, revisa el comando de ToneDial y actívalo tú.
+**Codex** — Revisa el alcance de la conexión y los cambios previstos antes de aprobarlos.
+Si conectas un solo proyecto, abre Codex en su carpeta y, si te lo pide, marca solo esa carpeta como de confianza.
+En `/hooks`, revisa los comandos y activa tú mismo solo las tres entradas de ToneDial.
 
 ### Ajústalo
 
@@ -342,8 +345,10 @@ Cada modelo sigue la petición en distinto grado, así que juzga por las primera
 
 ### ¿Cómo cambio el tono de Codex CLI?
 
-Ejecuta `tonedial wire codex`.
-Añade a `hooks.json` de Codex un hook `SessionStart` que entrega `TONE.md` a las conversaciones nuevas; actívalo en `/hooks` de Codex.
+Si ya usas ToneDial, ejecuta `tonedial wire codex --here` para este proyecto o `tonedial wire codex --global` para todos.
+Revisa los cambios antes de aplicarlos y luego comprueba y activa los tres comandos de ToneDial en `/hooks`.
+`SessionStart` entrega la guía y el tono al iniciar la conversación y `UserPromptSubmit` los actualiza con cada mensaje.
+Si hace falta, `Stop` puede pedir una sola corrección de estilo por respuesta.
 El ajuste `personality` propio de Codex ya no selecciona un estilo ([referencia de configuración de OpenAI](https://learn.chatgpt.com/docs/config-file/config-reference)).
 [Pasos para Codex](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

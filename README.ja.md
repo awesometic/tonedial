@@ -83,7 +83,8 @@ tonedial init
 npx skills add awesometic/tonedial
 ```
 
-続けて、Claude Codeでは `/tonedial init`、Codexでは `$tonedial init` を入力します。
+Claude Code では `/tonedial init` を入力します。
+Codex では `/skills` に `tonedial` があることを確認し、`$tonedial init` を入力して設定を始めます。
 `skills` インストーラー自体にはNode 22.20以降が必要です。
 
 **スキルの代わりにClaude Codeプラグインを使う場合**
@@ -105,7 +106,9 @@ Claude Codeから `/reload-plugins` の実行を求められた場合は、最�
 - 初回設定では、変更しない項目は `caring-brother` の既定値を引き継ぎます。
 - 既存の設定がある場合は現在の設定とプリセットを維持し、未接続のエージェントだけを接続して、頼まれた編集だけを行います。
 
-**Codex:** どちらの方法でも、`/hooks` を開いてToneDialのコマンドを確認し、自分で有効にしてください。
+**Codex** — 接続範囲と変更内容をプレビューで確認してから承認してください。
+プロジェクト単位で接続する場合は、そのフォルダで Codex を開き、信頼を求められたらそのフォルダだけを信頼してください。
+`/hooks` でコマンドを確認し、ToneDial の3項目だけを自分で有効にしてください。
 
 ### 調整する
 
@@ -345,8 +348,11 @@ Eager Sycophantなどのプリセットは、意図的にこの値を上げま�
 
 ### Codex CLIの口調はどう変えますか？
 
-`tonedial wire codex`を実行してください。
-Codexの`hooks.json`に`SessionStart`フックを追加し、新しい会話に`TONE.md`を届けます。Codexの`/hooks`でこのフックを有効にしてください。
+すでに ToneDial をお使いの場合、このプロジェクトだけに接続するには `tonedial wire codex --here`、
+すべてのプロジェクトに接続するには `tonedial wire codex --global` を実行します。
+変更内容を確認して適用し、`/hooks` で ToneDial の3つのコマンドを確認して自分で有効にしてください。
+`SessionStart` は会話の開始時にガイドと口調を渡し、`UserPromptSubmit` は入力を送信するたびに両方を更新します。
+`Stop` は必要に応じて、回答ごとに一度だけ口調の修正を求めることがあります。
 Codex自体の`personality`設定は、現在はスタイルを選択しません（[OpenAIの設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)）。
 [Codexの接続手順](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

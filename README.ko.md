@@ -84,7 +84,8 @@ tonedial init
 npx skills add awesometic/tonedial
 ```
 
-그다음 Claude Code에서는 `/tonedial init`, Codex에서는 `$tonedial init`을 입력하세요.
+Claude Code에서는 `/tonedial init`을 입력하세요.
+Codex에서는 `/skills` 목록에 `tonedial`이 있는지 확인한 뒤 `$tonedial init`을 입력해 설정을 시작하세요.
 `skills` 설치 도구 자체에는 Node 22.20 이상이 필요합니다.
 
 **스킬 대신 Claude Code 플러그인**
@@ -106,7 +107,9 @@ Claude Code가 `/reload-plugins`를 실행하라고 안내하면 마지막 명�
 - 처음 설정할 때는 따로 바꾸지 않은 항목에 `caring-brother`의 기본값을 이어받습니다.
 - 기존 설정이 있으면 현재 설정과 프리셋을 유지하고, 빠진 에이전트만 연결하며 요청한 내용만 고칩니다.
 
-**Codex:** 어느 방법을 쓰든 `/hooks`를 열고 ToneDial 명령을 확인한 뒤 직접 활성화해야 합니다.
+**Codex** — 연결할 범위와 파일 변경 내역을 미리 보고 승인하세요.
+프로젝트에만 연결한다면 해당 폴더에서 Codex를 열고 신뢰 여부를 물을 때 그 폴더만 신뢰하세요.
+`/hooks`에서 명령을 확인한 뒤 ToneDial 항목 세 개만 직접 켜세요.
 
 ### 말투 다듬기
 
@@ -347,8 +350,11 @@ Eager Sycophant 같은 프리셋은 일부러 이 값을 올립니다.
 
 ### Codex CLI의 말투는 어떻게 바꾸나요?
 
-`tonedial wire codex`를 실행하세요.
-Codex의 `hooks.json`에 `SessionStart` 훅을 추가해 새 대화마다 `TONE.md`를 전달합니다. Codex의 `/hooks`에서 이 훅을 켜면 됩니다.
+이미 ToneDial을 쓰고 있다면 현재 프로젝트에만 연결할 때는 `tonedial wire codex --here`를,
+모든 프로젝트에 연결할 때는 `tonedial wire codex --global`을 실행하세요.
+변경 내역을 확인하고 적용한 뒤 `/hooks`에서 ToneDial 명령 세 개를 검토하고 직접 켜세요.
+`SessionStart`는 대화를 시작할 때 가이드와 말투를 전달하고, `UserPromptSubmit`은 메시지를 보낼 때마다 둘을 갱신합니다.
+`Stop`은 필요할 때 응답마다 한 번만 말투 수정을 요청할 수 있습니다.
 Codex 자체의 `personality` 설정은 이제 스타일을 고르지 않습니다([OpenAI 설정 문서](https://learn.chatgpt.com/docs/config-file/config-reference)).
 [Codex 연결 절차](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

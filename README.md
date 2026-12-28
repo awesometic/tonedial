@@ -83,7 +83,8 @@ On an existing setup, it keeps your saved settings and presets.
 npx skills add awesometic/tonedial
 ```
 
-Then enter `/tonedial init` in Claude Code, or `$tonedial init` in Codex.
+In Claude Code, enter `/tonedial init`.
+In Codex, check that `tonedial` appears in `/skills`, then enter `$tonedial init` to start setup.
 The `skills` installer itself needs Node 22.20+.
 
 **Claude Code plugin, instead of the skill**
@@ -105,7 +106,9 @@ Setup from the agent:
 - A fresh setup inherits the `caring-brother` defaults for what you do not change.
 - An existing setup keeps its current settings and presets; the skill connects only missing agents and makes only the edits you ask for.
 
-**Codex:** whichever route you use, open `/hooks`, review the ToneDial command and enable it yourself.
+**Codex** — Review the connection preview before approving it.
+For a project connection, open Codex in that folder and trust only that folder if prompted.
+In `/hooks`, review the commands and enable only the three ToneDial entries yourself.
 
 ### Adjust it
 
@@ -338,8 +341,10 @@ Models follow the request to different degrees, so judge the first few replies.
 
 ### How do I change Codex CLI's tone?
 
-Run `tonedial wire codex`.
-It adds a `SessionStart` hook to Codex's `hooks.json` that delivers `TONE.md` to new conversations; enable it in Codex's `/hooks`.
+If you already use ToneDial, run `tonedial wire codex --here` for this project or `tonedial wire codex --global` for all projects.
+Review the changes before applying them, then check all three ToneDial commands in `/hooks` and enable them yourself.
+`SessionStart` delivers the guide and tone when a conversation starts, and `UserPromptSubmit` refreshes them with each prompt.
+`Stop` can request one style correction per response if needed.
 Codex's own `personality` setting no longer selects a style ([OpenAI configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)).
 [Codex steps](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 
