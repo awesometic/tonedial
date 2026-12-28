@@ -202,7 +202,6 @@ export type Messages = {
     savedAs: (slug: string) => string;
     hookConfigured: (agent: string) => string;
     oneStep: string;
-    codexStep: string;
     claudeStep: string;
     notObserved: string;
     another: string;
@@ -1026,7 +1025,6 @@ const enMessages: Messages = {
     savedAs: (slug) => `The preset is in the shared library as ${slug}.`,
     hookConfigured: (agent) => `${agent}: hook configured, this bot only`,
     oneStep: "One step left",
-    codexStep: "Open /hooks in Codex, review the ToneDial hook and enable it. No tone is delivered until then.",
     claudeStep: "Start Claude Code in this folder. If it asks whether you trust the folder, review and accept. No tone is delivered until then.",
     notObserved: "Applies to new conversations. Actual delivery has not been checked yet.",
     another: "Set another bot?",
@@ -1362,12 +1360,11 @@ const enMessages: Messages = {
     configRemoves: (tools, count) => `(removes the ${tools} connection${count === 1 ? "" : "s"})`,
     configSaves: (tools, global) => tools === null ? "(saves your settings)"
       : `(saves your settings and records ${tools} for ${global ? "all projects" : "this project"})`,
-    codexTrust: (global) => global
-      ? "In Codex, open /hooks → SessionStart → ToneDial, review the command and enable the hook."
-      : "Trust this project in Codex, then open /hooks → SessionStart → ToneDial, review the command and enable the hook.",
+    codexTrust: (global) =>
+      (global ? "" : "If Codex asks, trust only this project folder. ") +
+      "In Codex, open /hooks, review the commands and enable only the three ToneDial entries yourself. SessionStart loads the guide and tone. UserPromptSubmit refreshes both. Stop may request one style correction per response.",
     codexOpen: "Open Codex now?",
-    codexOpenSteps:
-      "Codex opens in this terminal. Enable the hook with the steps above, then exit to return.",
+    codexOpenSteps: "Codex opens in this terminal. Follow the steps above, then exit to return.",
     claudeTrust: (global) => global
       ? "Interactive Claude Code sessions run hooks only in trusted folders. /hooks → SessionStart shows the ToneDial command."
       : "Trust this project in Claude Code; interactive sessions run hooks only in trusted folders. /hooks → SessionStart shows the ToneDial command.",
@@ -1512,7 +1509,7 @@ const enMessages: Messages = {
     nativeInheritedCompact: (path, event) => `Connected through the global ${event} hook\n${path}`,
     legacyRepairWithheld: "This connection method is no longer set up. Reconnect with init for hook delivery.",
     nativeRuntimeUnusable: (path) => `Hook program is unusable:\n${path}`,
-    codexHookDisabled: "Codex setting: hook disabled. Enable it in /hooks → SessionStart → ToneDial.",
+    codexHookDisabled: "The ToneDial SessionStart hook is disabled in Codex.",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "app activation unverified"
       : "app activation and hook trust unverified",
@@ -2037,7 +2034,6 @@ const koMessages: Messages = {
     savedAs: (slug) => `프리셋은 공통 보관함에 저장됐습니다. slug: ${slug}`,
     hookConfigured: (agent) => `${agent}: 훅 설정됨, 이 봇에서만`,
     oneStep: "남은 단계",
-    codexStep: "Codex에서 /hooks를 열어 ToneDial 훅을 검토하고 켜세요. 켜기 전에는 말투가 전달되지 않습니다.",
     claudeStep: "이 폴더에서 Claude Code를 시작하세요. 폴더를 신뢰하는지 물으면 확인하고 수락하세요. 그 전에는 말투가 전달되지 않습니다.",
     notObserved: "새 대화부터 적용됩니다. 실제 전달은 아직 확인하지 않았습니다.",
     another: "다른 봇도 정할까요?",
@@ -2375,12 +2371,11 @@ const koMessages: Messages = {
     configRemoves: (tools) => `(${tools} 연결 기록 삭제)`,
     configSaves: (tools, global) => tools === null ? "(설정 저장)"
       : `(설정 저장, ${global ? "모든 프로젝트" : "이 프로젝트"}의 ${tools} 연결 기록)`,
-    codexTrust: (global) => global
-      ? "Codex의 /hooks → SessionStart → ToneDial에서 실행 명령을 확인하고 훅을 켜세요."
-      : "Codex에서 이 프로젝트를 신뢰한 뒤 /hooks → SessionStart → ToneDial에서 실행 명령을 확인하고 훅을 켜세요.",
+    codexTrust: (global) =>
+      (global ? "" : "Codex에서 신뢰 여부를 물으면 이 프로젝트 폴더만 신뢰하세요. ") +
+      "Codex에서 /hooks를 열어 명령을 확인하고 ToneDial 항목 세 개만 직접 켜세요. SessionStart는 가이드와 말투를 불러오고 UserPromptSubmit은 둘을 갱신합니다. Stop은 필요할 때 응답마다 한 번만 말투 수정을 요청할 수 있습니다.",
     codexOpen: "지금 Codex를 열까요?",
-    codexOpenSteps:
-      "Codex는 이 터미널에서 열립니다. 위 순서로 훅을 켠 뒤 종료하면 여기로 돌아옵니다.",
+    codexOpenSteps: "이 터미널에서 Codex가 열립니다. 위 단계를 마친 뒤 종료하면 여기로 돌아옵니다.",
     claudeTrust: (global) => global
       ? "Claude Code 대화형 세션은 신뢰한 폴더에서만 훅을 실행합니다. /hooks → SessionStart에서 ToneDial 명령을 확인할 수 있습니다."
       : "Claude Code에서 이 프로젝트를 신뢰해 주세요. 대화형 세션은 신뢰한 폴더에서만 훅을 실행합니다. /hooks → SessionStart에서 ToneDial 명령을 확인할 수 있습니다.",
@@ -2525,7 +2520,7 @@ const koMessages: Messages = {
     nativeInheritedCompact: (path, event) => `전역 ${event} 훅으로 연결됨\n${path}`,
     legacyRepairWithheld: "더는 이 방식으로 연결하지 않습니다. init으로 다시 연결하면 훅으로 전달합니다.",
     nativeRuntimeUnusable: (path) => `훅 실행 프로그램을 사용할 수 없습니다:\n${path}`,
-    codexHookDisabled: "Codex 설정: 훅 꺼짐. /hooks → SessionStart → ToneDial에서 켜세요.",
+    codexHookDisabled: "Codex에서 ToneDial의 SessionStart 훅이 꺼져 있습니다.",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "앱 활성화 확인 안 됨"
       : "앱 활성화와 훅 신뢰 확인 안 됨",

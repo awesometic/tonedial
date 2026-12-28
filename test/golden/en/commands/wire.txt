@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=770; endsWithNewline=true]
+--- stdout --- [bytes=924; endsWithNewline=true]
 ToneDial · wire
 
   Project scope
@@ -23,8 +23,10 @@ ToneDial · wire
 
   Codex CLI: hook configured
   <ROOT>/project/.codex/hooks.json
-  Trust this project in Codex, then open /hooks → SessionStart → ToneDial,
-  review the command and enable the hook.
+  If Codex asks, trust only this project folder. In Codex, open /hooks, review
+  the commands and enable only the three ToneDial entries yourself.
+  SessionStart loads the guide and tone. UserPromptSubmit refreshes both. Stop
+  may request one style correction per response.
 
   The project hooks run ToneDial with paths from this machine. Keep them out of
   version control (for example with .git/info/exclude), or commit them only if

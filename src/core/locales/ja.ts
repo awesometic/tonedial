@@ -144,7 +144,6 @@ const messages: Messages = {
     savedAs: (slug) => `プリセットは共通ライブラリに${slug}として保存されました。`,
     hookConfigured: (agent) => `${agent}: フック設定済み、このボットのみ`,
     oneStep: "残りの手順",
-    codexStep: "Codexで/hooksを開き、ToneDialのフックを確認してオンにしてください。それまで口調は届きません。",
     claudeStep: "このフォルダーでClaude Codeを起動してください。フォルダーを信頼するか聞かれたら、確認して承認してください。それまで口調は届きません。",
     notObserved: "新しい会話から適用されます。実際の配信はまだ確認していません。",
     another: "ほかのボットも設定しますか？",
@@ -480,12 +479,11 @@ const messages: Messages = {
     configRemoves: (tools) => `（${tools}の接続記録を削除）`,
     configSaves: (tools, global) => tools === null ? "（設定を保存）"
       : `（設定を保存し、${global ? "すべてのプロジェクト" : "このプロジェクト"}の${tools}接続を記録）`,
-    codexTrust: (global) => global
-      ? "Codexの /hooks → SessionStart → ToneDialでコマンドを確認し、フックを有効にしてください。"
-      : "Codexでこのプロジェクトを信頼してから、/hooks → SessionStart → ToneDialでコマンドを確認し、フックを有効にしてください。",
+    codexTrust: (global) =>
+      (global ? "" : "Codex で信頼を求められたら、このプロジェクトのフォルダだけを信頼してください。") +
+      "Codex の /hooks でコマンドを確認し、ToneDial の3項目だけを自分で有効にしてください。SessionStart はガイドと口調を読み込み、UserPromptSubmit は両方を更新します。Stop は必要に応じて回答ごとに一度だけ口調の修正を求めます。",
     codexOpen: "今すぐCodexを開きますか？",
-    codexOpenSteps:
-      "このターミナルでCodexが開きます。上の手順でフックを有効にし、終了するとここに戻ります。",
+    codexOpenSteps: "このターミナルで Codex が開きます。上の手順を終えたら、Codex を終了して戻ります。",
     claudeTrust: (global) => global
       ? "Claude Codeの対話セッションは信頼したフォルダーでのみフックを実行します。/hooks → SessionStartでToneDialのコマンドを確認できます。"
       : "Claude Codeでこのプロジェクトを信頼してください。対話セッションは信頼したフォルダーでのみフックを実行します。/hooks → SessionStartでToneDialのコマンドを確認できます。",
@@ -630,7 +628,7 @@ const messages: Messages = {
     nativeInheritedCompact: (path, event) => `グローバル ${event} フックで接続済み\n${path}`,
     legacyRepairWithheld: "この接続方式は新規設定できません。init でフック配信に接続し直してください。",
     nativeRuntimeUnusable: (path) => `フックのプログラムを利用できません：\n${path}`,
-    codexHookDisabled: "Codex設定：フック無効。/hooks → SessionStart → ToneDial で有効にしてください。",
+    codexHookDisabled: "Codex で ToneDial の SessionStart フックが無効になっています。",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "アプリ側の有効化は未検証"
       : "アプリ側の有効化とフックの信頼は未検証",

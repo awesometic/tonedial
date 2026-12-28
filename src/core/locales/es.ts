@@ -144,7 +144,6 @@ const messages: Messages = {
     savedAs: (slug) => `El preset está en la biblioteca común como ${slug}.`,
     hookConfigured: (agent) => `${agent}: hook configurado, solo este bot`,
     oneStep: "Queda un paso",
-    codexStep: "Abre /hooks en Codex, revisa el hook de ToneDial y actívalo. Hasta entonces no se entrega ningún tono.",
     claudeStep: "Inicia Claude Code en esta carpeta. Si pregunta si confías en ella, revisa y acepta. Hasta entonces no se entrega ningún tono.",
     notObserved: "Se aplica a las conversaciones nuevas. La entrega real aún no se ha comprobado.",
     another: "¿Configurar otro bot?",
@@ -480,12 +479,11 @@ const messages: Messages = {
     configRemoves: (tools, count) => count === 1 ? `(elimina la conexión de ${tools})` : `(elimina las conexiones de ${tools})`,
     configSaves: (tools, global) => tools === null ? "(guarda tu configuración)"
       : `(guarda tu configuración y registra ${tools} para ${global ? "todos los proyectos" : "este proyecto"})`,
-    codexTrust: (global) => global
-      ? "En Codex, abre /hooks → SessionStart → ToneDial, revisa el comando y activa el hook."
-      : "Confía en este proyecto en Codex y luego abre /hooks → SessionStart → ToneDial, revisa el comando y activa el hook.",
+    codexTrust: (global) =>
+      (global ? "" : "Si Codex te lo pide, marca solo la carpeta de este proyecto como de confianza. ") +
+      "En Codex, abre /hooks, revisa los comandos y activa solo las tres entradas de ToneDial. SessionStart carga la guía y el tono. UserPromptSubmit los actualiza. Stop puede pedir una sola corrección de estilo por respuesta.",
     codexOpen: "¿Abrir Codex ahora?",
-    codexOpenSteps:
-      "Codex se abre en este terminal. Activa el hook siguiendo los pasos anteriores y sal para volver.",
+    codexOpenSteps: "Codex se abre en este terminal. Sigue los pasos anteriores y sal para volver.",
     claudeTrust: (global) => global
       ? "Las sesiones interactivas de Claude Code solo ejecutan hooks en carpetas de confianza. /hooks → SessionStart muestra el comando de ToneDial."
       : "Confía en este proyecto en Claude Code; las sesiones interactivas solo ejecutan hooks en carpetas de confianza. /hooks → SessionStart muestra el comando de ToneDial.",
@@ -630,7 +628,7 @@ const messages: Messages = {
     nativeInheritedCompact: (path, event) => `Conectado mediante el hook global ${event}\n${path}`,
     legacyRepairWithheld: "Este método ya no se configura. Reconecta con init para entregar mediante hooks.",
     nativeRuntimeUnusable: (path) => `El programa del hook no se puede usar:\n${path}`,
-    codexHookDisabled: "Ajuste de Codex: hook desactivado. Actívalo en /hooks → SessionStart → ToneDial.",
+    codexHookDisabled: "El hook SessionStart de ToneDial está desactivado en Codex.",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "activación en la aplicación sin verificar"
       : "activación y confianza del hook sin verificar",

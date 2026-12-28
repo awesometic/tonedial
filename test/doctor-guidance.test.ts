@@ -177,7 +177,7 @@ test("a connected agent shows one state: connected, with enablement that files c
 test("the project trust step appears only for a project connection", async () => {
   assert.equal((await human(["init", "--tools", "codex", "--here", "--auto"], project)).code, 0);
   const here = block((await human(["doctor", "--here"], project)).out, "Codex CLI");
-  assert.match(here.join(" "), /Trust this project in Codex/);
+  assert.match(here.join(" "), /trust only this project folder/);
 });
 
 test("the report opens with a count of problems and notices", async () => {
@@ -263,7 +263,7 @@ test("doctor dims only status facts: the remaining step and the notice stay read
   const line = (text: string) => lines.find((candidate) => candidate.includes(text)) ?? assert.fail(`no line with ${text}`);
 
   assert.ok(line("Connected · SessionStart").includes(DIM), "a status fact is dim");
-  assert.ok(!line("open /hooks → SessionStart").includes(DIM), "the step the user still has to take is not");
+  assert.ok(!line("open /hooks").includes(DIM), "the step the user still has to take is not");
   assert.ok(!line("both hooks are present").includes(DIM), "neither is the notice the headline counts");
   assert.ok(line("tonedial unwire codex").includes(ACCENT), "a command the notice gives is accented");
   assert.ok(line(project).includes(ACCENT), "so is the project path the notice names");
@@ -376,7 +376,7 @@ test("doctor --fix --dry-run previews without a configured-hook receipt", async 
   const preview = await human(["doctor", "--fix", "--global", "--dry-run"]);
   assert.equal(preview.code, 0, preview.err);
   assert.match(preview.out, /--dry-run · nothing written/);
-  assert.doesNotMatch(preview.out, /hook configured|enable the hook/);
+  assert.doesNotMatch(preview.out, /hook configured|enable the hook|open \/hooks/);
 });
 
 test("the doctor --fix receipt gives each agent one state", async () => {

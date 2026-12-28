@@ -144,7 +144,6 @@ const messages: Messages = {
     savedAs: (slug) => `预设已保存到共享库，名称为 ${slug}。`,
     hookConfigured: (agent) => `${agent}: 钩子已配置，仅此机器人`,
     oneStep: "还剩一步",
-    codexStep: "在 Codex 中打开 /hooks，检查并启用 ToneDial 钩子。在此之前收不到语气。",
     claudeStep: "在此文件夹中启动 Claude Code。如果询问是否信任该文件夹，请检查后接受。在此之前收不到语气。",
     notObserved: "从新对话开始生效。尚未检查实际传送。",
     another: "要设置其他机器人吗？",
@@ -480,12 +479,11 @@ const messages: Messages = {
     configRemoves: (tools) => `（删除 ${tools} 的连接记录）`,
     configSaves: (tools, global) => tools === null ? "（保存设置）"
       : `（保存设置，并记录${global ? "所有项目" : "此项目"}的 ${tools} 连接）`,
-    codexTrust: (global) => global
-      ? "在 Codex 的 /hooks → SessionStart → ToneDial 中检查命令并启用钩子。"
-      : "请先在 Codex 中信任此项目，然后在 /hooks → SessionStart → ToneDial 中检查命令并启用钩子。",
+    codexTrust: (global) =>
+      (global ? "" : "如果 Codex 询问是否信任该文件夹，请只信任当前项目文件夹。") +
+      "在 Codex 的 /hooks 中核对命令，仅手动启用 ToneDial 的三个条目。SessionStart 加载指南和语气设置，UserPromptSubmit 刷新这两项内容。必要时，Stop 可针对每条回复请求一次语气修正。",
     codexOpen: "现在打开 Codex 吗？",
-    codexOpenSteps:
-      "Codex 将在此终端打开。按上述步骤启用钩子，退出后返回。",
+    codexOpenSteps: "Codex 将在此终端打开。完成上述步骤后，退出 Codex 即可返回。",
     claudeTrust: (global) => global
       ? "Claude Code 交互式会话只在受信任的文件夹中运行钩子。/hooks → SessionStart 可查看 ToneDial 命令。"
       : "请在 Claude Code 中信任此项目；交互式会话只在受信任的文件夹中运行钩子。/hooks → SessionStart 可查看 ToneDial 命令。",
@@ -630,7 +628,7 @@ const messages: Messages = {
     nativeInheritedCompact: (path, event) => `已通过全局 ${event} 钩子连接\n${path}`,
     legacyRepairWithheld: "不再支持配置此连接方式，请用 init 重新连接以通过钩子注入。",
     nativeRuntimeUnusable: (path) => `钩子程序不可用：\n${path}`,
-    codexHookDisabled: "Codex 设置：钩子已禁用。请在 /hooks → SessionStart → ToneDial 启用。",
+    codexHookDisabled: "Codex 中的 ToneDial SessionStart 钩子已关闭。",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "应用内激活尚未验证"
       : "应用内激活与钩子信任尚未验证",

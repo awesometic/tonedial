@@ -243,7 +243,7 @@ async function apply(ctx: Ctx, state: BotState, row: Row, choice: Choice): Promi
 
 /** What only the person can do in the agent before the new hook runs. */
 function hostStep(ctx: Ctx, agent: AgentTool, folder: string): string[] {
-  const step = agent === "codex" ? ctx.t.bots.codexStep : agent === "claude" ? ctx.t.bots.claudeStep : null;
+  const step = agent === "codex" ? ctx.t.wiring.codexTrust(false) : agent === "claude" ? ctx.t.bots.claudeStep : null;
   if (step === null) return [];
   const command = `cd ${/^[\w@%+=:,./-]+$/.test(folder) ? folder : `'${folder.replaceAll("'", "'\\''")}'`} && ${agent}`;
   return [...section(ctx.t.bots.oneStep, ctx.ui), ...para(ctx.ui, step), `  ${ctx.ui.accent(humanText(command))}`];
