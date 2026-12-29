@@ -17,7 +17,8 @@ El tono solo cambia el estilo; los permisos y las solicitudes de aprobación que
 ## Da a cada bot su propio tono
 
 ¿Qué conviene hacer primero cuando un proyecto personal llega a 200 usuarios?
-Tres bots de Orca lo debaten con tonos personalizados mediante `tonedial create`.
+Tres bots de Orca lo debaten con tonos personalizados.
+Puedes crear el tuyo con `tonedial create`.
 
 [![En inglés, Scout responde como asistente, Quill ordena las opciones en una tabla de Markdown y Ledger anima con emojis.](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
 

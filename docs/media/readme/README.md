@@ -153,7 +153,8 @@ Keep the localized alt text and the source link with the image.
 
 [The custom-tone source record](./group-chat-styles.json) contains four replies per language from the same date.
 Scout used a capable assistant tone, Quill used a Markdown-heavy tone, and Ledger used a warm tone with emoji.
-The three tones were created with `tonedial create` as user presets.
+The bots used three custom presets.
+Use `tonedial create` to make a custom tone.
 Scout and Ledger used `claude-opus-5-6`, while Quill used `claude-fable-5-2`.
 The full `group-chat-styles.svg` shows the four replies, including the Markdown table, emphasis and quote.
 The record retains the original Markdown and emoji.

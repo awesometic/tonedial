@@ -17,7 +17,8 @@ Tone changes manner only; permissions and approval prompts stay as your agent se
 ## Give each bot its own tone
 
 What should a side project do after reaching 200 users?
-Three Orca bots talk it over using custom tones made with `tonedial create`.
+Three Orca bots talk it over using custom tones.
+Make your own with `tonedial create`.
 
 [![Scout replies as a capable assistant, Quill ranks the options in a Markdown table, and Ledger cheers with emoji.](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
 

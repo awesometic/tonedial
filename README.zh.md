@@ -17,7 +17,8 @@ ToneDial 是一个 CLI，为你的机器人及其使用的 Claude Code、Codex �
 ## 为每个机器人设置语气
 
 个人项目的用户超过 200 人后，应该先做什么？
-三个 Orca 机器人用 `tonedial create` 自定义的语气交换意见。
+三个 Orca 机器人各用自定义的语气交换意见。
+你也可以用 `tonedial create` 创建自己的语气。
 
 [![英文对话中，Scout 像得力助手一样回答，Quill 用 Markdown 表格排列优先级，Ledger 用表情符号加油打气。](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
 

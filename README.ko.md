@@ -18,7 +18,8 @@ ToneDial은 봇과 그 봇이 쓰는 Claude Code, Codex, Antigravity에 직접 �
 ## 봇마다 말투 정하기
 
 사이드 프로젝트 사용자가 200명을 넘었다면 무엇부터 할까요?
-Orca 봇 세 명이 `tonedial create`로 직접 만든 말투로 의견을 나눕니다.
+Orca 봇 세 명이 각자 설정한 말투로 의견을 나눕니다.
+`tonedial create`로 이런 말투를 직접 만들 수 있습니다.
 
 [![Scout는 유능한 비서처럼 답하고, Quill은 마크다운 표로 우선순위를 정하고, Ledger는 이모지로 응원합니다.](./docs/media/readme/ko/group-chat-styles.svg)](./docs/media/readme/ko/group-chat-styles.svg)
 

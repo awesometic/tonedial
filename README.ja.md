@@ -17,7 +17,8 @@ ToneDialは、ボットと、そのボットが使うClaude Code、Codex、Antig
 ## ボットごとに口調を決める
 
 個人プロジェクトの利用者が200人を超えたら、まず何をすべきでしょうか。
-3つのOrcaボットが、`tonedial create`で自作した話し方で意見を交わします。
+3つのOrcaボットが、それぞれ設定した話し方で意見を交わします。
+`tonedial create`で自分だけの話し方を作れます。
 
 [![英語の会話。Scoutは有能なアシスタントとして答え、QuillはMarkdownの表で優先順位を示し、Ledgerは絵文字で応援します。](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
 
