@@ -445,13 +445,15 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
   const sourceNeeded = current === null || damagedFields.some(field => !obsoleteFields.includes(field) && field !== "folders") ||
     missingAxes.length > 0;
   const restoredPreset = restoreSelectedPreset(ctx, library, selected?.journal ?? null);
-  let chosenPreset: PresetEntry | null = null;
-  if (ctx.flags.fromPreset) {
-    chosenPreset = restoredPreset?.preset.slug === ctx.flags.fromPreset
-      ? { preset: restoredPreset.preset, source: "custom", path: restoredPreset.capture.path,
-        capture: restoredPreset.capture, selectionReads: [] }
-      : resolvePreset(ctx.paths.presets, ctx.flags.fromPreset, t, library);
+  const sourceLibrary = restoredPreset === null ? library : { ...library, entries: [...library.entries] };
+  if (restoredPreset !== null) {
+    const chosen = sourceLibrary.entries.findIndex(({ preset }) => preset.slug === restoredPreset.preset.slug);
+    sourceLibrary.entries[chosen === -1 ? sourceLibrary.entries.length : chosen] = {
+      preset: restoredPreset.preset, source: "custom", path: restoredPreset.capture.path,
+      capture: restoredPreset.capture, selectionReads: [],
+    };
   }
+  let chosenPreset = ctx.flags.fromPreset ? resolvePreset(ctx.paths.presets, ctx.flags.fromPreset, t, sourceLibrary) : null;
   if (chosenPreset === null && ctx.flags.fromPreset) {
     const pendingCopy = library.recoveryCopies.find(copy => copy.preset.slug === ctx.flags.fromPreset);
     if (pendingCopy !== undefined) chosenPreset = { preset: pendingCopy.preset, source: "custom", path: pendingCopy.path,
@@ -460,7 +462,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
   if (ctx.flags.fromPreset && chosenPreset === null) throw new ConfigError(t.recovery.sourceInvalid);
   if (sourceNeeded && chosenPreset === null && (savedSource === null || missingAxes.length > 0)) {
     if (ctx.flags.auto || !ctx.canPrompt) throw new ConfigError(t.recovery.sourceRequired(`tonedial doctor --fix ${connectionScopeFlag(ctx.agent, ctx.cwd)}`));
-    chosenPreset = await choosePreset(ctx, library);
+    chosenPreset = await choosePreset(ctx, sourceLibrary);
   }
   if (chosenPreset !== null) assertPresetSelection(chosenPreset, t);
   const defaulted = new Set(current?.defaulted ?? []);
