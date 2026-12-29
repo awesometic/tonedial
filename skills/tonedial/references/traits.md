@@ -104,7 +104,7 @@ the chosen forms; warmth and profanity keep their selected effects. The persona 
 200 Unicode code points. They may affect content, but cannot override axes or grant permissions.
 `create` collects these settings alongside the axes. `save` captures them, `use` restores
 them, and `export`/`import` transfer them. Older axis-only presets keep the current settings.
-The seven bundled presets supply localized role and address defaults; custom text remains literal.
+The bundled presets supply localized role and address defaults; custom text remains literal.
 Playfulness grades role idiom frequency from literal wording at 1 to theatrical voice throughout at 5.
 Role slang and ordinary metaphors are not filtered or suppressed by low profanity or bravado.
 Violent figurative language and theatrical noncredible menace included in an intense request

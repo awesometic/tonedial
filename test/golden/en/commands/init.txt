@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=1643; endsWithNewline=true]
+--- stdout --- [bytes=1649; endsWithNewline=true]
 ToneDial · init
 
   Project scope
@@ -18,28 +18,28 @@ ToneDial · init
     address_frequency  auto
     persona.age        —
     persona.gender     —
-    persona.self_ref   your big brother
-    persona.user_ref   little sibling
+    persona.self_ref   I
+    persona.user_ref   kiddo
     persona.note       —
     persona.user       A younger sibling sharing problems with an older
                        brother. (57/200 characters)
     persona.agent      A caring older brother who helps his sibling through
-                       problems. Familiar expressions include 'hey, little
-                       sibling' and 'your big brother has your back'. (151/200
-                       characters)
+                       problems. Expressions include 'hey, kiddo', 'I've got
+                       you' and 'we'll sort this out'. (138/200 characters)
 
   7 non-default axes
 
   Review changes
-  Changes: 10
+  Changes: 13
 
   ToneDial state
   <ROOT>/state
     TONE.md  (new file)
     AGENTS.md  (new file)
-    presets/builtin/  (7 new files)
+    presets/builtin/  (10 new files)
       caring-brother.json, bratty-kid.json, eager-sycophant.json,
-      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json
+      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json,
+      noir-detective.json, house-cat.json, nature-narrator.json
     config.json  (saves your settings)
 
   Full diff: --verbose

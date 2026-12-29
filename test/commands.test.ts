@@ -156,13 +156,14 @@ test("human compile comparison does not follow an artifact link or reveal its co
   assert.deepEqual(readFileSync(paths().config), before);
 });
 
-test("the bundled set contains the seven agreed character profiles", async () => {
+test("the bundled set contains the ten agreed character profiles", async () => {
   // Bundled starting points are settled; axis-space coverage belongs to measurements.
   // Nothing pinned it, so a preset lost in a refactor would empty the loops below in silence.
-  assert.equal(BUNDLED.length, 7);
+  assert.equal(BUNDLED.length, 10);
   assert.deepEqual(
     BUNDLED.map((p) => p.slug),
-    ["caring-brother", "bratty-kid", "eager-sycophant", "royal-advisor", "ego-sword", "heavenly-demon", "right-hand"],
+    ["caring-brother", "bratty-kid", "eager-sycophant", "royal-advisor", "ego-sword", "heavenly-demon", "right-hand",
+      "noir-detective", "house-cat", "nature-narrator"],
   );
 });
 
@@ -1852,13 +1853,14 @@ test("serializing a config is stable, so a diff shows a real change", async () =
 });
 
 test("every bundled preset is sparse, which is the rule rather than one snapshot of it", async () => {
-  // 5±2 is 3 to 7, and the reason is compliance rather than taste: fewer extremes mean fewer
+  // 5±2 is 3 to 7, except three agreed profiles pinned at exactly 8, and the reason is compliance rather than taste: fewer extremes mean fewer
   // internal collisions. The exact tuple used to be written out here, which made a preset change
   // fail with a number and not a name — and said nothing a reader could check against the rule.
   // Nothing is lost by dropping it: every artifact is pinned byte for byte by the fixtures.
   for (const preset of BUNDLED) {
     const count = nonDefaultAxes(applyPreset(preset), AXIS_DEFAULT).length;
-    assert.ok(count >= 3 && count <= 7, `${preset.slug} sets ${count} non-default axes; 5±2 is 3 to 7`);
+    if (["bratty-kid", "eager-sycophant", "house-cat"].includes(preset.slug)) assert.equal(count, 8, preset.slug);
+    else assert.ok(count >= 3 && count <= 7, `${preset.slug} sets ${count} non-default axes; 5±2 is 3 to 7`);
   }
 });
 

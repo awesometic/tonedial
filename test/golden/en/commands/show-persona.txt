@@ -1,6 +1,6 @@
 status: 0
---- stdout --- [bytes=1210; endsWithNewline=true]
-ToneDial · show · Caring Brother (unsaved changes)        TONE.md 4,806 chars
+--- stdout --- [bytes=1186; endsWithNewline=true]
+ToneDial · show · Caring Brother (unsaved changes)        TONE.md 4,782 chars
   Shared tone · on
   No agent is connected, so nothing is delivered.
 
@@ -19,7 +19,7 @@ ToneDial · show · Caring Brother (unsaved changes)        TONE.md 4,806 chars
            bravado      ▮▯▯▯▯  1    1
 
   Settings
-  agent calls itself "your big brother" · calls you "little sibling"
+  agent calls itself "I" · calls you "kiddo"
   fictional agent role: Fictional database specialist with ten years of
   experience
   user context: Developer who likes concise technical answers

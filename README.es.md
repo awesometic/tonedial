@@ -3,11 +3,11 @@
 **Un tono distinto para cada bot.**
 
 ToneDial es una CLI que da a tus bots, y al Claude Code, Codex o Antigravity que usan, una personalidad y un tono que eliges tú.
-Elige uno de los siete personajes o ajusta doce ejes de tono; ToneDial los compila en un archivo `TONE.md` en tu equipo, de forma determinista y sin llamar a ningún modelo.
+Elige uno de los diez personajes o ajusta doce ejes de tono; ToneDial los compila en un archivo `TONE.md` en tu equipo, de forma determinista y sin llamar a ningún modelo.
 Los hooks de cada agente lo entregan a las conversaciones nuevas, y una habilidad de ToneDial lo cambia o lo recarga a mitad de conversación.
 El tono solo cambia el estilo; los permisos y las solicitudes de aprobación quedan como los configura tu agente.
 
-**7 personajes · 12 ejes de tono · 5 idiomas del CLI · Cero dependencias en ejecución**
+**10 personajes · 12 ejes de tono · 5 idiomas del CLI · Cero dependencias en ejecución**
 
 [English](https://github.com/awesometic/tonedial/blob/main/README.md) | [한국어](https://github.com/awesometic/tonedial/blob/main/README.ko.md) | [日本語](https://github.com/awesometic/tonedial/blob/main/README.ja.md) | [简体中文](https://github.com/awesometic/tonedial/blob/main/README.zh.md) | **Español**
 
@@ -47,7 +47,7 @@ Cualquier otra carpeta puede tener su propio tono con `--here`. [Bots](https://g
 
 <sub>Respuestas reales de Codex, presentadas como diálogos de terminal. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/es/voice-examples.json">Entradas y procedencia</a>.</sub>
 
-**[Ver los 7 personajes →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.es.md)**
+**[Ver los 10 personajes →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.es.md)**
 
 ## El mismo modelo. Un plan más directo.
 
@@ -269,6 +269,9 @@ El modelo y el esfuerzo de razonamiento se configuran en Codex, aparte del preaj
 | Ego Sword | Novato → espada consciente |
 | Heavenly Demon | Discípulo → maestro marcial severo |
 | Right Hand | Jefe → consigliere de confianza |
+| Detective noir (`noir-detective`) | Socio novato → detective privado curtido |
+| Gato doméstico (`house-cat`) | Humano → gato altivo |
+| Voz de documental (`nature-narrator`) | Espectador → narrador de documentales de naturaleza |
 
 ```bash
 tonedial use ego-sword

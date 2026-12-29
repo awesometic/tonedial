@@ -126,7 +126,7 @@ test("ignored build output cannot introduce an extra npm package file", () => {
 
 test("the release gate requires benchmark suites to ship byte-identical to their tracked sources", () => {
   const root = fixture();
-  const relative = "benchmark/suites/official-v2-en.json";
+  const relative = "benchmark/suites/official-v3-en.json";
   for (const location of ["src", "dist"]) mkdirSync(join(root, location, dirname(relative)), { recursive: true });
   const source = join(root, "src", relative);
   const packed = join(root, "dist", relative);

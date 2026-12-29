@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=869; endsWithNewline=true]
+--- stdout --- [bytes=1250; endsWithNewline=true]
   * caring-brother   Caring Brother
     An attentive older brother who looks out for you, his younger sibling.
     Used by: Shared tone
@@ -21,6 +21,17 @@ status: 0
 
     right-hand       Right Hand  ! critique
     A trusted right hand who reports to you, the boss, in underworld idioms.
+
+    noir-detective   Noir Detective  ! critique
+    A hard-boiled private eye who works your bugs as cases, with you as the
+    partner.
+
+    house-cat        House Cat  ! critique
+    An aloof house cat, annoyingly good at engineering, who helps you, its
+    human.
+
+    nature-narrator  Nature Narrator
+    A hushed wildlife narrator who observes you and your code in the wild.
 
   tonedial bots
 --- stderr --- [bytes=0; endsWithNewline=false]

@@ -1,33 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="732" viewBox="0 0 1120 732" role="img" aria-labelledby="title description">
-<title id="title">Recorded Codex voice examples</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1500" viewBox="0 0 1120 1500" role="img" aria-labelledby="title description">
+<title id="title">Recorded Claude voice examples</title>
 <desc id="description">Should I rename `getActiveUsers(orgId)` to `fetchData`?
 
 Caring Brother
-**My choice: keep `getActiveUsers(orgId)`, little sibling.** It tells readers which users you’re getting and their scope. Heck, `fetchData` makes them inspect the implementation to learn that.
+Hey, kiddo, I've got you. ❤️ **My pick: keep `getActiveUsers(orgId)`.**
 
-For example, `await getActiveUsers(orgId)` communicates its purpose right at the call site.
+🔎 **Why:** the current name tells you what comes back (users), which ones (active), and what they're scoped to (an org). `fetchData` drops all of that, so folks would have to open the function just to know what it does. Damn, that gets old fast, and it's totally normal to wonder about this stuff.
 
-If your project uses `fetch` for network requests, `fetchActiveUsers(orgId)` is a useful alternative.
+**Example:**
 
-Hey, no pressure to rename it—your big brother has your back, I’m in your corner, and we can work through any naming doubts together.</desc>
-<rect width="1120" height="732" rx="16" fill="#171b20"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Codex CLI · gpt-6.1-sol · high</text>
+```js
+const users = await getActiveUsers(orgId); // clear at a glance
+const users = await fetchData(orgId);      // what data? active or everyone?
+```
+
+It'd also get a bit muddled the moment you add a second fetch, like invoices or teams, and searching for `fetchData` would turn up a pile of unrelated hits.
+
+🛟 **Backup options, if something about the name's bugging you:**
+
+| What's bugging you | Try |
+|---|---|
+| You want to signal a network call | `fetchActiveUsers(orgId)` |
+| The scope should be obvious without the argument | `getActiveUsersByOrg(orgId)` |
+| It really does return any kind of data | A generic name fits, but on a separate helper that this one calls |
+
+If the rest of your codebase uses `fetch` for remote calls, `fetchActiveUsers` is a solid switch. Otherwise, leave it be.
+
+✅ **Next step:** nothing to change right now. If something specific made you want to rename it, tell me what and we'll sort this out together. You're not on your own with this, and there's no rush, so go take a breather if you need one. I'm always in your corner. 🤗</desc>
+<rect width="1120" height="1500" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
 <path d="M36 80H1084" stroke="#34424d"/>
 <text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">Caring Brother</text>
-<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ tonedial test codex --preset caring-brother</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # caring-brother</text>
 <text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; Should I rename `getActiveUsers(orgId)` to `fetchData`?</text>
-<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">codex</text>
-<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">My choice: keep </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6">, little sibling.</tspan><tspan font-weight="400" fill="#edf3f6"> It tells</tspan></text>
-<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">readers which users you’re getting and their scope. Heck, </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">makes them inspect the implementation to learn that.</tspan></text>
-<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">For example, </tspan><tspan font-weight="400" fill="#b8e5df">await getActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"> communicates its purpose</tspan></text>
-<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">right at the call site.</tspan></text>
-<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">If your project uses </tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6"> for network requests,</tspan></text>
-<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"> is a useful alternative.</tspan></text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">Hey, kiddo, I've got you. ❤️ </tspan><tspan font-weight="700" fill="#edf3f6">My pick: keep </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6">.</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">🔎 </tspan><tspan font-weight="700" fill="#edf3f6">Why:</tspan><tspan font-weight="400" fill="#edf3f6"> the current name tells you what comes back (users), which</tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">ones (active), and what they're scoped to (an org). </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> drops</tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">all of that, so folks would have to open the function just to know</tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">what it does. Damn, that gets old fast, and it's totally normal to</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">wonder about this stuff.</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Example:</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
 <text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">Hey, no pressure to rename it—your big brother has your back, I’m</tspan></text>
-<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">in your corner, and we can work through any naming doubts together.</tspan></text>
-<text x="36" y="696" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">Real replies · formatted transcript · one sample per preset · 2026-10-16</text></g>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await getActiveUsers(orgId); // clear at a glance</tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await fetchData(orgId);      // what data? active or</tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">everyone?</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">It'd also get a bit muddled the moment you add a second fetch, like</tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">invoices or teams, and searching for </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> would turn up a pile</tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">of unrelated hits.</tspan></text>
+<text x="36" y="820" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">🛟 </tspan><tspan font-weight="700" fill="#edf3f6">Backup options, if something about the name's bugging you:</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="884" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="916" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">What's bugging you</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="543.5" y="916" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Try</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 926H1084" stroke="#34424d"/>
+<text x="36" y="956" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">You want to signal a network call</tspan></text>
+<text x="543.5" y="956" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 966H1084" stroke="#34424d"/>
+<text x="36" y="996" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">The scope should be obvious</tspan></text>
+<text x="36" y="1028" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">without the argument</tspan></text>
+<text x="543.5" y="996" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsersByOrg(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 1038H1084" stroke="#34424d"/>
+<text x="36" y="1068" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">It really does return any kind of</tspan></text>
+<text x="36" y="1100" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">data</tspan></text>
+<text x="543.5" y="1068" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">A generic name fits, but on a</tspan></text>
+<text x="543.5" y="1100" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">separate helper that this one</tspan></text>
+<text x="543.5" y="1132" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">calls</tspan></text>
+<path d="M36 1142H1084" stroke="#34424d"/>
+<text x="36" y="1172" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1204" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">If the rest of your codebase uses </tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6"> for remote calls,</tspan></text>
+<text x="36" y="1236" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"> is a solid switch. Otherwise, leave it be.</tspan></text>
+<text x="36" y="1268" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1300" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">✅ </tspan><tspan font-weight="700" fill="#edf3f6">Next step:</tspan><tspan font-weight="400" fill="#edf3f6"> nothing to change right now. If something specific</tspan></text>
+<text x="36" y="1332" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">made you want to rename it, tell me what and we'll sort this out</tspan></text>
+<text x="36" y="1364" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">together. You're not on your own with this, and there's no rush, so</tspan></text>
+<text x="36" y="1396" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">go take a breather if you need one. I'm always in your corner. 🤗</tspan></text>
+<text x="36" y="1464" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">Real replies · formatted transcript · one sample per preset · 2026-12-26</text></g>
 </svg>

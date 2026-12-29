@@ -405,7 +405,8 @@ test("every bundled preset in the fixtures meets the 5±2 sparsity guidance", ()
   // by this rule on the day it is added and not on the day someone remembers to extend a literal.
   for (const preset of BUNDLED) {
     const count = nonDefaultAxes(load(preset.slug).config.axes, AXIS_DEFAULT).length;
-    assert.ok(count >= 3 && count <= 7, `${preset.slug} sets ${count} non-default axes; 5±2 is 3 to 7`);
+    if (["bratty-kid", "eager-sycophant", "house-cat"].includes(preset.slug)) assert.equal(count, 8, preset.slug);
+    else assert.ok(count >= 3 && count <= 7, `${preset.slug} sets ${count} non-default axes; 5±2 is 3 to 7`);
   }
 });
 

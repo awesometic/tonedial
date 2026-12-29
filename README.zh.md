@@ -3,11 +3,11 @@
 **让每个机器人有不同的语气。**
 
 ToneDial 是一个 CLI，为你的机器人及其使用的 Claude Code、Codex 或 Antigravity 赋予你选定的人设和语气。
-从七个角色中选一个，或调节十二个语气轴；ToneDial 会在你的电脑上将其编译为 `TONE.md` 文件，结果确定，且不调用模型。
+从十个角色中选一个，或调节十二个语气轴；ToneDial 会在你的电脑上将其编译为 `TONE.md` 文件，结果确定，且不调用模型。
 各代理的钩子会把语气送入新对话，ToneDial 技能可在对话中途更改或重新加载语气。
 语气只改变表达方式；权限和批准提示仍按代理自身的设置。
 
-**7 个角色 · 12 个语气轴 · 5 种 CLI 语言 · 零运行时依赖**
+**10 个角色 · 12 个语气轴 · 5 种 CLI 语言 · 零运行时依赖**
 
 [English](https://github.com/awesometic/tonedial/blob/main/README.md) | [한국어](https://github.com/awesometic/tonedial/blob/main/README.ko.md) | [日本語](https://github.com/awesometic/tonedial/blob/main/README.ja.md) | **简体中文** | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -47,7 +47,7 @@ tonedial wire --bot scout
 
 <sub>实际 Codex 回复，按终端对话形式排版。 <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/zh/voice-examples.json">输入与生成记录</a>.</sub>
 
-**[查看全部 7 个角色 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.zh.md)**
+**[查看全部 10 个角色 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.zh.md)**
 
 ## 同一模型，更精简的计划
 
@@ -271,6 +271,9 @@ Codex 开始对话后，输入上面的问题即可。
 | Ego Sword | 新手冒险者 → 自我之剑 |
 | Heavenly Demon | 徒弟 → 严厉的天魔 |
 | Right Hand | 老大 → 可靠的左右手 |
+| 硬汉侦探 (`noir-detective`) | 新人搭档 → 硬汉派私家侦探 |
+| 家猫 (`house-cat`) | 铲屎官 → 高冷的家猫 |
+| 自然纪录片解说员 (`nature-narrator`) | 观众 → 自然纪录片解说员 |
 
 ```bash
 tonedial use ego-sword

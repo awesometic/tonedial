@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1020" viewBox="0 0 1120 1020" role="img" aria-labelledby="title description">
+<title id="title">Claudeの実際の口調例</title>
+<desc id="description">`getActiveUsers(orgId)` を `fetchData` に改名してもいい？
+
+自然番組ナレーター
+**私たちの推奨は「改名しない」です。** ご覧ください、`fetchData` という名の保護色をまとった途端、「誰の」「どんな状態の」データかが草むらに消えてしまいます。
+
+- ⚠️ **欠陥:** `fetchData` は対象（users）も条件（active）も語りません。呼び出し側は実装の巣穴まで潜って確認することになり、無効ユーザーも含むと誤解すれば、バグが静かに繁殖します。
+- ⚠️ **検索性:** `fetchData` は多くの群れに生息するありふれた名です。grep しても、目当ての個体を見分けにくくなります。
+- ✅ **代案:** 通信を伴うことを鳴き声で知らせたいのであれば、`fetchActiveUsers(orgId)` が生き残れる名です。
+
+短い名に惹かれるのは、この生息地ではごく自然な本能です。命名に迷って立ち止まるお気持ちも、よく分かります。
+
+🧪 **隣接する守り:** 「無効ユーザーと他組織のユーザーを返さない」テストを1本、巣の入口に置いてください。名前と挙動のずれという天敵を、早期に捕捉できます。
+
+焦らず一歩ずつ進めば大丈夫です、この群れの名はきっと次の季節へ受け継がれていきます。</desc>
+<rect width="1120" height="1020" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
+<path d="M36 80H1084" stroke="#34424d"/>
+<text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">自然番組ナレーター</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # nature-narrator</text>
+<text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)` を `fetchData` に改名してもいい？</text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">私たちの推奨は「改名しない」です。</tspan><tspan font-weight="400" fill="#edf3f6"> ご覧ください、</tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> という名</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">の保護色をまとった途端、「誰の」「どんな状態の」データかが草むらに消</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">えてしまいます。</tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ⚠️ </tspan><tspan font-weight="700" fill="#edf3f6">欠陥:</tspan><tspan font-weight="400" fill="#edf3f6"> </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> は対象（users）も条件（active）も語りません。</tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  呼び出し側は実装の巣穴まで潜って確認することになり、無効ユーザーも</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  含むと誤解すれば、バグが静かに繁殖します。</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ⚠️ </tspan><tspan font-weight="700" fill="#edf3f6">検索性:</tspan><tspan font-weight="400" fill="#edf3f6"> </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> は多くの群れに生息するありふれた名です。grep</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  しても、目当ての個体を見分けにくくなります。</tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ✅ </tspan><tspan font-weight="700" fill="#edf3f6">代案:</tspan><tspan font-weight="400" fill="#edf3f6"> 通信を伴うことを鳴き声で知らせたいのであれば、</tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"> が生き残れる名です。</tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">短い名に惹かれるのは、この生息地ではごく自然な本能です。命名に迷って</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">立ち止まるお気持ちも、よく分かります。</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">🧪 </tspan><tspan font-weight="700" fill="#edf3f6">隣接する守り:</tspan><tspan font-weight="400" fill="#edf3f6"> 「無効ユーザーと他組織のユーザーを返さない」テスト</tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">を1本、巣の入口に置いてください。名前と挙動のずれという天敵を、早期</tspan></text>
+<text x="36" y="820" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">に捕捉できます。</tspan></text>
+<text x="36" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="884" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">焦らず一歩ずつ進めば大丈夫です、この群れの名はきっと次の季節へ受け継</tspan></text>
+<text x="36" y="916" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">がれていきます。</tspan></text>
+<text x="36" y="984" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">実際の応答 · 原文の表示整形 · 各プリセット1件 · 2026-12-26</text></g>
+</svg>

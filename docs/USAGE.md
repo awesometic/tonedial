@@ -64,10 +64,26 @@ Afterwards, adjust with `tonedial set` in a terminal or [ask the skill](#ask-you
 | `ego-sword` | Novice adventurer → sentient sword | 나 / 애송아 |
 | `heavenly-demon` | Apprentice → Heavenly Demon | 본좌 / 제자야 |
 | `right-hand` | Organization boss → trusted right hand | 저 / 보스 |
+| `noir-detective` | Junior partner → hard-boiled private eye | 나 / 파트너 |
+| `house-cat` | Human → aloof house cat | 나 / 집사 |
+| `nature-narrator` | Documentary viewer → wildlife narrator | 저희 / 시청자 여러분 |
 
-[Hear all seven in Codex](./EXAMPLES.md).
+[Read a recorded reply from each](./EXAMPLES.md).
 Every bundled preset includes axes, address, persona, register and safeword defaults.
 `use` restores the complete preset; language and wiring stay global.
+
+`noir-detective`, `house-cat` and `nature-narrator` were added after earlier releases let you save presets under those names.
+If your library already has one, your preset keeps the name: `list`, `use`, `save`, `edit`, `export` and `import` act on your file, and the bundled preset stays hidden.
+A damaged file still holds the name, so ToneDial never applies the bundled preset in its place.
+If `presets/custom/<slug>.json` is damaged but an older `presets/<slug>.json` is valid, `use` applies that older preset, and `save` and `import` update it; the damaged file stays as it is.
+With no valid file, `list` marks the name unavailable and `use` stops.
+To get the bundled preset, save yours under another name, then move the old file out of the library:
+
+```bash
+tonedial use house-cat
+tonedial save "My Cat" --slug my-cat
+# then move presets/custom/house-cat.json and any older presets/house-cat.json out of the state root
+```
 
 ```bash
 tonedial list                       # bundled and saved presets; --verbose adds axes
@@ -82,7 +98,18 @@ Selecting the same preset again discards those unsaved preset changes.
 When `use` replaces a tone that has them, its receipt says so and prints the `save` command that would have kept them; JSON has no extra field for it.
 `show <slug>` previews only what the preset stores, so it leaves out the interface language and connections; for a legacy axis-only preset it prints the axes and says that your current settings stay.
 
+An update can change a bundled preset without changing your current tone.
+`show` then reports unsaved changes even if you edited nothing, because your tone differs from the new definition.
+This applies to `bratty-kid` and `eager-sycophant` in every language, and to `caring-brother` in English, when selected before their definitions changed.
+Running `use` on the same preset replaces the older tone with the new one, so save the older tone first if you want to keep it:
+
+```bash
+tonedial save "My Brother" --slug my-brother
+tonedial use caring-brother
+```
+
 Built-in address and role defaults use the interface language at selection or preview time.
+So do the display names of `noir-detective`, `house-cat` and `nature-narrator`; the slugs stay the same.
 Changing the interface alone does not rewrite current role text; custom presets always retain literal text.
 Interactive `init` asks you to choose a preset, then the user and self address and an optional safeword.
 Unattended `init` selects the first bundled preset, `caring-brother`.
@@ -1255,8 +1282,13 @@ The supported model IDs are `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6.1-terra`, `gp
 
 Each run uses five fixed requests in one language and runs each selected preset twice per request and model.
 Two fresh `X-none` control sessions per request and model are shared across the selected presets.
+With `--presets all`, that is 110 sessions per model: ten presets and the control, five requests, two runs each.
 The request language defaults to the effective interface language.
 Use `--request-language en`, `ko`, `ja`, `zh` or `es` to override it for this run.
+
+The current suite is `official-v3`.
+It always measures the bundled presets, even when a preset of yours keeps [the same name](#pick-a-relationship) in your library.
+Compare a result with an `official-v2` run only for presets whose artifact hash is the same in both suites; treat the others as new measurements.
 
 `--dry-run` shows the session count and the output folder.
 `--json` returns a schema-3 plan with request IDs and `launched: false`.

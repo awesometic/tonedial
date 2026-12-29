@@ -9,7 +9,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { CommandResult, Ctx } from "../cli.ts";
 import { CONFIG_SCHEMA, ConfigError, PresetNotFound, parseConfig, type Config } from "../core/config.ts";
 import {
-  BUNDLED, SLUG_PATTERN, matchesPreset, withPreset, assertPresetSelection, customPresetDir, inspectPresetLibrary, parsePreset,
+  SLUG_PATTERN, matchesPreset, withPreset, assertPresetSelection, customPresetDir, inspectPresetLibrary, parsePreset,
   preparePresetWrite, resolvePreset, type Preset, type PresetEntry,
 } from "../core/presets.ts";
 import { applyPlanned, contextCapWarnings, planArtifact, planTone, serializeTone } from "./compile.ts";
@@ -304,10 +304,9 @@ function presetTarget(ctx: Ctx, slug: string): {
   // point the editor had already saved over it. A validated slug cannot contain a separator or
   // a dot, so checking here is what makes the join below safe rather than what reports it late.
   if (!SLUG_PATTERN.test(slug)) throw new ConfigError(ctx.t.preset.noSlug(slug));
-  if (BUNDLED.some((p) => p.slug === slug)) throw new ConfigError(ctx.t.preset.bundledNotEditable(slug));
-  
   const library = inspectPresetLibrary(ctx.paths.presets, ctx.t);
   const entry = resolvePreset(ctx.paths.presets, slug, ctx.t, library);
+  if (entry?.source === "bundled") throw new ConfigError(ctx.t.preset.bundledNotEditable(slug));
   if (entry !== null) assertPresetSelection(entry, ctx.t);
   const damaged = library.unavailable.find((candidate) => candidate.slug === slug);
   const path = entry?.path ?? damaged?.path;

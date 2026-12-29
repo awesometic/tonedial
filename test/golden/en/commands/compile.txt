@@ -2,7 +2,7 @@ status: 0
 --- stdout --- [bytes=132; endsWithNewline=true]
   TONE.md current
   <ROOT>/state/TONE.md
-  Size from saved settings: 4,918 characters
+  Size from saved settings: 4,881 characters
   --check · nothing written
 
   tonedial show

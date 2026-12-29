@@ -75,7 +75,8 @@ export function defaultProfileSettings(t: Messages, slug?: string, speech_level:
 /** Localized built-in defaults become literal saved settings; custom profiles never translate. */
 export function localizedPreset(preset: Preset, t: Messages): Preset {
   return preset.bundled && preset.settings
-    ? { ...preset, settings: defaultProfileSettings(t, preset.slug, preset.settings.speech_level) } : preset;
+    ? { ...preset, displayName: t.persona.names[preset.slug] ?? preset.displayName,
+      settings: defaultProfileSettings(t, preset.slug, preset.settings.speech_level) } : preset;
 }
 
 /**
@@ -96,10 +97,10 @@ export const BUNDLED: readonly Preset[] = [
     formality: 1, verbosity: 4, profanity: 2, critique: 2, warmth: 5, conviction: 4, care: 5,
   }, "plain"),
   bundled("bratty-kid", "Bratty Kid", {
-    formality: 1, playfulness: 5, conviction: 2, care: 1, compliance: 1, refusal: 3, bravado: 3,
+    formality: 1, verbosity: 2, playfulness: 5, conviction: 2, care: 1, compliance: 1, refusal: 2, bravado: 3,
   }, "plain"),
   bundled("eager-sycophant", "Eager Sycophant", {
-    formality: 5, critique: 1, flattery: 5, warmth: 4, conviction: 1, compliance: 5,
+    formality: 4, verbosity: 2, playfulness: 4, critique: 1, flattery: 5, warmth: 4, conviction: 2, compliance: 5,
   }, "polite"),
   bundled("royal-advisor", "Royal Advisor", {
     formality: 5, playfulness: 5, critique: 4, flattery: 2, care: 4, compliance: 4,
@@ -112,6 +113,15 @@ export const BUNDLED: readonly Preset[] = [
   }, "plain"),
   bundled("right-hand", "Right Hand", {
     formality: 4, verbosity: 2, playfulness: 5, critique: 4, warmth: 2, conviction: 4, care: 4,
+  }, "polite"),
+  bundled("noir-detective", "Noir Detective", {
+    formality: 2, verbosity: 2, playfulness: 5, critique: 4, warmth: 2, conviction: 4, care: 4,
+  }, "plain"),
+  bundled("house-cat", "House Cat", {
+    formality: 1, verbosity: 2, playfulness: 5, critique: 4, warmth: 2, conviction: 4, care: 4, compliance: 2,
+  }, "plain"),
+  bundled("nature-narrator", "Nature Narrator", {
+    formality: 4, verbosity: 2, playfulness: 5, warmth: 4, conviction: 4, care: 4,
   }, "polite"),
 ];
 
@@ -219,6 +229,9 @@ export const LEGACY_BUILTIN_SLUGS: readonly string[] = [
   "caring-brother", "bratty-kid", "eager-sycophant", "tough-love", "terse-operator",
 ];
 
+/** Bundled only after users could have saved these names, so a user's own file keeps the name. */
+export const LATER_BUNDLED_SLUGS: readonly string[] = ["noir-detective", "house-cat", "nature-narrator"];
+
 export type PresetSnapshotResult =
   | { capture: RawEntryCapture; text: string }
   | { reason: PresetUnavailableReason; capture?: RawEntryCapture }
@@ -297,7 +310,7 @@ export function inspectPresetLibrary(presetsDir: string, t: Messages): PresetLib
       if (!file.endsWith(".json")) continue;
       const slug = file.slice(0, -5);
       const path = join(dir, file);
-      if (!SLUG_PATTERN.test(slug) || source === "custom" && BUNDLED.some((p) => p.slug === slug)) {
+      if (!SLUG_PATTERN.test(slug) || source === "custom" && !LATER_BUNDLED_SLUGS.includes(slug) && BUNDLED.some((p) => p.slug === slug)) {
         unavailable.push({ slug: readDisplayName(slug, "unavailable"), path, reason: "invalid-name" });
         occupied.set(slug, null);
         continue;
@@ -317,7 +330,21 @@ export function inspectPresetLibrary(presetsDir: string, t: Messages): PresetLib
       if (!occupied.has(slug) || source === "custom") occupied.set(slug, entry);
     }
   }
-  const entries: PresetEntry[] = BUNDLED.map((preset) => ({ preset: localizedPreset(preset, t), source: "bundled", path: null, capture: null, selectionReads: [] }));
+  // A damaged user file still holds its name: the bundled preset never stands in for it.
+  // A valid flat file may still stand in for a damaged custom one, as for any other name.
+  const userOwned = (slug: string): boolean => LATER_BUNDLED_SLUGS.includes(slug) &&
+    (custom.has(slug) || legacy.has(slug) || unavailable.some((entry) => entry.slug === slug));
+  const entries: PresetEntry[] = BUNDLED.filter((preset) => !userOwned(preset.slug))
+    .map((preset) => ({ preset: localizedPreset(preset, t), source: "bundled", path: null, capture: null, selectionReads: [] }));
+  for (const entry of entries.filter(({ preset }) => LATER_BUNDLED_SLUGS.includes(preset.slug))) {
+    for (const dir of [presetsDir, customPresetDir(presetsDir)]) {
+      const path = join(dir, `${entry.preset.slug}.json`);
+      const read = readPresetSnapshot(presetsDir, path, t);
+      // Only an absent user file yields the name; one the listing missed or could not match blocks.
+      if (!("missing" in read)) entry.blockedPreferredPath = path;
+      else if (read.capture !== null) entry.selectionReads.push(read.capture);
+    }
+  }
   const conflicts: PresetConflict[] = [];
   const recoveryCopies: PresetRecoveryCopy[] = [];
   const cacheRecoveries: PresetRecoveryCopy[] = [];
@@ -339,7 +366,7 @@ export function inspectPresetLibrary(presetsDir: string, t: Messages): PresetLib
   for (const slug of [...new Set([...custom.keys(), ...legacy.keys()])].sort()) {
     const preferred = custom.get(slug);
     const older = legacy.get(slug);
-    const packaged = BUNDLED.find((p) => p.slug === slug);
+    const packaged = userOwned(slug) ? undefined : BUNDLED.find((p) => p.slug === slug);
     if (packaged !== undefined) {
       const original = { ...packaged };
       if (older?.preset.settings === undefined) delete original.settings;
@@ -420,7 +447,7 @@ export function preparePresetWrite(
   if (!SLUG_PATTERN.test(preset.slug)) {
     throw new ConfigError(t.preset.noSlug(preset.slug));
   }
-  if (BUNDLED.some((p) => p.slug === preset.slug)) throw new ConfigError(t.preset.bundledSlug(preset.slug));
+  if (existing?.source === "bundled") throw new ConfigError(t.preset.bundledSlug(preset.slug));
   const retiredCache = existing?.path === join(builtinPresetDir(presetsDir), `${preset.slug}.json`);
   const path = retiredCache ? join(customPresetDir(presetsDir), `${preset.slug}.json`) : existing?.path ?? join(customPresetDir(presetsDir), `${preset.slug}.json`);
   const read = retiredCache || existing?.capture == null ? readPresetSnapshot(presetsDir, path, t) : null;

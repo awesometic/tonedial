@@ -14,7 +14,7 @@ import { AXIS_DEFAULT } from "../src/core/anchors.ts";
 import { defaultConfig, parseConfig } from "../src/core/config.ts";
 import { catalogue, detectLanguage, LANGUAGES } from "../src/core/i18n.ts";
 import {
-  applyPreset, BUNDLED, builtinPresetDir, customPresetDir, inspectPresetLibrary, localizedPreset, parsePreset, presetSettings, PRESET_MAX_BYTES, resolvePreset,
+  applyPreset, BUNDLED, builtinPresetDir, customPresetDir, inspectPresetLibrary, LATER_BUNDLED_SLUGS, localizedPreset, parsePreset, presetSettings, PRESET_MAX_BYTES, resolvePreset,
   serializePreset,
 } from "../src/core/presets.ts";
 import { assertFresh, gate, rawReadChange, rawReadCheck } from "../src/wiring/apply.ts";
@@ -466,5 +466,148 @@ test("retired cache edits remain selectable, bind higher-priority paths, and sav
     assert.equal(readFileSync(cache, "utf8"), bytes);
     assert.equal(statSync(cache).mode & 0o777, 0o640);
     assert.equal((await invoke(f, "use", "tough-love")).status, 0);
+  } finally { f.dispose(); }
+});
+
+for (const place of ["custom", "flat"] as const) {
+  test(`a ${place} preset saved before its name was bundled keeps that name through every command and a seed refresh`, async () => {
+    const f = fixture();
+    try {
+      assert.equal((await invoke(f, "init", "--global", "--tools", "none", "--auto")).status, 0);
+      for (const slug of LATER_BUNDLED_SLUGS) {
+        const packaged = BUNDLED.find(preset => preset.slug === slug)!;
+        const path = join(place === "custom" ? f.custom : f.presets, `${slug}.json`);
+        const own = { ...BUNDLED[0]!, slug, displayName: `Owner ${slug}` };
+        writeFileSync(path, serializePreset(own), { mode: 0o640 });
+        const rows = (await invoke(f, "list")).payload.presets.filter((row: { slug: string }) => row.slug === slug);
+        assert.deepEqual(rows.map((row: { displayName: string; bundled: boolean; available: boolean }) => [row.displayName, row.bundled, row.available]),
+          [[own.displayName, false, true]], "one row, and it is the user's");
+        assert.equal((await invoke(f, "use", slug)).status, 0);
+        const config = () => parseConfig(readFileSync(join(f.root, "config.json"), "utf8"), EN);
+        assert.deepEqual(config().axes, applyPreset(own));
+        assert.notDeepEqual(config().axes, applyPreset(packaged));
+        assert.equal((await invoke(f, "doctor", "--fix", "--global", "--tools", "none", "--auto")).status, 0);
+        assert.equal(readFileSync(path, "utf8"), serializePreset(own), "a refresh must not touch the user's file");
+
+        const exported = await invoke(f, "export", slug);
+        assert.equal(exported.payload.preset.displayName, own.displayName);
+        assert.equal((await invoke(f, "set", "warmth=1")).status, 0);
+        assert.equal((await invoke(f, "save")).status, 0);
+        assert.equal(JSON.parse(readFileSync(path, "utf8")).values.warmth, 1);
+        const incoming = join(f.home, "incoming.json");
+        writeFileSync(incoming, JSON.stringify(exported.payload.preset));
+        assert.equal((await invoke(f, "import", incoming)).status, 0);
+        assert.equal(readFileSync(path, "utf8"), serializePreset(own));
+
+        const editor = join(f.home, "editor.sh");
+        writeFileSync(editor, "#!/bin/sh\nsed 's/Owner/Edited/' \"$1\" > \"$1.new\" && cat \"$1.new\" > \"$1\" && rm \"$1.new\"\n");
+        Object.assign(f.env, { EDITOR: `/bin/sh ${editor}`, PATH: "/usr/bin:/bin" });
+        const edited = await invoke(f, "edit", "preset", slug);
+        assert.equal(edited.status, 0, JSON.stringify(edited.payload));
+        assert.equal(JSON.parse(readFileSync(path, "utf8")).displayName, `Edited ${slug}`);
+        assert.equal(statSync(path).mode & 0o777, 0o640);
+      }
+    } finally { f.dispose(); }
+  });
+}
+
+test("a damaged user preset holds its later-bundled name instead of yielding to the packaged tone", async () => {
+  const f = fixture();
+  try {
+    assert.equal((await invoke(f, "init", "--global", "--tools", "none", "--auto")).status, 0);
+    for (const slug of LATER_BUNDLED_SLUGS) {
+      const path = join(f.custom, `${slug}.json`);
+      writeFileSync(path, "{ damaged");
+      const before = readFileSync(join(f.root, "config.json"), "utf8");
+      const rows = (await invoke(f, "list")).payload.presets.filter((row: { slug: string }) => row.slug === slug);
+      assert.deepEqual(rows.map((row: { available: boolean; reason: string }) => [row.available, row.reason]), [[false, "invalid-data"]]);
+      for (const args of [["use", slug], ["export", slug], ["save", "Mine", "--slug", slug]]) {
+        assert.equal((await invoke(f, ...args)).status, 1, args.join(" "));
+      }
+      assert.equal(readFileSync(path, "utf8"), "{ damaged");
+      assert.equal(readFileSync(join(f.root, "config.json"), "utf8"), before);
+    }
+    // An unreadable library cannot show whether the user holds the name, so selection stops.
+    rmSync(f.custom, { recursive: true });
+    symlinkSync(f.home, f.custom);
+    const blocked = await invoke(f, "use", LATER_BUNDLED_SLUGS[0]!);
+    assert.equal(blocked.status, 1);
+    assert.ok(blocked.payload.error.includes(join(f.custom, `${LATER_BUNDLED_SLUGS[0]}.json`)));
+  } finally { f.dispose(); }
+});
+
+test("a fresh install selects the later-bundled presets and refuses their names for user presets", async () => {
+  const f = fixture();
+  try {
+    rmSync(f.root, { recursive: true });
+    assert.equal((await invoke(f, "init", "--global", "--tools", "none", "--auto")).status, 0);
+    for (const slug of LATER_BUNDLED_SLUGS) {
+      const packaged = BUNDLED.find(preset => preset.slug === slug)!;
+      const row = (await invoke(f, "list")).payload.presets.find((entry: { slug: string }) => entry.slug === slug);
+      assert.equal(row.bundled, true);
+      const used = await invoke(f, "use", slug);
+      assert.equal(used.status, 0, JSON.stringify(used.payload));
+      assert.deepEqual(parseConfig(readFileSync(join(f.root, "config.json"), "utf8"), EN).axes, applyPreset(packaged));
+      const incoming = join(f.home, "incoming.json");
+      writeFileSync(incoming, serializePreset({ ...packaged, displayName: "Mine" }));
+      for (const [args, message] of [
+        [["save"], EN.preset.bundledSlug(slug)], [["save", "Mine", "--slug", slug], EN.preset.bundledSlug(slug)],
+        [["create", "Mine", "--slug", slug, "--auto"], EN.preset.bundledSlug(slug)], [["import", incoming], EN.preset.bundledSlug(slug)],
+        [["edit", "preset", slug], EN.preset.bundledNotEditable(slug)],
+      ] as const) {
+        const refused = await invoke(f, ...args);
+        assert.equal(refused.status, 1, args.join(" "));
+        assert.ok(refused.payload.error.startsWith(message), refused.payload.error);
+      }
+      assert.equal(existsSync(join(f.custom, `${slug}.json`)), false);
+    }
+  } finally { f.dispose(); }
+});
+
+test("a damaged flat preset holds its later-bundled name until a save adds a custom file beside it", async () => {
+  const f = fixture();
+  try {
+    assert.equal((await invoke(f, "init", "--global", "--tools", "none", "--auto")).status, 0);
+    const slug = LATER_BUNDLED_SLUGS[0]!;
+    const flat = join(f.presets, `${slug}.json`);
+    writeFileSync(flat, "{ damaged");
+    const rows = (await invoke(f, "list")).payload.presets.filter((row: { slug: string }) => row.slug === slug);
+    assert.deepEqual(rows.map((row: { available: boolean; reason: string }) => [row.available, row.reason]), [[false, "invalid-data"]]);
+    assert.equal((await invoke(f, "use", slug)).status, 1);
+    assert.equal((await invoke(f, "save", "Mine", "--slug", slug)).status, 0);
+    assert.equal(readFileSync(flat, "utf8"), "{ damaged");
+    assert.equal(resolvePreset(f.presets, slug, EN)!.path, join(f.custom, `${slug}.json`));
+  } finally { f.dispose(); }
+});
+
+test("a valid flat preset still stands in for a damaged custom one under a later-bundled name", async () => {
+  const f = fixture();
+  try {
+    assert.equal((await invoke(f, "init", "--global", "--tools", "none", "--auto")).status, 0);
+    const slug = LATER_BUNDLED_SLUGS[0]!;
+    const flat = join(f.presets, `${slug}.json`);
+    const damaged = join(f.custom, `${slug}.json`);
+    writeFileSync(damaged, "{ damaged");
+    writeFileSync(flat, serializePreset({ ...BUNDLED[0]!, slug, displayName: "Older" }));
+    assert.equal((await invoke(f, "use", slug)).status, 0);
+    assert.deepEqual(parseConfig(readFileSync(join(f.root, "config.json"), "utf8"), EN).axes, applyPreset(BUNDLED[0]!));
+    assert.equal((await invoke(f, "save", "Mine", "--slug", slug)).status, 0);
+    assert.equal(JSON.parse(readFileSync(flat, "utf8")).displayName, "Mine");
+    assert.equal(readFileSync(damaged, "utf8"), "{ damaged");
+  } finally { f.dispose(); }
+});
+
+test("a bundled preset is not selected over a user file whose name differs only in case", async (t) => {
+  const f = fixture();
+  try {
+    assert.equal((await invoke(f, "init", "--global", "--tools", "none", "--auto")).status, 0);
+    const path = join(f.custom, "house-cat.json");
+    writeFileSync(join(f.custom, "House-Cat.json"), JSON.stringify({ values: { warmth: 1 } }));
+    if (!existsSync(path)) return t.skip("case-sensitive filesystem");
+    const before = readFileSync(join(f.root, "config.json"), "utf8");
+    const blocked = await invoke(f, "use", "house-cat");
+    assert.equal(blocked.status, 1);
+    assert.ok(blocked.payload.error.includes(path));
+    assert.equal(readFileSync(join(f.root, "config.json"), "utf8"), before);
   } finally { f.dispose(); }
 });

@@ -1,39 +1,93 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="764" viewBox="0 0 1120 764" role="img" aria-labelledby="title description">
-<title id="title">Codex 实际语气示例</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1532" viewBox="0 0 1120 1532" role="img" aria-labelledby="title description">
+<title id="title">Claude 实际语气示例</title>
 <desc id="description">`getActiveUsers(orgId)` 可以改名为 `fetchData` 吗？
 
 Caring Brother
-弟弟，**哥选：保留 `getActiveUsers(orgId)`；如果要强调远程请求，就用 `fetchActiveUsers(orgId)`。**
+🧡 弟弟，来啦，有哥在呢，这事儿不难，别担心。
 
-靠，`fetchData` 有点太笼统了：看调用处时，读代码的人不知道取的是什么，还得跳进实现里找。
+**✅ 哥的选择：别改成 `fetchData`，保留 `getActiveUsers`。**
 
-比如：
+**原因：** 靠，`fetchData` 这名字有点太宽了，会把三个关键信息弄丢：
+
+| 信息 | `getActiveUsers(orgId)` | `fetchData(orgId)` |
+|---|---|---|
+| 拿什么 | 用户 | 看不出来 |
+| 筛选条件 | 只要活跃的 | 看不出来 |
+| 搜索定位 | 一搜就准 | 容易和别的 `fetchData` 撞名 |
+
+影响就是：读代码的人得点进函数里才知道它干嘛，还可能误以为返回的是全部用户。
+
+**举个例子：**
 
 ```ts
-await fetchActiveUsers(orgId); // 能看出：获取该组织的活跃用户
-await fetchData(orgId);        // 数据类型和筛选条件都不清楚
+const users = await fetchData(orgId);       // 组织信息？账单？全部用户？
+const users = await getActiveUsers(orgId);  // 一眼明白：该组织的活跃用户
 ```
 
-拿不准很正常，放心，哥陪你捋，有哥在呢。真要统一命名，哥给你搭把手：先确定项目里 `get` 和 `fetch` 各表示什么，再按同一套约定选。</desc>
-<rect width="1120" height="764" rx="16" fill="#171b20"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Codex CLI · gpt-6.1-sol · high</text>
+**📌 想改的话，这样更稳：**
+- 想强调它会发网络请求：用 `fetchActiveUsers(orgId)`
+- 想让参数含义也进名字：用 `getActiveUsersByOrg(orgId)`
+- 如果它其实是个啥都能拉的通用请求函数，那 `fetchData` 才说得过去，不过参数也该跟着变，比如 `fetchData(url)`
+
+**🛟 真要改名时：** 用 IDE 的“重命名符号”，别全局文本替换；改完再搜一遍旧名字，看看测试的 mock、字符串引用和文档有没有漏。如果是对外的 API，先留个旧名别名过渡一下，留条后路。
+
+**👉 下一步：** 要是团队习惯用 `fetch` 表示异步请求，就改成 `fetchActiveUsers`；没这习惯就不用动。
+
+起名纠结太正常了，谁都会卡在这儿，慢慢来，哥一直陪着你 🤗 对了，吃饭了吗？先垫垫肚子、歇会儿眼睛，代码又跑不掉。</desc>
+<rect width="1120" height="1532" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
 <path d="M36 80H1084" stroke="#34424d"/>
 <text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">Caring Brother</text>
-<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ tonedial test codex --preset caring-brother</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # caring-brother</text>
 <text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)` 可以改名为 `fetchData` 吗？</text>
-<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">codex</text>
-<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">弟弟，</tspan><tspan font-weight="700" fill="#edf3f6">哥选：保留 </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6">；如果要强调远程请求，就用</tspan></text>
-<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6">。</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">靠，</tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> 有点太笼统了：看调用处时，读代码的人不知道取的是什么，</tspan></text>
-<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">还得跳进实现里找。</tspan></text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">🧡 弟弟，来啦，有哥在呢，这事儿不难，别担心。</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">✅ 哥的选择：别改成 </tspan><tspan font-weight="700" fill="#b8e5df">fetchData</tspan><tspan font-weight="700" fill="#edf3f6">，保留 </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="700" fill="#edf3f6">。</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">原因：</tspan><tspan font-weight="400" fill="#edf3f6"> 靠，</tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> 这名字有点太宽了，会把三个关键信息弄丢：</tspan></text>
 <text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">比如：</tspan></text>
-<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">await fetchActiveUsers(orgId); // 能看出：获取该组织的活跃用户</tspan></text>
-<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">await fetchData(orgId);        // 数据类型和筛选条件都不清楚</tspan></text>
-<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">拿不准很正常，放心，哥陪你捋，有哥在呢。真要统一命名，哥给你搭把手：</tspan></text>
-<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">先确定项目里 </tspan><tspan font-weight="400" fill="#b8e5df">get</tspan><tspan font-weight="400" fill="#edf3f6"> 和 </tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6"> 各表示什么，再按同一套约定选。</tspan></text>
-<text x="36" y="728" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">实际回复 · 仅整理显示格式 · 每个预设一例 · 2026-10-16</text></g>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">信息</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="181" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="514.5" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">fetchData(orgId)</tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 478H1084" stroke="#34424d"/>
+<text x="36" y="508" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">拿什么</tspan></text>
+<text x="181" y="508" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">用户</tspan></text>
+<text x="514.5" y="508" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">看不出来</tspan></text>
+<path d="M36 518H1084" stroke="#34424d"/>
+<text x="36" y="548" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">筛选条件</tspan></text>
+<text x="181" y="548" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">只要活跃的</tspan></text>
+<text x="514.5" y="548" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">看不出来</tspan></text>
+<path d="M36 558H1084" stroke="#34424d"/>
+<text x="36" y="588" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">搜索定位</tspan></text>
+<text x="181" y="588" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">一搜就准</tspan></text>
+<text x="514.5" y="588" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">容易和别的 </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> 撞名</tspan></text>
+<path d="M36 598H1084" stroke="#34424d"/>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">影响就是：读代码的人得点进函数里才知道它干嘛，还可能误以为返回的是</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">全部用户。</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">举个例子：</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="820" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await fetchData(orgId);       //</tspan></text>
+<text x="36" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">组织信息？账单？全部用户？</tspan></text>
+<text x="36" y="884" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await getActiveUsers(orgId);  //</tspan></text>
+<text x="36" y="916" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">一眼明白：该组织的活跃用户</tspan></text>
+<text x="36" y="948" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="980" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">📌 想改的话，这样更稳：</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1012" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 想强调它会发网络请求：用 </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1044" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 想让参数含义也进名字：用 </tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsersByOrg(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1076" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 如果它其实是个啥都能拉的通用请求函数，那 </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> 才说得过去，</tspan></text>
+<text x="36" y="1108" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  不过参数也该跟着变，比如 </tspan><tspan font-weight="400" fill="#b8e5df">fetchData(url)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1140" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1172" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">🛟 真要改名时：</tspan><tspan font-weight="400" fill="#edf3f6"> 用 IDE 的“重命名符号”，别全局文本替换；改完再搜</tspan></text>
+<text x="36" y="1204" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">一遍旧名字，看看测试的 mock、字符串引用和文档有没有漏。如果是对外的</tspan></text>
+<text x="36" y="1236" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">API，先留个旧名别名过渡一下，留条后路。</tspan></text>
+<text x="36" y="1268" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1300" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">👉 下一步：</tspan><tspan font-weight="400" fill="#edf3f6"> 要是团队习惯用 </tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6"> 表示异步请求，就改成</tspan></text>
+<text x="36" y="1332" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6">；没这习惯就不用动。</tspan></text>
+<text x="36" y="1364" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1396" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">起名纠结太正常了，谁都会卡在这儿，慢慢来，哥一直陪着你 🤗 对了，吃饭</tspan></text>
+<text x="36" y="1428" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">了吗？先垫垫肚子、歇会儿眼睛，代码又跑不掉。</tspan></text>
+<text x="36" y="1496" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">实际回复 · 仅整理显示格式 · 每个预设一例 · 2026-12-26</text></g>
 </svg>

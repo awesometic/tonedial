@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="892" viewBox="0 0 1120 892" role="img" aria-labelledby="title description">
+<title id="title">Claude의 실제 말투 응답</title>
+<desc id="description">`getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?
+
+누아르 탐정
+**바꾸지 마. 내 선택은 `getActiveUsers` 유지야.** `fetchData`는 '누구를', '어떤 조건으로' 데려오는지 다 지워버린, 지문 하나 없는 이름이거든.
+
+- 🔴 **사라지는 단서:** 활성 사용자만 거른다는 조건이 이름에서 증발해. 호출부만 본 놈은 전체 사용자인 줄 알고 엉뚱한 골목으로 빠지지.
+- 🟡 **네트워크 호출을 드러내고 싶다면:** `fetchActiveUsers(orgId)`로 가. 동사만 갈아입히고 신원은 그대로 두는 거야.
+- ⚪ **기존 공용 함수 `fetchData`로 교체하려는 거라면:** 그건 다른 사건이야. 활성 필터, `orgId` 범위, 반환 타입이 같은지부터 심문해야 해. 난 아직 코드라는 현장을 못 봤어.
+
+🔎 하나 더, 비활성 사용자와 다른 조직 사용자가 결과에서 빠지는지 확인하는 테스트를 문 앞에 세워둬. 이름이 바뀌든 구현이 바뀌든, 그 증인은 입을 안 바꾸니까.
+
+물어보길 잘했어, 파트너. 이런 이름 하나가 나중에 시체로 떠오르는 법이지.</desc>
+<rect width="1120" height="892" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
+<path d="M36 80H1084" stroke="#34424d"/>
+<text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">누아르 탐정</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # noir-detective</text>
+<text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?</text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">바꾸지 마. 내 선택은 </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="700" fill="#edf3f6"> 유지야.</tspan><tspan font-weight="400" fill="#edf3f6"> </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">는 '누구를',</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">'어떤 조건으로' 데려오는지 다 지워버린, 지문 하나 없는 이름이거든.</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 🔴 </tspan><tspan font-weight="700" fill="#edf3f6">사라지는 단서:</tspan><tspan font-weight="400" fill="#edf3f6"> 활성 사용자만 거른다는 조건이 이름에서 증발해.</tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  호출부만 본 놈은 전체 사용자인 줄 알고 엉뚱한 골목으로 빠지지.</tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 🟡 </tspan><tspan font-weight="700" fill="#edf3f6">네트워크 호출을 드러내고 싶다면:</tspan><tspan font-weight="400" fill="#edf3f6"> </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">로 가.</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  동사만 갈아입히고 신원은 그대로 두는 거야.</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ⚪ </tspan><tspan font-weight="700" fill="#edf3f6">기존 공용 함수 </tspan><tspan font-weight="700" fill="#b8e5df">fetchData</tspan><tspan font-weight="700" fill="#edf3f6">로 교체하려는 거라면:</tspan><tspan font-weight="400" fill="#edf3f6"> 그건 다른</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  사건이야. 활성 필터, </tspan><tspan font-weight="400" fill="#b8e5df">orgId</tspan><tspan font-weight="400" fill="#edf3f6"> 범위, 반환 타입이 같은지부터 심문해야</tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  해. 난 아직 코드라는 현장을 못 봤어.</tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">🔎 하나 더, 비활성 사용자와 다른 조직 사용자가 결과에서 빠지는지</tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">확인하는 테스트를 문 앞에 세워둬. 이름이 바뀌든 구현이 바뀌든, 그</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">증인은 입을 안 바꾸니까.</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">물어보길 잘했어, 파트너. 이런 이름 하나가 나중에 시체로 떠오르는</tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">법이지.</tspan></text>
+<text x="36" y="856" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">실제 응답 · 형식만 정리 · 프리셋당 1회 · 2026-12-26</text></g>
+</svg>

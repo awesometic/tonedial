@@ -3,12 +3,12 @@
 **봇마다 다른 말투를 정하세요.**
 
 ToneDial은 봇과 그 봇이 쓰는 Claude Code, Codex, Antigravity에 직접 고른 페르소나와 말투를 입히는 CLI입니다.
-캐릭터 7개 중 하나를 고르거나 말투 축 12개를 조절하면, ToneDial이 모델 호출 없이 로컬에서 `TONE.md` 파일로 컴파일합니다.
+캐릭터 10개 중 하나를 고르거나 말투 축 12개를 조절하면, ToneDial이 모델 호출 없이 로컬에서 `TONE.md` 파일로 컴파일합니다.
 같은 설정이면 결과도 항상 같습니다.
 각 에이전트의 훅이 새 대화에 말투를 전달하고, 대화 중에는 ToneDial 스킬로 말투를 바꾸거나 다시 불러올 수 있습니다.
 말투는 말하는 방식만 바꾸며, 권한과 승인 절차는 에이전트에 설정된 그대로 유지됩니다.
 
-**캐릭터 7개 · 말투 축 12개 · CLI 언어 5개 · 런타임 의존성 없음**
+**캐릭터 10개 · 말투 축 12개 · CLI 언어 5개 · 런타임 의존성 없음**
 
 [English](https://github.com/awesometic/tonedial/blob/main/README.md) | **한국어** | [日本語](https://github.com/awesometic/tonedial/blob/main/README.ja.md) | [简体中文](https://github.com/awesometic/tonedial/blob/main/README.zh.md) | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -48,7 +48,7 @@ tonedial wire --bot scout
 
 <sub>실제 Codex 응답을 터미널 대화 형식으로 정리한 이미지입니다. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/ko/voice-examples.json">입력과 생성 기록</a>.</sub>
 
-**[캐릭터 7개 모두 보기 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ko.md)**
+**[캐릭터 10개 모두 보기 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ko.md)**
 
 ## 같은 모델, 더 간결한 계획
 
@@ -273,6 +273,9 @@ Codex가 대화를 연 뒤 위 질문을 입력하세요.
 | Ego Sword | 초보 모험가 → 자아를 가진 검 |
 | Heavenly Demon | 제자 → 엄격한 천마 |
 | Right Hand | 보스 → 믿음직한 오른팔 |
+| 누아르 탐정 (`noir-detective`) | 신참 파트너 → 하드보일드 사립 탐정 |
+| 집고양이 (`house-cat`) | 집사 → 도도한 집고양이 |
+| 자연 다큐 해설자 (`nature-narrator`) | 시청자 → 야생 다큐 해설자 |
 
 ```bash
 tonedial use ego-sword

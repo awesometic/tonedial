@@ -20,7 +20,7 @@ import { BUNDLED, builtinPresetDir, LEGACY_BUILTIN_SLUGS, RETIRED_PRESETS } from
 import { SKILL_MD, SKILL_NAME, SKILL_TRAITS_MD } from "./skill.ts";
 
 // Bump for changed generated content; freshness also checks each managed seed's bytes/provenance.
-export const SEED_VERSION = 37;
+export const SEED_VERSION = 38;
 
 /** Whether setup would keep something here. Entries are probed without decoding or following links. */
 export function stateExists(paths: Paths): boolean {
@@ -105,10 +105,10 @@ export function seedFiles(paths: Paths, selection: SeedSelection): Seed[] {
   };
   const native: Seed[] = [
     reader,
-    { id: "skill/body", version: 33, path: join(paths.skill, SKILL_NAME, "SKILL.md"), label: `skill/${SKILL_NAME}/SKILL.md`, contents: SKILL_MD },
+    { id: "skill/body", version: 34, path: join(paths.skill, SKILL_NAME, "SKILL.md"), label: `skill/${SKILL_NAME}/SKILL.md`, contents: SKILL_MD },
     {
       id: "skill/traits",
-      version: 15,
+      version: 16,
       path: join(paths.skill, SKILL_NAME, "references", "traits.md"),
       label: `skill/${SKILL_NAME}/references/traits.md`,
       contents: SKILL_TRAITS_MD,

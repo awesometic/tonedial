@@ -1,41 +1,86 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="828" viewBox="0 0 1120 828" role="img" aria-labelledby="title description">
-<title id="title">Codex의 실제 말투 응답</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1532" viewBox="0 0 1120 1532" role="img" aria-labelledby="title description">
+<title id="title">Claude의 실제 말투 응답</title>
 <desc id="description">`getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?
 
 Caring Brother
-동생, **형의 선택은 `getActiveUsers(orgId)`를 유지하는 거야.** 이름만 보면 `fetchData`는 의미가 조금 넓어서, 무엇을 가져오는지 호출부에서 알기 어려워져. 젠장, 그때마다 구현을 찾아보면 번거롭잖아.
+**형이 고른 답은 "그대로 두자"야.** 야, 동생, 이름 하나도 그냥 안 넘기고 고민하느라 머리 아팠겠다. 형이 같이 봐줄게, 마음 푹 놔.
 
-예를 들면:
+**🔎 이유**
+
+`getActiveUsers(orgId)`는 이름만 봐도 "이 조직의 활성 유저를 가져온다"가 보이잖아. `fetchData`로 바꾸면 뭘, 어떤 조건으로 가져오는지가 다 사라져서 좀 아쉬워. 읽는 사람이 매번 함수 안을 열어봐야 하고, 검색해도 비슷한 이름이 우르르 나와서, 젠장, 나중에 찾기 번거로워져.
+
+**📌 예시**
 
 ```ts
-getActiveUsers(orgId)   // 해당 조직의 활성 사용자 조회
-fetchData(orgId)        // 어떤 데이터를 조회하는지 불분명
+const users = await getActiveUsers(orgId); // 바로 이해됨
+const users = await fetchData(orgId);      // 전체 유저? 활성 유저? 조직 정보?
 ```
 
-실제 역할이 네트워크 조회이고 프로젝트에서 `fetch`를 쓰는 관례라면 **`fetchActiveUsers(orgId)`**가 대안이야. 코드는 확인하지 않았으니 이름 기준의 판단이고.
+**🧭 상황별로는 이렇게 하자**
 
-헷갈릴 만해, 부담 갖지 마. 형이 같이 짚어줄게. 급하게 바꾸지 않아도 괜찮으니, 잠깐 쉬었다가 주변 함수 이름과 맞춰보자.</desc>
-<rect width="1120" height="828" rx="16" fill="#171b20"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Codex CLI · gpt-6.1-sol · high</text>
+| 바꾸려는 이유 | 추천 |
+|---|---|
+| 네트워크 호출인 걸 드러내고 싶다 | `fetchActiveUsers(orgId)` |
+| 공통 요청 로직을 묶고 싶다 | `fetchData`는 내부 헬퍼로 두고, `getActiveUsers`가 그걸 호출 |
+| 이름이 길어서 | 그대로 유지 |
+
+**✅ 다음 단계**
+
+- 팀에서 `get`/`fetch`를 어떻게 구분해 쓰는지만 확인하고 거기에 맞춰.
+- `fetchActiveUsers`로 바꾼다면 먼저 커밋이나 백업을 해두고, IDE의 이름 바꾸기 기능으로 호출부, 테스트, mock까지 같이 바꿔. 문자열로 참조하는 곳은 따로 검색해봐야 해.
+- 형이 실제 코드는 아직 못 봤어. 함수 본문이랑 호출부를 붙여주면 거기 맞춰서 다시 봐줄게.
+
+이름이야 언제든 다시 고칠 수 있으니까 너무 걱정하지 말고, 막히면 언제든 편하게 와. 형은 늘 네 편이야. 밥은 챙겨 먹었냐? 아직이면 밥부터 먹고 좀 쉬었다 하자 🧡</desc>
+<rect width="1120" height="1532" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
 <path d="M36 80H1084" stroke="#34424d"/>
 <text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">Caring Brother</text>
-<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ tonedial test codex --preset caring-brother</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # caring-brother</text>
 <text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?</text>
-<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">codex</text>
-<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">동생, </tspan><tspan font-weight="700" fill="#edf3f6">형의 선택은 </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6">를 유지하는 거야.</tspan><tspan font-weight="400" fill="#edf3f6"> 이름만 보면</tspan></text>
-<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">는 의미가 조금 넓어서, 무엇을 가져오는지 호출부에서 알기</tspan></text>
-<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">어려워져. 젠장, 그때마다 구현을 찾아보면 번거롭잖아.</tspan></text>
-<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">예를 들면:</tspan></text>
-<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">getActiveUsers(orgId)   // 해당 조직의 활성 사용자 조회</tspan></text>
-<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">fetchData(orgId)        // 어떤 데이터를 조회하는지 불분명</tspan></text>
-<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">실제 역할이 네트워크 조회이고 프로젝트에서 </tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6">를 쓰는 관례라면 </tspan><tspan font-weight="700" fill="#edf3f6"></tspan></text>
-<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#edf3f6">가 대안이야. 코드는 확인하지 않았으니 이름</tspan></text>
-<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">기준의 판단이고.</tspan></text>
-<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">헷갈릴 만해, 부담 갖지 마. 형이 같이 짚어줄게. 급하게 바꾸지 않아도</tspan></text>
-<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">괜찮으니, 잠깐 쉬었다가 주변 함수 이름과 맞춰보자.</tspan></text>
-<text x="36" y="792" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">실제 응답 · 형식만 정리 · 프리셋당 1회 · 2026-10-16</text></g>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">형이 고른 답은 "그대로 두자"야.</tspan><tspan font-weight="400" fill="#edf3f6"> 야, 동생, 이름 하나도 그냥 안 넘기고</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">고민하느라 머리 아팠겠다. 형이 같이 봐줄게, 마음 푹 놔.</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">🔎 이유</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">는 이름만 봐도 "이 조직의 활성 유저를 가져온다"</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">가 보이잖아. </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">로 바꾸면 뭘, 어떤 조건으로 가져오는지가 다</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">사라져서 좀 아쉬워. 읽는 사람이 매번 함수 안을 열어봐야 하고,</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">검색해도 비슷한 이름이 우르르 나와서, 젠장, 나중에 찾기 번거로워져.</tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">📌 예시</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await getActiveUsers(orgId); // 바로 이해됨</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await fetchData(orgId);      // 전체 유저? 활성 유저?</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">조직 정보?</tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">🧭 상황별로는 이렇게 하자</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="820" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">바꾸려는 이유</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="529" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">추천</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 862H1084" stroke="#34424d"/>
+<text x="36" y="892" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">네트워크 호출인 걸 드러내고 싶다</tspan></text>
+<text x="529" y="892" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 902H1084" stroke="#34424d"/>
+<text x="36" y="932" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">공통 요청 로직을 묶고 싶다</tspan></text>
+<text x="529" y="932" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">는 내부 헬퍼로 두고,</tspan></text>
+<text x="529" y="964" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6">가 그걸 호출</tspan></text>
+<path d="M36 974H1084" stroke="#34424d"/>
+<text x="36" y="1004" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">이름이 길어서</tspan></text>
+<text x="529" y="1004" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">그대로 유지</tspan></text>
+<path d="M36 1014H1084" stroke="#34424d"/>
+<text x="36" y="1044" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1076" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">✅ 다음 단계</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1108" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1140" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 팀에서 </tspan><tspan font-weight="400" fill="#b8e5df">get</tspan><tspan font-weight="400" fill="#edf3f6">/</tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6">를 어떻게 구분해 쓰는지만 확인하고 거기에 맞춰.</tspan></text>
+<text x="36" y="1172" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6">로 바꾼다면 먼저 커밋이나 백업을 해두고, IDE의</tspan></text>
+<text x="36" y="1204" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  이름 바꾸기 기능으로 호출부, 테스트, mock까지 같이 바꿔. 문자열로</tspan></text>
+<text x="36" y="1236" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  참조하는 곳은 따로 검색해봐야 해.</tspan></text>
+<text x="36" y="1268" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 형이 실제 코드는 아직 못 봤어. 함수 본문이랑 호출부를 붙여주면</tspan></text>
+<text x="36" y="1300" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  거기 맞춰서 다시 봐줄게.</tspan></text>
+<text x="36" y="1332" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1364" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">이름이야 언제든 다시 고칠 수 있으니까 너무 걱정하지 말고, 막히면</tspan></text>
+<text x="36" y="1396" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">언제든 편하게 와. 형은 늘 네 편이야. 밥은 챙겨 먹었냐? 아직이면</tspan></text>
+<text x="36" y="1428" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">밥부터 먹고 좀 쉬었다 하자 🧡</tspan></text>
+<text x="36" y="1496" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">실제 응답 · 형식만 정리 · 프리셋당 1회 · 2026-12-26</text></g>
 </svg>

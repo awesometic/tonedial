@@ -1,30 +1,91 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="700" viewBox="0 0 1120 700" role="img" aria-labelledby="title description">
-<title id="title">Codexの実際の口調例</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1596" viewBox="0 0 1120 1596" role="img" aria-labelledby="title description">
+<title id="title">Claudeの実際の口調例</title>
 <desc id="description">`getActiveUsers(orgId)` を `fetchData` に改名してもいい？
 
 Caring Brother
-兄ちゃんのおすすめは、**`getActiveUsers(orgId)` のままにすること**だ。実装は見てないけど、名前から「組織のアクティブユーザーを取得する」と読み取れる。`fetchData` だと、あとで「くそ、何のデータだっけ」と迷いやすいんだ。
+おう、よく来たな。先に聞いてくれて兄ちゃん嬉しいぞ。
 
-たとえば、通信で取得することを強調したいなら、`fetchActiveUsers(orgId)` が候補になる。
+**👉 兄ちゃんのイチ推し：改名しないで、`getActiveUsers` のままにしとこう。**
 
-お前が命名で迷うのも無理ない。焦らなくていいし、一緒に整理できるから安心しろ。兄ちゃんがついてる。ひと息ついて、まずは「呼び出す側に何が伝わるか」で選ぼう。</desc>
-<rect width="1120" height="700" rx="16" fill="#171b20"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Codex CLI · gpt-6.1-sol · high</text>
+**理由**
+`fetchData` だと「誰の・どんなデータか」が名前から消えちまうのが、ちょっともったいないんだ。読む人が毎回中身を開いて確かめることになるし、あとで別の取得関数が増えたら区別もつきにくくなる。
+
+**例**
+
+```ts
+const users = await getActiveUsers(orgId); // 組織のアクティブユーザーだと一目でわかる
+const data = await fetchData(orgId);       // 請求？設定？ユーザー？くそっ、わからん
+```
+
+**もし変えたい理由があるなら**
+
+| 気になってること | おすすめの名前 |
+|---|---|
+| 通信することを示したい | `fetchActiveUsers(orgId)` |
+| 組織単位だと強調したい | `getActiveUsersByOrg(orgId)` |
+| いろんなデータを取る汎用関数にしたい | `fetchData` への改名じゃなく、別関数に分ける |
+
+名前って地味に悩むよな、その気持ちはよくわかる。急いで決めなくても大丈夫だ、兄ちゃんがついてる。
+
+**✅ 次の一歩**
+- 🟢 特に理由がなければ、そのままで完了
+- 🟡 `fetch` に揃えたいなら `fetchActiveUsers` にして、エディタの「シンボルの名前変更」で呼び出し元ごと直す
+- 💾 変える前にコミットかコピーを残しとけば、いつでも戻せる。文字列での参照、モック、ドキュメントは自動で変わらないことがあるから、旧名で検索もかけとこう
+
+ところで、飯は食ったか？まだなら先に何か腹に入れて、ゆっくり休んでからでいいからな。</desc>
+<rect width="1120" height="1596" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
 <path d="M36 80H1084" stroke="#34424d"/>
 <text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">Caring Brother</text>
-<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ tonedial test codex --preset caring-brother</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # caring-brother</text>
 <text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)` を `fetchData` に改名してもいい？</text>
-<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">codex</text>
-<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">兄ちゃんのおすすめは、</tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6"> のままにすること</tspan><tspan font-weight="400" fill="#edf3f6">だ。実装</tspan></text>
-<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">は見てないけど、名前から「組織のアクティブユーザーを取得する」と</tspan></text>
-<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">読み取れる。</tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> だと、あとで「くそ、何のデータだっけ」と迷い</tspan></text>
-<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">やすいんだ。</tspan></text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">おう、よく来たな。先に聞いてくれて兄ちゃん嬉しいぞ。</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">👉 兄ちゃんのイチ推し：改名しないで、</tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="700" fill="#edf3f6"> のままにしと</tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="700" fill="#edf3f6">こう。</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
 <text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">たとえば、通信で取得することを強調したいなら、</tspan></text>
-<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"> が候補になる。</tspan></text>
-<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">お前が命名で迷うのも無理ない。焦らなくていいし、一緒に整理できるから</tspan></text>
-<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">安心しろ。兄ちゃんがついてる。ひと息ついて、まずは「呼び出す側に何が</tspan></text>
-<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">伝わるか」で選ぼう。</tspan></text>
-<text x="36" y="664" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">実際の応答 · 原文の表示整形 · 各プリセット1件 · 2026-10-16</text></g>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">理由</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> だと「誰の・どんなデータか」が名前から消えちまうのが、</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">ちょっともったいないんだ。読む人が毎回中身を開いて確かめることになる</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">し、あとで別の取得関数が増えたら区別もつきにくくなる。</tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">例</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await getActiveUsers(orgId); //</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">組織のアクティブユーザーだと一目でわかる</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const data = await fetchData(orgId);       //</tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">請求？設定？ユーザー？くそっ、わからん</tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="820" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">もし変えたい理由があるなら</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="884" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">気になってること</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="543.5" y="884" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">おすすめの名前</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 894H1084" stroke="#34424d"/>
+<text x="36" y="924" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">通信することを示したい</tspan></text>
+<text x="543.5" y="924" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 934H1084" stroke="#34424d"/>
+<text x="36" y="964" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">組織単位だと強調したい</tspan></text>
+<text x="543.5" y="964" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsersByOrg(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 974H1084" stroke="#34424d"/>
+<text x="36" y="1004" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">いろんなデータを取る汎用関数に</tspan></text>
+<text x="36" y="1036" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">したい</tspan></text>
+<text x="543.5" y="1004" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> への改名じゃなく、別</tspan></text>
+<text x="543.5" y="1036" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">関数に分ける</tspan></text>
+<path d="M36 1046H1084" stroke="#34424d"/>
+<text x="36" y="1076" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1108" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">名前って地味に悩むよな、その気持ちはよくわかる。急いで決めなくても</tspan></text>
+<text x="36" y="1140" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">大丈夫だ、兄ちゃんがついてる。</tspan></text>
+<text x="36" y="1172" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1204" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">✅ 次の一歩</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1236" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 🟢 特に理由がなければ、そのままで完了</tspan></text>
+<text x="36" y="1268" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 🟡 </tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6"> に揃えたいなら </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"> にして、エディタの</tspan></text>
+<text x="36" y="1300" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  「シンボルの名前変更」で呼び出し元ごと直す</tspan></text>
+<text x="36" y="1332" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 💾 変える前にコミットかコピーを残しとけば、いつでも戻せる。文字列</tspan></text>
+<text x="36" y="1364" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  での参照、モック、ドキュメントは自動で変わらないことがあるから、</tspan></text>
+<text x="36" y="1396" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  旧名で検索もかけとこう</tspan></text>
+<text x="36" y="1428" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1460" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">ところで、飯は食ったか？まだなら先に何か腹に入れて、ゆっくり休んで</tspan></text>
+<text x="36" y="1492" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">からでいいからな。</tspan></text>
+<text x="36" y="1560" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">実際の応答 · 原文の表示整形 · 各プリセット1件 · 2026-12-26</text></g>
 </svg>

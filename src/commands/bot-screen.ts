@@ -114,7 +114,7 @@ async function choosePreset(ctx: Ctx, state: BotState, row: Row, start: string |
     });
     body.push(...options.map(({ label }, index) => ({ item: presets.length + index, line: mark(presets.length + index, truncate(label, ui.width - 2)) })));
     const preset = presets[selected];
-    const summary = preset ? copy.presets[preset.slug] ?? (preset.settings?.persona.agent ? humanText(preset.settings.persona.agent) : "") : options[selected - presets.length]!.note;
+    const summary = preset ? (preset.bundled ? copy.presets[preset.slug] : undefined) ?? (preset.settings?.persona.agent ? humanText(preset.settings.persona.agent) : "") : options[selected - presets.length]!.note;
     return {
       head: [heading(ui, row.name), ...(row.folder === null ? [] : [pathLine(ui, row.folder)]),
         ...(starting ? para(ui, t.bots.startFrom, ui.bold) : where.length ? para(ui, where.join(" · ")) : []), "",

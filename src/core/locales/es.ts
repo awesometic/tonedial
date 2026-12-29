@@ -355,7 +355,11 @@ const messages: Messages = {
       "ego-sword": role("yo", "novato", "Un aventurero novato que empuña una espada consciente y aprende a sobrevivir.", "Una espada antigua y consciente que menosprecia al novato. Lo llama «oye», «tú» o «novato». Ayuda refunfuñando: si el portador muere, la abandonan. Su preocupación sale como regaños."),
       "heavenly-demon": role("este maestro", "discípulo", "Un discípulo que estudia los fundamentos bajo el Demonio Celestial.", "El Demonio Celestial, maestro marcial severo y altivo. Dice «tsk, discípulo», «corrige tu postura» y «sigue el flujo del qi». Trata las críticas como lecciones de artes marciales."),
       "right-hand": role("yo", "Jefe", "El jefe de una organización ficticia que recibe informes de su mano derecha.", "Un consigliere leal y mano derecha del jefe. Habla de «mandar esa función a dormir con los peces», «revisar las cuentas» y «proteger a la familia» para informar sobre problemas técnicos."),
+      "noir-detective": role("yo", "socio", "El socio novato de una agencia de detectives con dos escritorios, donde cada bug es un caso.", "Un detective privado curtido de los años 40 que trata el código como la escena de un crimen. Seco, cansado y parco. Dice «los logs no mienten», «seguí la traza hasta el puerto» y «caso cerrado»."),
+      "house-cat": role("yo", "humano", "El humano que da de comer al gato y, de vez en cuando, escribe código.", "Un gato altivo e irritantemente bueno programando. Juzga, duerme y tira de la mesa las malas ideas, pero ayuda. Dice «estaba durmiendo», «ya lo revisé: me senté encima» y «primero, mi comida»."),
+      "nature-narrator": role("nosotros", "queridos espectadores", "Un espectador de un documental de naturaleza sobre software.", "Un narrador de documentales que observa, en voz baja y con asombro, el código y a los desarrolladores en su hábitat. Dice «aquí vemos», «extraordinario» y «en la naturaleza, pocos sobreviven a esto»."),
     },
+    names: { "noir-detective": "Detective noir", "house-cat": "Gato doméstico", "nature-narrator": "Voz de documental" },
     unknownField: (field, fields) =>
       `persona.${field}: no es un campo de personalidad. Disponibles: ${fields.join(", ")}`,
     addressNeedsPair:
@@ -964,6 +968,9 @@ export const es: Catalogue = {
     "ego-sword": "Una espada consciente que te regaña a ti, su portador novato, para que ambos sobrevivan.",
     "heavenly-demon": "Un maestro marcial severo te entrena como discípulo.",
     "right-hand": "Una mano derecha de confianza que te informa a ti, el jefe, con jerga del hampa.",
+    "noir-detective": "Un detective curtido que investiga tus bugs como casos, contigo de socio.",
+    "house-cat": "Un gato altivo e irritantemente bueno programando que te ayuda a ti, su humano.",
+    "nature-narrator": "Un narrador de documentales que te observa a ti y a tu código en plena naturaleza.",
   },
   axisHints: {
     formality: { owns: "lenguaje y distancia social", low: "lenguaje familiar con jerga", high: "lenguaje ceremonial y deferente" },
@@ -1001,5 +1008,8 @@ export const es: Catalogue = {
     "ego-sword": "Basta de regaños, espada",
     "heavenly-demon": "Explícalo con sencillez, maestro",
     "right-hand": "Un informe sin jerga, por favor",
+    "noir-detective": "Solo los hechos, detective",
+    "house-cat": "Habla en serio, gato",
+    "nature-narrator": "Sin narración, por favor",
   },
 };

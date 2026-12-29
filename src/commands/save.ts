@@ -3,7 +3,7 @@
 import type { CommandResult, Ctx } from "../cli.ts";
 import { AXIS_DEFAULT, AXIS_ORDER, type Axes, type Level } from "../core/anchors.ts";
 import { ConfigError, type Config } from "../core/config.ts";
-import { BUNDLED, PRESET_SCHEMA, SLUG_PATTERN, preparePresetWrite, presetSettings, resolvePreset, slugify, type Preset, type PresetEntry } from "../core/presets.ts";
+import { PRESET_SCHEMA, SLUG_PATTERN, preparePresetWrite, presetSettings, resolvePreset, slugify, type Preset, type PresetEntry } from "../core/presets.ts";
 import { artifactSize, humanText, nextStep } from "../ui/format.ts";
 import { cells, truncate, wrap } from "../ui/width.ts";
 import { applyPlanned, contextCapWarnings, planArtifact, planTone, scopeLines, scopeNotes, serializeTone } from "./compile.ts";
@@ -25,8 +25,7 @@ export async function runSave(ctx: Ctx, args: string[]): Promise<CommandResult> 
   const selected = ctx.flags.slug ?? state.config.preset;
   const existing = !displayName && selected ? resolvePreset(ctx.paths.presets, selected, ctx.t) : null;
   // `--slug` alone updates what is saved there; naming nothing saved needs a name to create it.
-  if (!displayName && ctx.flags.slug && existing === null && SLUG_PATTERN.test(ctx.flags.slug) &&
-      !BUNDLED.some((p) => p.slug === ctx.flags.slug)) {
+  if (!displayName && ctx.flags.slug && existing === null && SLUG_PATTERN.test(ctx.flags.slug)) {
     throw new ConfigError(ctx.t.preset.saveSlugUnknown(ctx.flags.slug));
   }
   return savePreset(ctx, displayName || existing?.preset.displayName || "", state,
@@ -44,7 +43,7 @@ export function planPresetSave(
 
   const slug = options.slug ?? ctx.flags.slug ?? slugify(displayName, ctx.t);
   if (!SLUG_PATTERN.test(slug)) throw new ConfigError(ctx.t.preset.noSlug(slug));
-  if (BUNDLED.some((p) => p.slug === slug)) {
+  if (resolvePreset(ctx.paths.presets, slug, ctx.t)?.source === "bundled") {
     throw new ConfigError(`${ctx.t.preset.bundledSlug(slug)}\n${ctx.t.preset.saveAsNew}`);
   }
 

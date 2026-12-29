@@ -72,7 +72,7 @@ test("installed benchmark plans five fixed tasks in each request language withou
     const data = JSON.parse(defaults.stdout);
     assert.deepEqual(data.prompts, ["S12-diagnose", "S13-review", "S14-fix", "S15-log", "S16-handoff"].map(id => `${id}-${language}`));
     assert.equal(data.requestLanguage, language);
-    assert.equal(data.suite, `official-presets-${language}-v2`);
+    assert.equal(data.suite, `official-presets-${language}-v3`);
     assert.equal(data.schema, 3);
     assert.equal(data.repeats, 2);
     assert.equal(data.captures, 20);
@@ -80,7 +80,7 @@ test("installed benchmark plans five fixed tasks in each request language withou
     assert.equal(data.launched, false);
     assert.equal(data.artifacts, undefined);
     const override = invoke([...selected, "--request-language", "en", "--dry-run", "--json"]);
-    assert.equal(JSON.parse(override.stdout).suite, "official-presets-en-v2");
+    assert.equal(JSON.parse(override.stdout).suite, "official-presets-en-v3");
     const human = invoke([...selected, "--request-language", language, "--dry-run"]);
     assert.equal(human.status, 0, human.stderr);
     assert.match(human.stdout, new RegExp(data.suite));
@@ -89,10 +89,25 @@ test("installed benchmark plans five fixed tasks in each request language withou
     assert.equal(readFileSync(configPath, "utf8"), serializeConfig(config));
   }
   const all = JSON.parse(invoke(["--presets", "all", "--models", "gpt-6.2-astra", "--json"]).stdout);
-  assert.equal(all.presets.length, 7);
-  assert.equal(all.captures, 80);
+  assert.equal(all.presets.length, 10);
+  assert.equal(all.captures, 110);
   assert.equal(existsSync(calls), false);
   assert.equal(existsSync(benchmarks), false, "plan, dry-run and JSON write nothing");
+});
+
+test("the v3 suites keep every v2 condition and change only the preset artifacts", () => {
+  const read = (version: string, language: string) => JSON.parse(readFileSync(
+    new URL(`../src/benchmark/suites/official-${version}-${language}.json`, import.meta.url), "utf8"));
+  for (const language of LANGUAGES) {
+    const { suite: before, presets: old, ...conditions } = read("v2", language);
+    const { suite: after, presets, ...current } = read("v3", language);
+    assert.deepEqual([before, after], [`official-presets-${language}-v2`, `official-presets-${language}-v3`]);
+    assert.deepEqual(current, conditions);
+    const hashes = new Map<string, string>(presets);
+    const changed = old.filter(([slug, hash]: [string, string]) => hashes.get(slug) !== hash).map(([slug]: [string]) => slug);
+    // Only an unchanged artifact stays comparable across the two suites.
+    assert.deepEqual(changed, [...language === "en" ? ["caring-brother"] : [], "bratty-kid", "eager-sycophant"], language);
+  }
 });
 
 test("a script launcher is refused before version checks while planning still works", t => {

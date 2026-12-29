@@ -1904,10 +1904,17 @@ test("packing builds first, so a stale dist cannot be published", async () => {
     );
   }
   for (const language of ["en", "ko", "ja", "zh", "es"]) {
-    const path = `benchmark/suites/official-v2-${language}.json`;
+    const path = `benchmark/suites/official-v3-${language}.json`;
     assert.ok(listed[0]!.files.some(file => file.path === `dist/${path}`));
     assert.deepEqual(readFileSync(join(unbuilt, "dist", path)), readFileSync(join(unbuilt, "src", path)));
   }
+  // A suite left by an earlier build must not ship beside the current one.
+  const suites = join(unbuilt, "dist", "benchmark", "suites");
+  const current = readdirSync(suites);
+  writeFileSync(join(suites, "official-v2-en.json"), "{}\n");
+  execFileSync(process.execPath, [join(unbuilt, "scripts", "benchmark-assets.ts")]);
+  assert.deepEqual(readdirSync(suites), current);
+  assert.equal(current.length, 5);
 });
 
 test("the published package carries what the CLI needs, and none of the harness", async () => {

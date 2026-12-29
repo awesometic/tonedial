@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1156" height="764" viewBox="0 0 1156 764" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="764" viewBox="0 0 1170 764" role="img" aria-labelledby="title description">
 <title id="title">ToneDial screen (en · get)</title>
 <desc id="description">  formality          1
   verbosity          4
@@ -18,13 +18,13 @@
   language           en
   persona.age        —
   persona.gender     —
-  persona.self_ref   your big brother
-  persona.user_ref   little sibling
+  persona.self_ref   I
+  persona.user_ref   kiddo
   persona.note       —
   persona.user       A younger sibling sharing problems with an older brother.
   persona.agent      A caring older brother who helps his sibling through
-                     problems. Familiar expressions include 'hey, little
-                     sibling' and 'your big brother has your back'.
+                     problems. Expressions include 'hey, kiddo', 'I've got you'
+                     and 'we'll sort this out'.
 </desc>
 <rect width="100%" height="100%" rx="16" fill="#171b20"/>
 <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui" font-size="22"><text x="60" y="48" fill="#edf3f6" font-weight="400" opacity="1">formality</text>
@@ -64,15 +64,15 @@
 <text x="60" y="524" fill="#edf3f6" font-weight="400" opacity="1">persona.gender</text>
 <text x="326" y="524" fill="#edf3f6" font-weight="400" opacity="1">—</text>
 <text x="60" y="552" fill="#edf3f6" font-weight="400" opacity="1">persona.self_ref</text>
-<text x="326" y="552" fill="#edf3f6" font-weight="400" opacity="1">your big brother</text>
+<text x="326" y="552" fill="#edf3f6" font-weight="400" opacity="1">I</text>
 <text x="60" y="580" fill="#edf3f6" font-weight="400" opacity="1">persona.user_ref</text>
-<text x="326" y="580" fill="#edf3f6" font-weight="400" opacity="1">little sibling</text>
+<text x="326" y="580" fill="#edf3f6" font-weight="400" opacity="1">kiddo</text>
 <text x="60" y="608" fill="#edf3f6" font-weight="400" opacity="1">persona.note</text>
 <text x="326" y="608" fill="#edf3f6" font-weight="400" opacity="1">—</text>
 <text x="60" y="636" fill="#edf3f6" font-weight="400" opacity="1">persona.user</text>
 <text x="326" y="636" fill="#edf3f6" font-weight="400" opacity="1">A younger sibling sharing problems with an older brother.</text>
 <text x="60" y="664" fill="#edf3f6" font-weight="400" opacity="1">persona.agent</text>
 <text x="326" y="664" fill="#edf3f6" font-weight="400" opacity="1">A caring older brother who helps his sibling through</text>
-<text x="326" y="692" fill="#edf3f6" font-weight="400" opacity="1">problems. Familiar expressions include 'hey, little</text>
-<text x="326" y="720" fill="#edf3f6" font-weight="400" opacity="1">sibling' and 'your big brother has your back'.</text></g>
+<text x="326" y="692" fill="#edf3f6" font-weight="400" opacity="1">problems. Expressions include 'hey, kiddo', 'I've got you'</text>
+<text x="326" y="720" fill="#edf3f6" font-weight="400" opacity="1">and 'we'll sort this out'.</text></g>
 </svg>

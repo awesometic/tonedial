@@ -2,7 +2,7 @@ status: 0
 --- stdout --- [bytes=325; endsWithNewline=true]
 ToneDial · benchmark
 
-  official-presets-en-v2 · 20 planned sessions
+  official-presets-en-v3 · 20 planned sessions
   caring-brother
   gpt-6.2-astra
   <ROOT>/state/benchmarks/<DATE>

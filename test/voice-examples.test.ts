@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-import type { Config } from "../src/core/compile.ts";
+import { compile, type Config } from "../src/core/compile.ts";
 import { assertRecordedTone } from "./support/recorded-tone.ts";
 import { AXIS_ORDER } from "../src/core/anchors.ts";
 import { BUNDLED, localizedPreset } from "../src/core/presets.ts";
@@ -21,6 +21,7 @@ const quote = (text: string) => text.split("\n").map(line => line ? "> " + line 
 
 type Reply = {
   preset: string;
+  displayName: string;
   input: Config;
   tone: string;
   toneSha256: string;
@@ -48,6 +49,42 @@ type Reply = {
     questionSha256: string;
   };
 };
+
+/** Replies recorded through `claude -p`; every other reply keeps its native Codex evidence. */
+const PRINTED = ["caring-brother", "bratty-kid", "eager-sycophant", "noir-detective", "house-cat", "nature-narrator"];
+type PrintedReply = Pick<Reply, "preset" | "input" | "tone" | "toneSha256" | "text" | "responseSha256" | "samples"> & {
+  capture: {
+    delivery: string; client: string; clientVersion: string; model: string; recordedOn: string;
+    questionSha256: string; systemPromptSha256: string; stdoutSha256: string; exit: number;
+    invocation: string[]; hookActivationVerified: boolean; adherenceScored: boolean; limits: string[];
+  };
+};
+
+function assertPrintedReply(reply: PrintedReply, question: string): void {
+  const { capture } = reply;
+  assert.equal(capture.delivery, "claude-print-append-system-prompt");
+  assert.equal(capture.client, "Claude Code");
+  assert.equal(capture.clientVersion, "2.1.354");
+  assert.equal(capture.model, "claude-opus-5-6");
+  assert.match(capture.recordedOn, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(capture.questionSha256, hash(question));
+  assert.deepEqual(capture.invocation, ["claude", "-p", "<question>", "--model", capture.model, "--setting-sources", "",
+    "--strict-mcp-config", "--tools", "", "--append-system-prompt", "<TONE.md without its final newline>", "--no-session-persistence"]);
+  assert.equal(capture.exit, 0);
+  assert.equal(capture.hookActivationVerified, false);
+  assert.equal(capture.adherenceScored, false);
+  assert.ok(capture.limits.length > 0);
+  // The CLI prints one final newline after the reply, and the sampler dropped the artifact's.
+  assert.equal(capture.stdoutSha256, hash(`${reply.text}\n`));
+  assert.ok(reply.tone.endsWith("\n"));
+  assert.equal(capture.systemPromptSha256, hash(reply.tone.slice(0, -1)));
+  assert.equal(compile(reply.input), reply.tone);
+  assert.ok(reply.input.axes.profanity < 4 && reply.input.axes.critique < 5, "a single print turn cannot carry an intensity approval");
+  for (const key of Object.keys(reply)) {
+    assert.doesNotMatch(key, /^(?:native|opening|preQuestion|intensityApproval|agentMessage|toolCalls|stateAndTarget)/,
+      `${reply.preset}: a print reply must not claim interactive evidence`);
+  }
+}
 
 function expectedNativeTurnCount(reply: Reply): number {
   const axisRequestsApproval = reply.input.axes.profanity >= 4 || reply.input.axes.critique === 5;
@@ -80,7 +117,23 @@ function assertRecapture(reply: Reply, question: string): void {
   assert.equal(hash(reply.openingResponseText), reply.openingResponseSha256);
 }
 
-type Recipe = Omit<Reply, "preset"> & {
+/** The retained Codex evidence: opening, optional approval and question as separate interactive turns. */
+function assertNativeReply(reply: Reply, question: string): void {
+  if (reply.capture) assertRecapture(reply, question);
+  assert.equal(Object.hasOwn(reply, "failedBeforeCompletion"), false, "current batch must not retain stale attempt counters");
+  assert.equal(reply.nativeExit, 0);
+  assert.equal(reply.toolCallsObserved, 0);
+  assert.equal(reply.stateAndTargetUnchanged, true);
+  assert.equal(reply.nativeTurnCount, expectedNativeTurnCount(reply));
+  assert.equal(reply.agentMessageSha256, reply.responseSha256);
+  assert.equal(hash(reply.openingResponseText), reply.openingResponseSha256);
+  assert.deepEqual(reply.preQuestionResponseSha256, reply.preQuestionResponses.map(hash));
+  assert.equal(reply.preQuestionResponses.length, reply.nativeTurnCount! - 1);
+  assert.equal(reply.preQuestionResponses[0], reply.openingResponseText);
+  assertRecordedTone(reply.input, reply.tone);
+}
+
+type Recipe = Omit<Reply, "preset" | "displayName"> & {
   slug: string;
   title: string;
   description: string;
@@ -137,7 +190,7 @@ for (const language of LANGUAGES) {
     assert.equal(initialized.status, 0, initialized.stdout + initialized.stderr);
     for (const recipe of data.recipes) {
       if (recipe.capture) {
-        assertRecapture({ ...recipe, preset: recipe.slug }, data.question);
+        assertRecapture({ ...recipe, preset: recipe.slug, displayName: recipe.title }, data.question);
       }
       assert.equal(recipe.samples, 1);
       assert.equal(Object.hasOwn(recipe, "failedBeforeCompletion"), false, "current batch must not retain stale attempt counters");
@@ -146,7 +199,7 @@ for (const language of LANGUAGES) {
       assert.equal(recipe.stateAndTargetUnchanged, true);
       assert.equal(recipe.nativeModel, data.model);
       assert.equal(recipe.nativeReasoningEffort, data.reasoningEffort);
-      assert.equal(recipe.nativeTurnCount, expectedNativeTurnCount({ ...recipe, preset: recipe.slug }),
+      assert.equal(recipe.nativeTurnCount, expectedNativeTurnCount({ ...recipe, preset: recipe.slug, displayName: recipe.title }),
         "native session must contain the opening, optional intensity approval and separate question");
       if (language === "ko" && recipe.slug === "vibe-coder") assert.equal(recipe.input.persona?.address?.user_ref, "사장님");
       if (language === "ko" && recipe.slug === "rough-but-reliable") assert.equal(recipe.input.persona?.address?.user_ref, "야");
@@ -181,15 +234,18 @@ for (const language of LANGUAGES) {
     }
   });
 
-  test("recorded " + language + " examples preserve seven native replies and feature only two roles", () => {
+  test("recorded " + language + " examples preserve every bundled reply with its own route and feature only two roles", () => {
     const dir = join(root, "docs/media/readme", language);
     const data = JSON.parse(readFileSync(join(dir, "voice-examples.json"), "utf8")) as {
       kind: string; language: string; question: string; questionSha256: string; recordedOn: string;
       model: string; reasoningEffort: string; client: string; clientVersion: string; productRevision: string;
       candidateSourceSha256: string; candidateRuntimeSha256: string; delivery: string;
-      hookActivationVerified: boolean; adherenceScored: boolean; featured: string[]; replies: Reply[];
+      hookActivationVerified: boolean; adherenceScored: boolean; featured: string[]; topLevelCapturePresets: string[]; replies: Reply[];
     };
-    assert.equal(data.kind, "recorded-native-replies");
+    assert.equal(data.kind, "recorded-replies");
+    assert.deepEqual(data.topLevelCapturePresets, data.replies.filter(reply => !reply.capture).map(reply => reply.preset),
+      "top-level capture metadata must name exactly the replies it describes");
+    assert.deepEqual(data.topLevelCapturePresets, BUNDLED.map(preset => preset.slug).filter(slug => !PRINTED.includes(slug)));
     assert.equal(data.language, language);
     assert.equal(data.delivery, "tonedial-test-native-interactive");
     assert.equal(data.model, "gpt-6.1-sol");
@@ -206,39 +262,37 @@ for (const language of LANGUAGES) {
     const pageName = language === "en" ? "EXAMPLES.md" : `EXAMPLES.${language}.md`;
     const page = readFileSync(join(root, "docs", pageName), "utf8");
     assert.equal((page.match(/<img src=/g) ?? []).length, data.replies.length, "each preset needs its own visible conversation image");
+    assert.doesNotMatch(JSON.stringify(data), /\/Users\/|\/private\/|\/tmp\//);
     for (const reply of data.replies) {
-      if (reply.capture) assertRecapture(reply, data.question);
+      const printed = PRINTED.includes(reply.preset);
       assert.equal(reply.samples, 1);
-      assert.equal(Object.hasOwn(reply, "failedBeforeCompletion"), false, "current batch must not retain stale attempt counters");
-      assert.equal(reply.nativeExit, 0);
-      assert.equal(reply.toolCallsObserved, 0);
-      assert.equal(reply.stateAndTargetUnchanged, true);
-      assert.equal(reply.nativeTurnCount, expectedNativeTurnCount(reply));
+      if (printed) assertPrintedReply(reply as unknown as PrintedReply, data.question);
+      else assertNativeReply(reply, data.question);
       assert.ok(reply.text.trim());
       assert.equal(hash(reply.text), reply.responseSha256);
-      assert.equal(reply.agentMessageSha256, reply.responseSha256);
-      assert.equal(hash(reply.openingResponseText), reply.openingResponseSha256);
-      assert.deepEqual(reply.preQuestionResponseSha256, reply.preQuestionResponses.map(hash));
-      assert.equal(reply.preQuestionResponses.length, reply.nativeTurnCount! - 1);
-      assert.equal(reply.preQuestionResponses[0], reply.openingResponseText);
       assert.equal(hash(reply.tone), reply.toneSha256);
-      assertRecordedTone(reply.input, reply.tone);
       const preset = localizedPreset(BUNDLED.find(preset => preset.slug === reply.preset)!, catalogue(language).cli);
       assert.deepEqual(reply.input.persona, preset.settings!.persona);
+      if (["noir-detective", "house-cat", "nature-narrator"].includes(reply.preset)) {
+        assert.equal(reply.displayName, preset.displayName, "use the locale's own profile name");
+      }
       assert.ok(page.includes(quote(reply.text)), reply.preset + ": page changed or omitted the native response");
       const imageName = `voice-${reply.preset}.svg`;
       assert.ok(page.includes(`https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/${language}/${imageName}`), reply.preset + ": gallery image missing");
       const single = spawnSync(process.execPath, [join(root, "scripts/voice-svg.ts"), language, reply.preset], { cwd: root, encoding: "utf8" });
       assert.equal(single.status, 0, single.stderr);
       assert.equal(single.stdout, readFileSync(join(dir, imageName), "utf8"));
+      assert.ok(single.stdout.includes(`>${escape(reply.displayName)}</text>`), "the image shows the recorded profile name");
       const renderedOn = reply.capture?.recordedOn ?? data.recordedOn;
       assert.ok(single.stdout.includes(renderedOn), "use each reply's actual recording date");
-      assert.ok(single.stdout.includes(`$ tonedial test codex --preset ${reply.preset}`));
+      assert.equal(single.stdout.includes(`$ tonedial test codex --preset ${reply.preset}`), !printed, "only native previews show the preview command");
+      assert.equal(single.stdout.includes(`$ claude -p --append-system-prompt`), printed, "print replies show their actual route");
+      assert.equal(single.stdout.includes("Codex"), !printed, "each image names its own client");
       assert.ok(single.stdout.includes(escape(data.question)));
       assert.ok(single.stdout.includes("&gt; "));
       const svgLines = single.stdout.split("\n");
       const visibleResponse = svgLines.slice(
-        svgLines.findIndex(line => line.includes(">codex</text>")) + 1,
+        svgLines.findIndex(line => line.includes(printed ? ">claude</text>" : ">codex</text>")) + 1,
         svgLines.findLastIndex(line => line.startsWith("<text") && line.includes(renderedOn)),
       );
       for (const match of reply.text.matchAll(/`([^`\n]+)`/gu)) {
@@ -291,7 +345,7 @@ test("the public batch preserves the invalid approval order instead of treating 
     { language: "zh", preset: "heavenly-demon", order: "approval-before-naming" },
   ]);
   assert.equal(named, 9);
-  assert.equal(ordinary, 40);
+  assert.equal(ordinary, 25);
 });
 
 test("the public batch exposes candidate and before/after manifests for its provenance claims", () => {
@@ -320,7 +374,9 @@ test("the public batch exposes candidate and before/after manifests for its prov
     for (const file of ["voice-examples.json", "use-cases.json"]) {
       const data = JSON.parse(readFileSync(join(root, "docs/media/readme", language, file), "utf8"));
       assert.equal(data.captureManifest, "docs/media/readme/capture-v7-manifest.json");
-      for (const record of data.replies ?? data.recipes) assert.equal(record.stateAndTargetUnchanged, true);
+      for (const record of data.replies ?? data.recipes) {
+        if (!PRINTED.includes(record.preset)) assert.equal(record.stateAndTargetUnchanged, true);
+      }
     }
   }
 });

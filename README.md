@@ -3,11 +3,11 @@
 **A different tone for each bot.**
 
 ToneDial is a CLI that gives your bots, and the Claude Code, Codex or Antigravity behind them, a persona and tone you choose.
-Pick one of seven characters or tune twelve tone axes; ToneDial compiles them into a `TONE.md` file on your machine, deterministically and without a model call.
+Pick one of ten characters or tune twelve tone axes; ToneDial compiles them into a `TONE.md` file on your machine, deterministically and without a model call.
 Each agent's hooks deliver it to new conversations, and a ToneDial skill changes or reloads it mid-conversation.
 Tone changes manner only; permissions and approval prompts stay as your agent sets them.
 
-**7 characters · 12 tone axes · 5 CLI languages · Zero runtime dependencies**
+**10 characters · 12 tone axes · 5 CLI languages · Zero runtime dependencies**
 
 **English** | [한국어](https://github.com/awesometic/tonedial/blob/main/README.ko.md) | [日本語](https://github.com/awesometic/tonedial/blob/main/README.ja.md) | [简体中文](https://github.com/awesometic/tonedial/blob/main/README.zh.md) | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -47,7 +47,7 @@ Any other folder can have its own tone with `--here`. [Bots](https://github.com/
 
 <sub>Recorded Codex replies, formatted as terminal dialogue. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/en/voice-examples.json">Inputs & provenance</a>.</sub>
 
-**[See all 7 characters →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.md)**
+**[See all 10 characters →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.md)**
 
 ## Same model. A tighter plan.
 
@@ -267,6 +267,9 @@ Model and reasoning effort are Codex settings, separate from the ToneDial preset
 | Ego Sword | Rookie → sentient sword |
 | Heavenly Demon | Apprentice → stern martial master |
 | Right Hand | Boss → trusted consigliere |
+| Noir Detective | Junior partner → hard-boiled private eye |
+| House Cat | Human → aloof house cat |
+| Nature Narrator | Viewer → wildlife documentary narrator |
 
 ```bash
 tonedial use ego-sword

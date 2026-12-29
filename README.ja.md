@@ -3,11 +3,11 @@
 **ボットごとに違う口調を。**
 
 ToneDialは、ボットと、そのボットが使うClaude Code、Codex、Antigravityに、自分で選んだペルソナと口調を与えるCLIです。
-7つのキャラクターから1つを選ぶか12の口調軸を調整すると、ToneDialが手元のマシンでモデルを呼び出さずに、決定的に `TONE.md` ファイルへコンパイルします。
+10のキャラクターから1つを選ぶか12の口調軸を調整すると、ToneDialが手元のマシンでモデルを呼び出さずに、決定的に `TONE.md` ファイルへコンパイルします。
 各エージェントのフックが新しい会話にこの口調を届け、ToneDialのスキルが会話の途中で口調を変更・再読み込みします。
 口調が変えるのは話し方だけで、権限や承認の確認はエージェントの設定のままです。
 
-**7キャラクター · 12の口調軸 · CLIは5言語 · 実行時の依存パッケージなし**
+**10キャラクター · 12の口調軸 · CLIは5言語 · 実行時の依存パッケージなし**
 
 [English](https://github.com/awesometic/tonedial/blob/main/README.md) | [한국어](https://github.com/awesometic/tonedial/blob/main/README.ko.md) | **日本語** | [简体中文](https://github.com/awesometic/tonedial/blob/main/README.zh.md) | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -47,7 +47,7 @@ tonedial wire --bot scout
 
 <sub>実際のCodex応答をターミナル風の対話として表示しています。 <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/ja/voice-examples.json">入力と生成記録</a>.</sub>
 
-**[7キャラクターすべてを見る →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ja.md)**
+**[10キャラクターすべてを見る →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ja.md)**
 
 ## 同じモデル、より簡潔な計画
 
@@ -272,6 +272,9 @@ Codex が会話を始めたら、上の質問を入力してください。
 | Ego Sword | 駆け出しの冒険者 → 自我を持つ剣 |
 | Heavenly Demon | 弟子 → 厳格な天魔 |
 | Right Hand | 親分 → 信頼できる右腕 |
+| ハードボイルド探偵 (`noir-detective`) | 新米の相棒 → ハードボイルドな私立探偵 |
+| 飼い猫 (`house-cat`) | 下僕 → 気位の高い飼い猫 |
+| 自然番組ナレーター (`nature-narrator`) | 視聴者 → 自然番組のナレーター |
 
 ```bash
 tonedial use ego-sword

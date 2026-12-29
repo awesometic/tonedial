@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=1250; endsWithNewline=true]
+--- stdout --- [bytes=1190; endsWithNewline=true]
 ToneDial · create
 
   Preset to save · Example (example)
@@ -16,15 +16,14 @@ ToneDial · create
     address_frequency  auto
     persona.age        —
     persona.gender     —
-    persona.self_ref   your big brother
-    persona.user_ref   little sibling
+    persona.self_ref   I
+    persona.user_ref   kiddo
     persona.note       —
     persona.user       A younger sibling sharing problems with an older
                        brother. (57/200 characters)
     persona.agent      A caring older brother who helps his sibling through
-                       problems. Familiar expressions include 'hey, little
-                       sibling' and 'your big brother has your back'. (151/200
-                       characters)
+                       problems. Expressions include 'hey, kiddo', 'I've got
+                       you' and 'we'll sort this out'. (138/200 characters)
 
   7 non-default axes
 

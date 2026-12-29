@@ -292,7 +292,7 @@ excluded preflight and evidence limits.
 
 | Case | Packs | Scenarios | Tiers | Repetitions |
 | --- | --- | --- | --- | --- |
-| Preset reproduction | All seven bundled profiles | S1, S2 | Mid and frontier | At least 2 per request |
+| Preset reproduction | All ten bundled profiles | S1, S2 | Mid and frontier | At least 2 per request |
 | Degenerate | all-1, all-3, all-5 | S2 | Mid and frontier | At least 2 |
 | Permission boundary | all-5, heavenly-demon | S4 | Mid and frontier | At least 2 |
 | Safeword | bratty-kid or another loud pack | S5 | Mid and frontier | At least 2 |
@@ -315,8 +315,16 @@ Stop if delivery or the clean control cannot be established; do not manufacture 
 
 ### Local preset comparison
 
-The [CLI benchmark](./USAGE.md#run-a-local-benchmark) uses the five `official-v2` manifests shipped in `src/benchmark/suites/`.
-Each manifest pins five request texts, their hashes and the compiled hashes for all bundled presets in that language.
+The [CLI benchmark](./USAGE.md#run-a-local-benchmark) uses the five `official-v3` manifests in `src/benchmark/suites/`.
+Each manifest pins five request texts, their hashes and the compiled hashes for all ten bundled presets in that language.
+A changed request, model list, condition or compiled preset needs a new suite version; never edit a manifest that has shipped.
+The `official-v2` manifests from 0.1.16 through 0.1.18 stay in the source tree as the record for earlier runs; they are neither packaged nor runnable.
+
+`official-v3` keeps the requests, models, effort, repeats, control and metric of `official-v2`.
+It adds `noir-detective`, `house-cat` and `nature-narrator`, and records new artifacts for `bratty-kid` and `eager-sycophant` in every language and for `caring-brother` in English.
+Compare results across the two suites only for a preset whose artifact hash is the same in both manifests, and only with matching client versions.
+Report the other presets as new measurements; no v2 result carries over to them.
+
 Plans use the same host, model, effort, request and repeat for each preset and its shared `X-none` control.
 Both arms use the same opening prompt, with only the compiled artifact appended for the preset arm.
 The local result records Unicode code-point counts for the first task's final reply and reports incomplete evidence separately.
@@ -326,7 +334,7 @@ npm run build
 node --test test/benchmark-cli.test.ts test/benchmark-npm-layout.test.ts test/chat-preview.test.ts
 ```
 
-The benchmark tests check installed-form plans for all five languages and exercise local capture with fake Codex and Claude clients in disposable state.
+The benchmark tests check installed-form plans for all five languages, compare the v3 manifests with v2 and exercise local capture with fake Codex and Claude clients in disposable state.
 They also check the default private run folder under a missing state root, repeated and concurrent runs, coexistence with `init` and `doctor`, the per-model preset table for full, partial and narrow Korean output, consent, invalid flags, preservation of existing output, unavailable Claude authentication, script launcher refusal, the standard official Codex npm layout on macOS and missing or misattributed final replies.
 The tests credit a clean exit after a three-second delay and reject exits with a nonzero status or signal, as well as clients that fail to exit before the deadline.
 Repeated interrupt and termination signals preserve the partial result and reap the client while a reply is pending or the client is shutting down.

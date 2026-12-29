@@ -144,7 +144,7 @@ Only `created: true` confirms creation; `--dry-run` returns the proposed file ch
 Creation saves and applies axes, persona, address, register and safeword in one action.
 The interactive form retries invalid fields, reports each role's 200-character budget, and
 shows address and role content again before final approval. JSON creation never interviews.
-`use` restores the selected preset's complete settings. All seven bundled presets include
+`use` restores the selected preset's complete settings. Every bundled preset includes
 address, user context, fictional agent role and register defaults in English, Korean,
 Japanese, Simplified Chinese and Spanish.
 Built-in defaults follow the interface language when selected; saved custom text never translates.

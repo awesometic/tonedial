@@ -573,8 +573,8 @@ test("default show keeps all axes before complete role settings within 80 column
   assert.ok(header?.includes(EN.artifact.defaultLevelShort), "the header names the column of default levels");
   assert.ok(!header?.includes(EN.artifact.defaultLevel), "show titles it briefly; the dial keeps the long title");
   assert.ok(header?.includes(EN.artifact.riskMarker), "a risky level brings the legend for !");
-  assert.match(screen, /verbosity\s+[▮▯]{5}\s+3\s+3/);
-  assert.match(screen, /refusal\s+[▮▯]{5}\s+3!\s+\*1/);
+  assert.match(screen, /critique\s+[▮▯]{5}\s+3\s+3/);
+  assert.match(screen, /refusal\s+[▮▯]{5}\s+2!\s+\*1/);
   assert.ok(screen.includes(EN.artifact.displaySettings("en")));
   assert.ok(screen.replace(/\s+/g, " ").includes(EN.bots.noAgent));
 

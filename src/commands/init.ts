@@ -470,7 +470,7 @@ async function ask(ctx: Ctx, copy: ReturnType<typeof catalogue>, fresh: boolean,
     process.stdout.write(`${section(`1. ${copy.init.toneHeading}`, ctx.ui).join("\n")}\n${ctx.ui.dim(questionText(copy.init.toneUse))}\n${ctx.ui.bold(questionText(copy.init.preset))}\n`);
     for (const [i, preset] of BUNDLED.entries()) {
       const summary = copy.presets[preset.slug] ?? "";
-      const label = `    ${i + 1}. ${padEnd(preset.displayName, 18)} `;
+      const label = `   ${String(i + 1).padStart(2)}. ${padEnd(localizedPreset(preset, copy.cli).displayName, 18)} `;
       const description = wrap(summary, Math.max(1, ctx.ui.width - 26));
       process.stdout.write(`${label}${ctx.ui.dim(description[0]!)}\n`);
       for (const line of description.slice(1)) process.stdout.write(`                          ${ctx.ui.dim(line)}\n`);

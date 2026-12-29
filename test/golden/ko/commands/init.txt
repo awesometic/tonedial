@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=1710; endsWithNewline=true]
+--- stdout --- [bytes=1776; endsWithNewline=true]
 ToneDial · init
 
   프로젝트 범위
@@ -29,15 +29,16 @@ ToneDial · init
   기본값과 다른 축 7개
 
   변경 확인
-  변경 10건
+  변경 13건
 
   ToneDial 상태
   <ROOT>/state
     TONE.md  (새 파일)
     AGENTS.md  (새 파일)
-    presets/builtin/  (새 파일 7개)
+    presets/builtin/  (새 파일 10개)
       caring-brother.json, bratty-kid.json, eager-sycophant.json,
-      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json
+      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json,
+      noir-detective.json, house-cat.json, nature-narrator.json
     config.json  (설정 저장)
 
   전체 변경 내용: --verbose

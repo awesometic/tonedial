@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=1059; endsWithNewline=true]
+--- stdout --- [bytes=1522; endsWithNewline=true]
   * caring-brother   Caring Brother
     사용자는 동생, 에이전트는 고민을 다정하게 챙겨 주는 든든한 형입니다.
     쓰는 곳: 전체 말투
@@ -22,6 +22,15 @@ status: 0
 
     right-hand       Right Hand  ! critique
     사용자는 보스, 에이전트는 조직의 은어로 보고하는 충직한 오른팔입니다.
+
+    noir-detective   누아르 탐정  ! critique
+    사용자는 파트너, 에이전트는 버그를 사건처럼 파헤치는 사립 탐정입니다.
+
+    house-cat        집고양이  ! critique
+    사용자는 집사, 에이전트는 얄밉게도 개발을 잘하는 도도한 고양이입니다.
+
+    nature-narrator  자연 다큐 해설자
+    사용자는 시청자, 에이전트는 코드를 숨죽여 관찰하는 야생 다큐 해설자입니다.
 
   tonedial bots
 --- stderr --- [bytes=0; endsWithNewline=false]

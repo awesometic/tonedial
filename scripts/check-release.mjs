@@ -224,7 +224,7 @@ function checkHistory() {
 }
 
 function checkPackage() {
-  const benchmarkSuite = /^(?:src|dist)\/benchmark\/suites\/official-v2-(?:en|ko|ja|zh|es)\.json$/;
+  const benchmarkSuite = /^(?:src|dist)\/benchmark\/suites\/official-v3-(?:en|ko|ja|zh|es)\.json$/;
   const expected = new Set(entries(git(["ls-files", "-z", "--", "src/"]))
     .filter(path => path.endsWith(".ts") || benchmarkSuite.test(path))
     .map(path => path.replace(/^src\//, "dist/").replace(/\.ts$/, ".js")));

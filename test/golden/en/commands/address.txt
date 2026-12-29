@@ -1,8 +1,8 @@
 status: 0
---- stdout --- [bytes=129; endsWithNewline=true]
+--- stdout --- [bytes=105; endsWithNewline=true]
   Settings updated
-  persona.self_ref  your big brother → self
-  persona.user_ref  little sibling → user
+  persona.self_ref  I → self
+  persona.user_ref  kiddo → user
   TONE.md generated
 --- stderr --- [bytes=0; endsWithNewline=false]
 

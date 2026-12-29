@@ -60,7 +60,7 @@ Only \`created: true\` confirms creation; \`--dry-run\` returns the proposed fil
 Creation saves and applies axes, persona, address, register and safeword in one action.
 The interactive form retries invalid fields, reports each role's 200-character budget, and
 shows address and role content again before final approval. JSON creation never interviews.
-\`use\` restores the selected preset's complete settings. All seven bundled presets include
+\`use\` restores the selected preset's complete settings. Every bundled preset includes
 address, user context, fictional agent role and register defaults in English, Korean,
 Japanese, Simplified Chinese and Spanish.
 Built-in defaults follow the interface language when selected; saved custom text never translates.
@@ -698,7 +698,7 @@ the chosen forms; warmth and profanity keep their selected effects. The persona 
 200 Unicode code points. They may affect content, but cannot override axes or grant permissions.
 \`create\` collects these settings alongside the axes. \`save\` captures them, \`use\` restores
 them, and \`export\`/\`import\` transfer them. Older axis-only presets keep the current settings.
-The seven bundled presets supply localized role and address defaults; custom text remains literal.
+The bundled presets supply localized role and address defaults; custom text remains literal.
 Playfulness grades role idiom frequency from literal wording at 1 to theatrical voice throughout at 5.
 Role slang and ordinary metaphors are not filtered or suppressed by low profanity or bravado.
 Violent figurative language and theatrical noncredible menace included in an intense request
@@ -715,7 +715,7 @@ selected by critique or persona. Bravado grades effort claims without replacing 
  * command name stays `/tone` even though the tool is `tonedial`: it is what a person types
  * mid-sentence, and the two extra characters are paid every time.
  */
-export const TONE_COMMAND_VERSION = 22;
+export const TONE_COMMAND_VERSION = 23;
 
 export const TONE_COMMAND_MD = `---
 description: Check, change, pause, resume, or reload this agent's tone, preset, or ToneDial settings

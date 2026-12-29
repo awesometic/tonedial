@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="732" viewBox="0 0 1120 732" role="img" aria-labelledby="title description">
+<title id="title">Claude의 실제 말투 응답</title>
+<desc id="description">`getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?
+
+집고양이
+냐, 자다 깼지만 봐준다. **내 선택은 바꾸지 않는 거다.** `fetchData`는 뭘 가져오는지 싹 숨기는 이름이라 책상에서 톡 떨어뜨렸다. 🐾
+
+- ❌ `fetchData(orgId)`: 활성 유저인지, 조직 정보인지 호출부에서 냄새도 못 맡는다. '활성' 필터 조건까지 이름에서 증발한다.
+- ✅ `getActiveUsers(orgId)`: 그대로 둬라.
+- 🔁 네트워크 호출인 걸 드러내고 싶으면 `fetchActiveUsers(orgId)`가 낫다.
+
+덤으로 비활성 유저와 다른 조직 유저가 결과에서 빠지는지 보는 테스트 하나 깔아둬라. 이름이 한 약속은 그걸로 지킨다. 코드는 아직 못 봤고 이름만 깔고 앉아 본 판단이다, 집사.</desc>
+<rect width="1120" height="732" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
+<path d="M36 80H1084" stroke="#34424d"/>
+<text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">집고양이</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # house-cat</text>
+<text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?</text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">냐, 자다 깼지만 봐준다. </tspan><tspan font-weight="700" fill="#edf3f6">내 선택은 바꾸지 않는 거다.</tspan><tspan font-weight="400" fill="#edf3f6"> </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">는 뭘</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">가져오는지 싹 숨기는 이름이라 책상에서 톡 떨어뜨렸다. 🐾</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ❌ </tspan><tspan font-weight="400" fill="#b8e5df">fetchData(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">: 활성 유저인지, 조직 정보인지 호출부에서</tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  냄새도 못 맡는다. '활성' 필터 조건까지 이름에서 증발한다.</tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ✅ </tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">: 그대로 둬라.</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 🔁 네트워크 호출인 걸 드러내고 싶으면 </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">가</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  낫다.</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">덤으로 비활성 유저와 다른 조직 유저가 결과에서 빠지는지 보는 테스트</tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">하나 깔아둬라. 이름이 한 약속은 그걸로 지킨다. 코드는 아직 못 봤고</tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">이름만 깔고 앉아 본 판단이다, 집사.</tspan></text>
+<text x="36" y="696" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">실제 응답 · 형식만 정리 · 프리셋당 1회 · 2026-12-26</text></g>
+</svg>
