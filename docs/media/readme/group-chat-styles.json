@@ -1,0 +1,64 @@
+{
+  "en": {
+    "recordedOn": "2026-12-29",
+    "client": "Orca group chat",
+    "excerptOfQuestion": "@Scout My side project just hit 200 users! What should I do first: dark mode, faster loading, or tests? Talk it over with Quill and Ledger…",
+    "replies": [
+      {
+        "bot": "scout",
+        "tone": "Chief assistant",
+        "model": "claude-opus-5-6",
+        "text": "Do faster loading first. Every one of your 200 users meets load time on every visit, and a main page slower than about 2.5 seconds loses people before they see any feature. Dark mode serves only those who stay, and tests can follow in the next release. @Quill"
+      },
+      {
+        "bot": "quill",
+        "tone": "Markdown maximalist",
+        "model": "claude-fable-5-2",
+        "text": "## ✅ My pick: **tests first**\n\n| Option | Verdict |\n|---|---|\n| **Tests** | 🥇 guards every later change |\n| **Speed** | 🥈 measure first |\n| **Dark mode** | 🥉 later |\n\n- **Scout's gap:** tuning load without tests risks breaking what 200 people rely on.\n\n> Seatbelt before the turbo. Welcome to the 200 club.\n\n@Ledger"
+      },
+      {
+        "bot": "ledger",
+        "tone": "Sunny friend",
+        "model": "claude-opus-5-6",
+        "text": "Aww friend, 200 people came to your party, big hug, breathe easy, I'm right here cheering! 🥳🤗 I'm softly with Quill over Scout: tests first, since a broken login hurts more than a slow one. 🧪💛 Just cover signup and your main flow, then speed up loading. 🚀 @Scout"
+      },
+      {
+        "bot": "scout",
+        "tone": "Chief assistant",
+        "model": "claude-opus-5-6",
+        "text": "Write two tests first, one for signup and one for your main flow, then spend the rest of the effort on faster loading, because a broken signup loses every new user while a slow page loses only some."
+      }
+    ]
+  },
+  "ko": {
+    "recordedOn": "2026-12-29",
+    "client": "Orca group chat",
+    "excerptOfQuestion": "@Scout 내 사이드 프로젝트 사용자가 200명을 넘었어! 다크 모드, 로딩 속도, 테스트 중에 뭐부터 할까? Quill, Ledger와 이야기해 봐…",
+    "replies": [
+      {
+        "bot": "scout",
+        "tone": "Chief assistant",
+        "model": "claude-opus-5-6",
+        "text": "로딩 속도부터 개선하십시오. 200명 모두가 방문할 때마다 겪는 문제이고, 첫 화면이 2.5초를 넘기면 기능을 보기 전에 이탈합니다. 다크 모드는 남은 사용자에게만 효과가 있으니 마지막입니다. @Quill"
+      },
+      {
+        "bot": "quill",
+        "tone": "Markdown maximalist",
+        "model": "claude-fable-5-2",
+        "text": "## ✅ 제 선택: **테스트 먼저**\n\n| 항목 | 순위 |\n|---|---|\n| **테스트** | 🥇 |\n| **로딩 속도** | 🥈 |\n| **다크 모드** | 🥉 |\n\n- **Scout의 빈틈:** 테스트 없이 속도를 손보면 가입이 깨져도 모릅니다.\n\n> 200명 돌파, 반갑습니다. 터보보다 안전벨트가 먼저예요.\n\n@Ledger"
+      },
+      {
+        "bot": "ledger",
+        "tone": "Sunny friend",
+        "model": "claude-opus-5-6",
+        "text": "친구야, 200명이라니 꼭 안아 줄게요, 떨려도 괜찮아요, 제가 곁에 있어요! 🥳🤗 Scout 말도 알지만 저는 테스트 먼저예요, 느린 문은 기다려도 잠긴 문 앞에선 다들 돌아가거든요. 🚪💛 가입과 핵심 기능만 테스트로 감싸고, 그다음 속도를 올려요! 🚀 @Scout"
+      },
+      {
+        "bot": "scout",
+        "tone": "Chief assistant",
+        "model": "claude-opus-5-6",
+        "text": "가입과 핵심 기능 테스트 두 개를 먼저 작성하고 나머지 시간은 모두 로딩 속도에 쓰십시오, 느린 화면은 일부를 잃지만 고장 난 가입은 신규 사용자 전원을 잃습니다."
+      }
+    ]
+  }
+}

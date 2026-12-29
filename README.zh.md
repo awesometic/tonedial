@@ -16,11 +16,12 @@ ToneDial 是一个 CLI，为你的机器人及其使用的 Claude Code、Codex �
 
 ## 为每个机器人设置语气
 
-周五下午五点，该上线吗？三个 Orca 机器人用英文编写的试验版预设讨论了这个问题。
+个人项目的用户超过 200 人后，应该先做什么？
+三个 Orca 机器人用 `tonedial create` 自定义的语气交换意见。
 
-[![英文对话中，侦探 Scout、自然纪录片解说员 Quill 和家猫 Ledger 都建议等到周一。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+[![英文对话中，Scout 像得力助手一样回答，Quill 用 Markdown 表格排列优先级，Ledger 用表情符号加油打气。](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
 
-[查看两轮完整对话（英文）](./docs/media/readme/en/group-chat-full.svg) · [对话原文与所用模型](./docs/media/readme/group-chat.json)
+[查看对话原文与所用模型](./docs/media/readme/group-chat-styles.json)
 
 ToneDial 会找到你的机器人，你可以按名称逐个设置：
 
@@ -46,6 +47,12 @@ tonedial wire --bot scout
 其他文件夹也可以用 `--here` 单独设置语气。[机器人说明](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## 先看实际回复
+
+周五下午五点，该上线吗？三个 Orca 机器人用英文编写的试验版预设讨论了这个问题。
+
+[![英文对话中，侦探 Scout、自然纪录片解说员 Quill 和家猫 Ledger 都建议等到周一。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[查看两轮完整对话（英文）](./docs/media/readme/en/group-chat-full.svg) · [对话原文与所用模型](./docs/media/readme/group-chat.json)
 
 **[查看预设回复示例（英文）→](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 

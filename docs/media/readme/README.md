@@ -145,15 +145,25 @@ These replies illustrate the conversation and do not verify the bundled profiles
 Join each reply’s lines with one space to recover its original wording, including Ledger’s “인간”.
 
 The short SVG shows the first round. Select it to read both rounds.
+The README examples section links to this character conversation.
 The Korean README uses the Korean recording. The other four use the English recording.
 To reuse the illustrations on the site, copy both SVGs for each language from the same reviewed revision,
 serve `<language>/group-chat.svg` as an image and link to `<language>/group-chat-full.svg`.
 Keep the localized alt text and the source link with the image.
 
+[The custom-tone source record](./group-chat-styles.json) contains four replies per language from the same date.
+Scout used a capable assistant tone, Quill used a Markdown-heavy tone, and Ledger used a warm tone with emoji.
+The three tones were created with `tonedial create` as user presets.
+Scout and Ledger used `claude-opus-5-6`, while Quill used `claude-fable-5-2`.
+The full `group-chat-styles.svg` shows the four replies, including the Markdown table, emphasis and quote.
+The record retains the original Markdown and emoji.
+Emoji artwork depends on the viewer’s installed fonts.
+
 ```bash
 for lang in en ko; do
   node scripts/group-chat-svg.ts "$lang" > "docs/media/readme/$lang/group-chat.svg"
   node scripts/group-chat-svg.ts "$lang" full > "docs/media/readme/$lang/group-chat-full.svg"
+  node scripts/group-chat-svg.ts "$lang" styles > "docs/media/readme/$lang/group-chat-styles.svg"
 done
 node --test test/group-chat.test.ts
 ```

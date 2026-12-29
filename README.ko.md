@@ -17,11 +17,12 @@ ToneDial은 봇과 그 봇이 쓰는 Claude Code, Codex, Antigravity에 직접 �
 
 ## 봇마다 말투 정하기
 
-금요일 오후 5시에 배포해도 될까요? 영어로 작성한 시험용 프리셋을 적용한 Orca 봇 셋이 의견을 나눴습니다.
+사이드 프로젝트 사용자가 200명을 넘었다면 무엇부터 할까요?
+Orca 봇 세 명이 `tonedial create`로 직접 만든 말투로 의견을 나눕니다.
 
-[![탐정 Scout, 자연 다큐 해설자 Quill, 고양이 Ledger 모두 월요일까지 기다리자고 합니다.](./docs/media/readme/ko/group-chat.svg)](./docs/media/readme/ko/group-chat-full.svg)
+[![Scout는 유능한 비서처럼 답하고, Quill은 마크다운 표로 우선순위를 정하고, Ledger는 이모지로 응원합니다.](./docs/media/readme/ko/group-chat-styles.svg)](./docs/media/readme/ko/group-chat-styles.svg)
 
-[두 바퀴 대화 전체 보기](./docs/media/readme/ko/group-chat-full.svg) · [대화 원문과 모델](./docs/media/readme/group-chat.json)
+[대화 원문과 모델 보기](./docs/media/readme/group-chat-styles.json)
 
 ToneDial이 설치된 봇을 찾아 주므로 이름으로 하나씩 정할 수 있습니다.
 
@@ -47,6 +48,12 @@ tonedial wire --bot scout
 다른 폴더에도 `--here`로 말투를 따로 정할 수 있습니다. [봇 안내](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## 답변부터 보세요
+
+금요일 오후 5시에 배포해도 될까요? 영어로 작성한 시험용 프리셋을 적용한 Orca 봇 셋이 의견을 나눴습니다.
+
+[![탐정 Scout, 자연 다큐 해설자 Quill, 고양이 Ledger 모두 월요일까지 기다리자고 합니다.](./docs/media/readme/ko/group-chat.svg)](./docs/media/readme/ko/group-chat-full.svg)
+
+[두 바퀴 대화 전체 보기](./docs/media/readme/ko/group-chat-full.svg) · [대화 원문과 모델](./docs/media/readme/group-chat.json)
 
 **[프리셋 응답 예시 보기 (영어) →](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 

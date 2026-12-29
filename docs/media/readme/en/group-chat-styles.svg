@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1662" viewBox="0 0 1120 1662" role="img" aria-labelledby="title description">
+<title id="title">Three Orca bots use custom ToneDial presets</title>
+<desc id="description">@Scout My side project just hit 200 users! What should I do first: dark mode, faster loading, or tests? Talk it over with Quill and Ledger…
+
+Scout (Chief assistant): Do faster loading first. Every one of your 200 users meets load time on every visit, and a main page slower than about 2.5 seconds loses people before they see any feature. Dark mode serves only those who stay, and tests can follow in the next release. @Quill
+
+Quill (Markdown maximalist): ## ✅ My pick: **tests first**
+
+| Option | Verdict |
+|---|---|
+| **Tests** | 🥇 guards every later change |
+| **Speed** | 🥈 measure first |
+| **Dark mode** | 🥉 later |
+
+- **Scout's gap:** tuning load without tests risks breaking what 200 people rely on.
+
+&gt; Seatbelt before the turbo. Welcome to the 200 club.
+
+@Ledger
+
+Ledger (Sunny friend): Aww friend, 200 people came to your party, big hug, breathe easy, I'm right here cheering! 🥳🤗 I'm softly with Quill over Scout: tests first, since a broken login hurts more than a slow one. 🧪💛 Just cover signup and your main flow, then speed up loading. 🚀 @Scout
+
+Scout (Chief assistant): Write two tests first, one for signup and one for your main flow, then spend the rest of the effort on faster loading, because a broken signup loses every new user while a slow page loses only some.</desc>
+<rect width="1120" height="1662" rx="16" fill="#171b20"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif" font-size="26" fill="#edf3f6">
+<rect x="228" y="36" width="856" height="156" rx="22" fill="#2b333c"/>
+<text x="256" y="82"><tspan fill="#66d9dc" font-weight="600">@Scout</tspan> My side project just hit 200 users! What should I</text>
+<text x="256" y="122">do first: dark mode, faster loading, or tests? Talk it</text>
+<text x="256" y="162">over with Quill and Ledger…</text>
+<g transform="translate(36 236)"><rect width="56" height="56" rx="16" fill="#8ab4f8" fill-opacity=".16"/><g fill="#8ab4f8"><path d="M31 8L14 31h12l-3 17 19-24H29z"/></g></g>
+<text x="112" y="261" font-weight="700">Scout<tspan dx="14" font-size="21" font-weight="600" fill="#8ab4f8">Chief assistant</tspan></text>
+<g data-reply="scout">
+<text x="112" y="302">Do faster loading first. Every one of your 200 users meets load</text>
+<text x="112" y="342">time on every visit, and a main page slower than about 2.5</text>
+<text x="112" y="382">seconds loses people before they see any feature. Dark mode</text>
+<text x="112" y="422">serves only those who stay, and tests can follow in the next</text>
+<text x="112" y="462">release. <tspan fill="#66d9dc" font-weight="600">@Quill</tspan></text>
+</g>
+<g transform="translate(36 524)"><rect width="56" height="56" rx="16" fill="#8fd6a0" fill-opacity=".16"/><g fill="#8fd6a0"><rect x="11" y="14" width="34" height="28" rx="4"/><path d="M11 23h34M23 23v19M34 23v19" stroke="#171b20" stroke-width="2.5"/></g></g>
+<text x="112" y="549" font-weight="700">Quill<tspan dx="14" font-size="21" font-weight="600" fill="#8fd6a0">Markdown maximalist</tspan></text>
+<g data-reply="quill">
+<text x="112" y="590" font-size="32" font-weight="700"><tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, emoji">✅</tspan> My pick: <tspan font-weight="700">tests first</tspan></text>
+<rect x="112" y="634" width="600" height="46" rx="8" fill="#262e36"/>
+<rect x="112" y="634" width="600" height="184" rx="8" fill="none" stroke="#42515d"/>
+<path d="M284 634v184" stroke="#42515d"/>
+<text x="132" y="665" font-size="24" font-weight="700">Option</text>
+<text x="304" y="665" font-size="24" font-weight="700">Verdict</text>
+<path d="M112 680h600" stroke="#42515d"/>
+<text x="132" y="711" font-size="24"><tspan font-weight="700">Tests</tspan></text>
+<text x="304" y="711" font-size="24"><tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, emoji">🥇</tspan> guards every later change</text>
+<path d="M112 726h600" stroke="#42515d"/>
+<text x="132" y="757" font-size="24"><tspan font-weight="700">Speed</tspan></text>
+<text x="304" y="757" font-size="24"><tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, emoji">🥈</tspan> measure first</text>
+<path d="M112 772h600" stroke="#42515d"/>
+<text x="132" y="803" font-size="24"><tspan font-weight="700">Dark mode</tspan></text>
+<text x="304" y="803" font-size="24"><tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, emoji">🥉</tspan> later</text>
+<text x="112" y="862">•</text>
+<text x="136" y="862"><tspan font-weight="700">Scout's gap:</tspan> tuning load without tests risks breaking what</text>
+<text x="136" y="902">200 people rely on.</text>
+<rect x="112" y="926" width="5" height="36" rx="2" fill="#8fd6a0"/>
+<text x="136" y="952" fill="#b8cbd4">Seatbelt before the turbo. Welcome to the 200 club.</text>
+<text x="112" y="1002"><tspan fill="#66d9dc" font-weight="600">@Ledger</tspan></text>
+</g>
+<g transform="translate(36 1064)"><rect width="56" height="56" rx="16" fill="#f7a8b8" fill-opacity=".16"/><g fill="#f7a8b8"><circle cx="28" cy="28" r="10"/><path d="M28 9v5M28 42v5M9 28h5M42 28h5M14.5 14.5l3.6 3.6M37.9 37.9l3.6 3.6M41.5 14.5l-3.6 3.6M18.1 37.9l-3.6 3.6" stroke="#f7a8b8" stroke-width="3.5" stroke-linecap="round"/></g></g>
+<text x="112" y="1089" font-weight="700">Ledger<tspan dx="14" font-size="21" font-weight="600" fill="#f7a8b8">Sunny friend</tspan></text>
+<g data-reply="ledger">
+<text x="112" y="1130">Aww friend, 200 people came to your party, big hug, breathe</text>
+<text x="112" y="1170">easy, I'm right here cheering! <tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, emoji">🥳🤗</tspan> I'm softly with Quill over</text>
+<text x="112" y="1210">Scout: tests first, since a broken login hurts more than a slow</text>
+<text x="112" y="1250">one. <tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, emoji">🧪💛</tspan> Just cover signup and your main flow, then speed up</text>
+<text x="112" y="1290">loading. <tspan font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, emoji">🚀</tspan> <tspan fill="#66d9dc" font-weight="600">@Scout</tspan></text>
+</g>
+<g transform="translate(36 1352)"><rect width="56" height="56" rx="16" fill="#8ab4f8" fill-opacity=".16"/><g fill="#8ab4f8"><path d="M31 8L14 31h12l-3 17 19-24H29z"/></g></g>
+<text x="112" y="1377" font-weight="700">Scout<tspan dx="14" font-size="21" font-weight="600" fill="#8ab4f8">Chief assistant</tspan></text>
+<g data-reply="scout">
+<text x="112" y="1418">Write two tests first, one for signup and one for your main</text>
+<text x="112" y="1458">flow, then spend the rest of the effort on faster loading,</text>
+<text x="112" y="1498">because a broken signup loses every new user while a slow page</text>
+<text x="112" y="1538">loses only some.</text>
+</g>
+<path d="M36 1594H1084" stroke="#34424d"/>
+<text x="36" y="1634" fill="#b8cbd4" font-size="20">Real replies from an Orca group chat, redrawn for readability</text>
+</g>
+</svg>

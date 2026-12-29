@@ -16,11 +16,12 @@ ToneDialは、ボットと、そのボットが使うClaude Code、Codex、Antig
 
 ## ボットごとに口調を決める
 
-金曜の午後5時、今からデプロイする？ 英語で書いた試作プリセットを使って、Orcaのボット3体が話し合いました。
+個人プロジェクトの利用者が200人を超えたら、まず何をすべきでしょうか。
+3つのOrcaボットが、`tonedial create`で自作した話し方で意見を交わします。
 
-[![英語の会話。探偵のScout、自然番組のナレーターのQuill、猫のLedgerは、そろって月曜まで待つことを勧めます。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+[![英語の会話。Scoutは有能なアシスタントとして答え、QuillはMarkdownの表で優先順位を示し、Ledgerは絵文字で応援します。](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
 
-[2巡分の会話を読む（英語）](./docs/media/readme/en/group-chat-full.svg) · [会話の原文と使用モデル](./docs/media/readme/group-chat.json)
+[会話の原文と使用モデルを見る](./docs/media/readme/group-chat-styles.json)
 
 ToneDialが手元のボットを見つけるので、名前で1つずつ設定できます。
 
@@ -46,6 +47,12 @@ tonedial wire --bot scout
 ほかのフォルダーにも `--here` で個別の口調を設定できます。[ボットの説明](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## まずは応答から
+
+金曜の午後5時、今からデプロイする？ 英語で書いた試作プリセットを使って、Orcaのボット3体が話し合いました。
+
+[![英語の会話。探偵のScout、自然番組のナレーターのQuill、猫のLedgerは、そろって月曜まで待つことを勧めます。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[2巡分の会話を読む（英語）](./docs/media/readme/en/group-chat-full.svg) · [会話の原文と使用モデル](./docs/media/readme/group-chat.json)
 
 **[プリセットの応答例を見る（英語）→](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 

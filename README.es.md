@@ -16,11 +16,12 @@ El tono solo cambia el estilo; los permisos y las solicitudes de aprobación que
 
 ## Da a cada bot su propio tono
 
-¿Desplegamos el viernes a las cinco de la tarde? Tres bots de Orca lo debaten con perfiles de prueba escritos en inglés.
+¿Qué conviene hacer primero cuando un proyecto personal llega a 200 usuarios?
+Tres bots de Orca lo debaten con tonos personalizados mediante `tonedial create`.
 
-[![En inglés, el detective Scout, el narrador de documentales Quill y el gato Ledger recomiendan esperar al lunes.](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+[![En inglés, Scout responde como asistente, Quill ordena las opciones en una tabla de Markdown y Ledger anima con emojis.](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
 
-[Leer las dos rondas en inglés](./docs/media/readme/en/group-chat-full.svg) · [Transcripción y modelos](./docs/media/readme/group-chat.json)
+[Leer la transcripción y consultar los modelos](./docs/media/readme/group-chat-styles.json)
 
 ToneDial encuentra tus bots, así que puedes configurar cada uno por su nombre:
 
@@ -46,6 +47,12 @@ Un bot sin tono propio sigue el tono compartido.
 Cualquier otra carpeta puede tener su propio tono con `--here`. [Bots](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#bots)
 
 ## Mira cómo responde
+
+¿Desplegamos el viernes a las cinco de la tarde? Tres bots de Orca lo debaten con perfiles de prueba escritos en inglés.
+
+[![En inglés, el detective Scout, el narrador de documentales Quill y el gato Ledger recomiendan esperar al lunes.](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[Leer las dos rondas en inglés](./docs/media/readme/en/group-chat-full.svg) · [Transcripción y modelos](./docs/media/readme/group-chat.json)
 
 **[Ver ejemplos de respuestas de los preajustes (en inglés) →](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 

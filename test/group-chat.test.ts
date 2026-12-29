@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 import chat from "../docs/media/readme/group-chat.json" with { type: "json" };
+import styles from "../docs/media/readme/group-chat-styles.json" with { type: "json" };
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const script = fileURLToPath(new URL("../scripts/group-chat-svg.ts", import.meta.url));
@@ -28,14 +29,46 @@ for (const language of ["en", "ko"] as const) {
       assert.equal(lines.length, 1, "only the footer follows the recorded replies");
     }
   });
+
+  test(`Orca styles chat renders all four ${language} replies and their formatting`, () => {
+    const { recordedOn, client, excerptOfQuestion, replies } = styles[language];
+    assert.equal(recordedOn, "2026-12-29");
+    assert.equal(client, "Orca group chat");
+    assert.deepEqual(replies.map(({ bot }) => bot), ["scout", "quill", "ledger", "scout"]);
+    const svg = read(`docs/media/readme/${language}/group-chat-styles.svg`);
+    assert.equal(execFileSync(process.execPath, [script, language, "styles"], { encoding: "utf8" }), svg);
+    assert.doesNotMatch(svg, /<(?:script|foreignObject|image|style)\b|\b(?:href|on\w+)=|url\(|<!/i);
+    const visible = (xml: string) => [...xml.matchAll(/<text [^>]*>(.*?)<\/text>/g)]
+      .map(row => row[1]!.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&")).filter(text => text !== "•").join(" ");
+    assert.equal(visible(svg.split('<g transform="translate(36 ')[0]!), excerptOfQuestion);
+    const bodies = [...svg.matchAll(/<g data-reply="([^"]+)">([\s\S]*?)<\/g>/g)];
+    assert.equal(bodies.length, replies.length);
+    for (const [index, reply] of replies.entries()) {
+      assert.equal(reply.model, reply.bot === "quill" ? "claude-fable-5-2" : "claude-opus-5-6");
+      assert.equal(bodies[index]![1], reply.bot);
+      const original = reply.text.split("\n").filter(line => line !== "|---|---|")
+        .map(line => line.replace(/^(?:## |- |> )/, "").replace(/\*\*/g, "").replace(/\|/g, " "))
+        .join(" ").replace(/\s+/g, " ").trim();
+      assert.equal(visible(bodies[index]![2]!), original);
+    }
+    assert.match(bodies[1]![2]!, /font-size="32" font-weight="700"/);
+    assert.match(bodies[1]![2]!, /stroke="#42515d"/);
+    assert.match(bodies[1]![2]!, /width="5"[^>]+fill="#8fd6a0"/);
+    assert.match(bodies[2]![2]!, /Apple Color Emoji[^>]+>🥳🤗/u);
+  });
 }
 
-test("every bot section links the short chat to both rounds and its source", () => {
+test("each README shows custom styles with the bots and moves both character rounds into the examples", () => {
   for (const lang of ["en", "ko", "ja", "zh", "es"]) {
-    const section = read(lang === "en" ? "README.md" : `README.${lang}.md`).split(/^## /m)[1]!;
+    const [, bots, examples] = read(lang === "en" ? "README.md" : `README.${lang}.md`).split(/^## /m);
     const base = `./docs/media/readme/${lang === "ko" ? "ko" : "en"}/group-chat`;
-    assert.match(section, /\[!\[[^\]]+\]/);
-    assert.ok(section.includes(`](${base}.svg)](${base}-full.svg)`));
-    assert.ok(section.includes("](./docs/media/readme/group-chat.json)"));
+    assert.match(bots!, /\[!\[[^\]]+\]/);
+    assert.ok(bots!.includes("`tonedial create`"));
+    assert.ok(bots!.includes(`](${base}-styles.svg)](${base}-styles.svg)`));
+    assert.ok(bots!.includes("](./docs/media/readme/group-chat-styles.json)"));
+    assert.ok(!bots!.includes(`](${base}.svg)`));
+    assert.match(examples!, /\[!\[[^\]]+\]/);
+    assert.ok(examples!.includes(`](${base}.svg)](${base}-full.svg)`));
+    assert.ok(examples!.includes("](./docs/media/readme/group-chat.json)"));
   }
 });
