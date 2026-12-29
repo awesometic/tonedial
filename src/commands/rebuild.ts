@@ -16,7 +16,7 @@ import { recoverLegacyTone } from "../core/legacy-tone.ts";
 import { connectionScopeFlag, exportAliasesState, folderArtifactPath, stateOverlapsInstructions, type Paths } from "../core/paths.ts";
 import { folderStoragePresent, folderView, toFolderTone } from "../core/folders.ts";
 import {
-  applyPreset, matchesPreset, assertPresetSelection, customPresetDir, inspectPresetLibrary, parsePreset, PRESET_MAX_BYTES,
+  applyPreset, matchesPreset, assertPresetSelection, customPresetDir, inspectPresetLibrary, LATER_BUNDLED_SLUGS, parsePreset, PRESET_MAX_BYTES,
   resolvePreset, serializePreset, SLUG_PATTERN, type PresetEntry, type PresetLibrary,
 } from "../core/presets.ts";
 import {
@@ -219,12 +219,17 @@ async function resolveActiveConflict(ctx: Ctx, config: ConfigV2, library: Preset
 function restoreSelectedPreset(ctx: Ctx, library: PresetLibrary, journal: OperationJournal | null): { action: PlannedOperationAction; capture: RawEntryCapture; slug: string } | null {
   const slug = ctx.flags.restorePreset;
   if (!slug) return null;
-  if (journal === null || !SLUG_PATTERN.test(slug) || Buffer.byteLength(`${slug}.json`) > 255 || resolvePreset(ctx.paths.presets, slug, ctx.t, library)?.source === "bundled") {
+  if (journal === null || !SLUG_PATTERN.test(slug) || Buffer.byteLength(`${slug}.json`) > 255) {
+    throw new ConfigError(ctx.t.recovery.sourceInvalid);
+  }
+  const entry = resolvePreset(ctx.paths.presets, slug, ctx.t, library);
+  // A newly bundled fallback can occupy the name of the missing journaled user file.
+  if (entry?.source === "bundled" && (!LATER_BUNDLED_SLUGS.includes(slug) || entry.blockedPreferredPath !== undefined)) {
     throw new ConfigError(ctx.t.recovery.sourceInvalid);
   }
   const candidates = [join(customPresetDir(ctx.paths.presets), `${slug}.json`), join(ctx.paths.presets, `${slug}.json`)];
   const unavailable = library.unavailable.find(entry => entry.slug === slug && candidates.includes(entry.path));
-  if (!unavailable && resolvePreset(ctx.paths.presets, slug, ctx.t, library)) throw new ConfigError(ctx.t.recovery.sourceInvalid);
+  if (!unavailable && entry !== null && entry.source !== "bundled") throw new ConfigError(ctx.t.recovery.sourceInvalid);
   const path = unavailable?.path ?? journal.actions.find(action => candidates.includes(action.path))?.path;
   if (path === undefined) throw new ConfigError(ctx.t.recovery.sourceInvalid);
   // Capture raw damaged bytes before trying any decoder. Root, ancestor and user links refuse.
