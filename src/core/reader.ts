@@ -547,15 +547,11 @@ function styleFeedback(pair, input) {
   // Only an explicit false authorizes one bounded continuation. An omitted flag is a
   // provider-version or payload-shape gap; treating it as active avoids a feedback loop.
   if (input.value.stop_hook_active !== false || literalPayload(response)) return { feedback: null, diagnostic: null };
-  const substantial = [...response].length >= 160;
-  const overlong = marker.verbosity === 1 && [...response].length > 600;
-  const careCheck = marker.care === 5 && substantial;
-  const missingOrganization = careCheck && !organized(response);
-  const missingEmoji = careCheck && !functionalEmoji(response);
-  const missingCareShape = missingOrganization || missingEmoji;
-  if (!overlong && !missingCareShape) return { feedback: null, diagnostic: null };
+  if (marker.care !== 5 || [...response].length < 160) return { feedback: null, diagnostic: null };
+  const missingOrganization = !organized(response);
+  const missingEmoji = !functionalEmoji(response);
+  if (!missingOrganization && !missingEmoji) return { feedback: null, diagnostic: null };
   const adjustment = [
-    overlong ? "Compress unnecessary prose while preserving the requested detail." : null,
     missingOrganization ? "Use concise organized items." : null,
     missingEmoji ? "Add a functional emoji where useful." : null,
   ].filter(Boolean).join(" ");

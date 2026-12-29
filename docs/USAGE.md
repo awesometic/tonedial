@@ -955,7 +955,9 @@ Their `Stop` path may inspect the response and request **at most one style-only 
 That continuation can add usage/history; it cannot silently replace the first displayed answer and does not repeat completed tool work.
 
 Antigravity refreshes at `PreInvocation`; no verified final response body exists on that route, so it has no `Stop` feedback.
-Checks are length/presentation heuristics, not semantic character validation.
+In Claude Code and Codex, `verbosity` guides the first answer. Length alone never triggers a rewrite.
+At `care=5`, `Stop` checks replies of at least 160 Unicode code points for organized items and a functional emoji.
+It can request either or both if missing. These heuristics check presentation and cannot judge character fidelity.
 Missing/slow input, malformed metadata, recognized data/code and some ambiguous data-like prose skip feedback.
 
 ## Changing an open conversation
