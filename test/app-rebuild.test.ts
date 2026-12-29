@@ -400,6 +400,33 @@ for (const slug of ["legacy-profile-with-a-name-longer-than-todays-cap", "house-
   });
 }
 
+test("recovery uses the selected missing custom profile from its import record", async () => {
+  const f = fixture();
+  try {
+    const slug = "house-cat";
+    const path = join(f.ctx.paths.presets, "custom", `${slug}.json`);
+    fs.mkdirSync(dirname(path), { recursive: true });
+    const owner: Preset = { schema: 1, slug, displayName: "My cat", values: { warmth: 1, playfulness: 1 } };
+    const source = await gate([planChange(path, () => serializePreset(owner), EN, 0o640, f.root)], {
+      paths: f.ctx.paths, auto: true, dryRun: false, ui: f.ctx.ui, t: EN, out: () => {},
+      retention: { kind: "migration", reason: "app-rebuild" },
+    });
+    fs.unlinkSync(path);
+    fs.writeFileSync(f.ctx.paths.config, Buffer.from([0xff]));
+    f.ctx.flags.fromOperation = source.operationId!;
+    f.ctx.flags.restorePreset = slug;
+    f.ctx.flags.fromPreset = slug;
+    const result = await runAppRebuild(f.ctx);
+    assert.equal(result.json.restoredPreset, slug);
+    assert.equal(resolvePreset(f.ctx.paths.presets, slug, EN)!.path, path);
+    assert.equal(fs.readFileSync(path, "utf8"), serializePreset(owner));
+    assert.equal(fs.lstatSync(path).mode & 0o777, 0o640);
+    const config = parseConfig(fs.readFileSync(f.ctx.paths.config, "utf8"));
+    assert.equal(config.preset, slug);
+    assert.deepEqual(config.axes, applyPreset(owner));
+  } finally { f.dispose(); }
+});
+
 test("selected old settings retain lowercase delivery history without adopting its external creation flags", async () => {
   const f = fixture();
   try {

@@ -17,7 +17,7 @@ import { connectionScopeFlag, exportAliasesState, folderArtifactPath, stateOverl
 import { folderStoragePresent, folderView, toFolderTone } from "../core/folders.ts";
 import {
   applyPreset, matchesPreset, assertPresetSelection, customPresetDir, inspectPresetLibrary, LATER_BUNDLED_SLUGS, parsePreset, PRESET_MAX_BYTES,
-  resolvePreset, serializePreset, SLUG_PATTERN, type PresetEntry, type PresetLibrary,
+  resolvePreset, serializePreset, SLUG_PATTERN, type Preset, type PresetEntry, type PresetLibrary,
 } from "../core/presets.ts";
 import {
   contextArtifactTargets, generatedSeedSelection, planGeneratedSeedRebuild, seedFiles, SEED_VERSION,
@@ -216,7 +216,7 @@ async function resolveActiveConflict(ctx: Ctx, config: ConfigV2, library: Preset
   } finally { input.close(); }
 }
 
-function restoreSelectedPreset(ctx: Ctx, library: PresetLibrary, journal: OperationJournal | null): { action: PlannedOperationAction; capture: RawEntryCapture; slug: string } | null {
+function restoreSelectedPreset(ctx: Ctx, library: PresetLibrary, journal: OperationJournal | null): { action: PlannedOperationAction; capture: RawEntryCapture; preset: Preset } | null {
   const slug = ctx.flags.restorePreset;
   if (!slug) return null;
   if (journal === null || !SLUG_PATTERN.test(slug) || Buffer.byteLength(`${slug}.json`) > 255) {
@@ -243,7 +243,7 @@ function restoreSelectedPreset(ctx: Ctx, library: PresetLibrary, journal: Operat
         const preset = parsePreset(text, slug, ctx.t);
         const savedMode = object(action[phase])!.mode as number;
         const plan = planEntryRebuild(capture, serializePreset(preset), ctx.t, { reason: "restore-preset", mode: capture.mode ?? savedMode });
-        return { action: plan.action, capture, slug };
+        return { action: plan.action, capture, preset };
       } catch { /* Another typed snapshot may be usable; parser excerpts stay private. */ }
     }
   }
@@ -444,7 +444,14 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
   // A profile cannot supply folder tones, so a damaged map is reported rather than requiring one.
   const sourceNeeded = current === null || damagedFields.some(field => !obsoleteFields.includes(field) && field !== "folders") ||
     missingAxes.length > 0;
-  let chosenPreset = ctx.flags.fromPreset ? resolvePreset(ctx.paths.presets, ctx.flags.fromPreset, t, library) : null;
+  const restoredPreset = restoreSelectedPreset(ctx, library, selected?.journal ?? null);
+  let chosenPreset: PresetEntry | null = null;
+  if (ctx.flags.fromPreset) {
+    chosenPreset = restoredPreset?.preset.slug === ctx.flags.fromPreset
+      ? { preset: restoredPreset.preset, source: "custom", path: restoredPreset.capture.path,
+        capture: restoredPreset.capture, selectionReads: [] }
+      : resolvePreset(ctx.paths.presets, ctx.flags.fromPreset, t, library);
+  }
   if (chosenPreset === null && ctx.flags.fromPreset) {
     const pendingCopy = library.recoveryCopies.find(copy => copy.preset.slug === ctx.flags.fromPreset);
     if (pendingCopy !== undefined) chosenPreset = { preset: pendingCopy.preset, source: "custom", path: pendingCopy.path,
@@ -532,7 +539,6 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
     operationActions.push(planEntryRebuild(capture, copy.contents, t, { reason: "restore-preset" }).action);
     copies.push(copy.preset.slug);
   }
-  const restoredPreset = restoreSelectedPreset(ctx, library, selected?.journal ?? null);
   if (restoredPreset !== null) operationActions.push(restoredPreset.action);
   // Keep the exact captured config preimage and apply the metadata record last.
   const configPlan = planEntryRebuild(configCapture, serializeConfig(config, t), t, { reason: "restore-config" });
@@ -613,8 +619,8 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
             }
           }
         }
-        for (const slug of [...copies, ...(restoredPreset ? [restoredPreset.slug] : [])]) {
-          verificationPath = slug === restoredPreset?.slug ? restoredPreset.capture.path
+        for (const slug of [...copies, ...(restoredPreset ? [restoredPreset.preset.slug] : [])]) {
+          verificationPath = slug === restoredPreset?.preset.slug ? restoredPreset.capture.path
             : library.recoveryCopies.find(copy => copy.preset.slug === slug)!.path;
           if (resolvePreset(ctx.paths.presets, slug, t) === null) throw mismatch();
         }
@@ -659,7 +665,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
       appRebuilt: applied, applied: result.applied, reason: result.reason, operationId: result.operationId ?? null,
       root: ctx.paths.root, source, recovered: [...kept], defaulted: [...defaulted], invalid: damagedFields,
       seeded: seeds.labels, chars: [...artifact].length, riskAxes: riskyAxes(config.axes),
-      recoveredPresets: copies, restoredPreset: restoredPreset?.slug ?? null, retiredOperation: retirementId,
+      recoveredPresets: copies, restoredPreset: restoredPreset?.preset.slug ?? null, retiredOperation: retirementId,
       quarantinedOperation: quarantined?.operationId ?? null,
       retiredExternalActions,
       nativeAttention, activationVerified: false, diff: result.diff,
