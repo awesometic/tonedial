@@ -9,14 +9,14 @@ import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { ConfigError, OwnershipConflict, writeAtomic } from "../core/config.ts";
-import { SKILL_NAME } from "../core/skill.ts";
+import { SKILL_MD, SKILL_NAME, SKILL_TRAITS_MD } from "../core/skill.ts";
 import { canonicalDestination, canonicalResourcePath, entryIdentity, inside, nearestRealPath, skillDestinations, type SkillDestination } from "../core/paths.ts";
 import type { ManagedResource, WiringV2 } from "../core/config.ts";
 import type { Messages } from "../core/i18n.ts";
 import type { JsonValue, OperationAction } from "../core/operations.ts";
 import type { AgentPaths, AgentTool } from "../core/paths.ts";
 import type { PlannedOperationAction } from "./apply.ts";
-import { decodeTupleKey, putRegistration, recordResource, registrationKey, resourceKey } from "./ownership.ts";
+import { decodeTupleKey, normalizeWiring, putRegistration, recordResource, registrationKey, resourceKey } from "./ownership.ts";
 
 export type SkillState = "linked" | "copied" | "foreign" | "dangling" | "absent";
 
@@ -826,6 +826,47 @@ function actionFor(
   };
 }
 
+/**
+ * Whether another installer's ToneDial skill already serves `path`, as a directory or through a
+ * link, and whether its files match this release. ToneDial leaves such a skill unrecorded at any
+ * version and with any extra files, so it never replaces or removes it. Null keeps the usual
+ * conflict: something that is not a complete ToneDial skill, or an unrecorded link to ToneDial's
+ * own `source`, because ToneDial may have made it.
+ */
+export function externalSkill(path: string, source: string, recorded?: ManagedResource): "matching" | "differing" | null {
+  try {
+    if (recorded !== undefined && (recorded.expected.type !== "symlink" ||
+        (lstatSync(path).isSymbolicLink() && readlinkSync(path) === recorded.expected.linkTarget))) return null;
+    const root = realpathSync(path);
+    if (existsSync(source) && root === realpathSync(source)) return null;
+    if (!lstatSync(join(root, "references")).isDirectory()) return null;
+    const body = fileSnapshot(join(root, "SKILL.md"));
+    const traits = fileSnapshot(join(root, "references/traits.md"));
+    if (body.bytes === null || traits.bytes === null) return null;
+    // An Agent Skill needs both fields; a file with only the name is not one a host can use.
+    const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(Buffer.from(body.bytes, "base64").toString("utf8"))?.[1] ?? "";
+    if (!new RegExp(`^name:[ \\t]*(["']?)${SKILL_NAME}\\1[ \\t]*\\r?$`, "m").test(frontmatter) ||
+        !/^description:[ \t]*\S/m.test(frontmatter)) return null;
+    return body.sha256 === digest(Buffer.from(SKILL_MD, "utf8")) && traits.sha256 === digest(Buffer.from(SKILL_TRAITS_MD, "utf8"))
+      ? "matching" : "differing";
+  } catch {
+    return null;
+  }
+}
+
+/** Drop the record of a link another installer replaced from every registration that used it. */
+function forgetResource(wiring: WiringV2, resource: ManagedResource): WiringV2 {
+  const next = normalizeWiring(wiring);
+  for (const [id, entry] of Object.entries(wiring.resources)) {
+    if (entry !== resource) continue;
+    delete next.resources[id];
+    for (const registration of Object.values(next.registrations)) {
+      registration.resourceIds = registration.resourceIds.filter((resourceId) => resourceId !== id);
+    }
+  }
+  return next;
+}
+
 /** Plan one link or managed copy without touching the filesystem. */
 export function planSkillInstall(
   destination: string,
@@ -934,7 +975,10 @@ export function planSkillRemoval(
 
 export type SelectedSkillReceipt = {
   tool: AgentTool;
-  /** Desired post-apply delivery mode; route entries retain their observed pre-action states. */
+  /**
+   * Desired post-apply delivery mode, or `foreign` where another installer's skill serves the
+   * tool; route entries retain their observed pre-action states.
+   */
   state: SkillState;
   routes: Array<{ path: string; state: SkillState; resourceId: string }>;
 };
@@ -989,6 +1033,16 @@ export function planSelectedSkills(
       next = putRegistration(next, { ...registration, resourceIds: [] });
     }
     for (const route of routes) {
+      const resourceId = resourceKey(safeCanonical(route.path), "skill");
+      const previous = previousResource(next, resourceId, route.path);
+      if (externalSkill(route.path, source, previous)) {
+        withinBoundary(route.path, agent.root, t);
+        if (previous !== undefined) next = forgetResource(next, previous);
+        // The last route is the one the tool discovers.
+        if (route === routes.at(-1)) receipt.state = "foreign";
+        receipt.routes.push({ path: route.path, state: "foreign", resourceId });
+        continue;
+      }
       const plan = planSkillInstall(route.path, route.source, next, {
         mode,
         files,

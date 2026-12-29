@@ -1,2 +1,5 @@
 # Golden captures preserve stream line endings and intentional blank output.
 test/golden/**/*.txt -text whitespace=-blank-at-eof
+
+# The repository skill must match the CLI seed on all platforms.
+skills/tonedial/**/*.md text eol=lf

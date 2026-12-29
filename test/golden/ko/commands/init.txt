@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=877; endsWithNewline=true]
+--- stdout --- [bytes=1776; endsWithNewline=true]
 ToneDial · init
 
   프로젝트 범위
@@ -8,16 +8,37 @@ ToneDial · init
   <ROOT>/state
   프리셋 caring-brother · 에이전트 연결 없음
 
+  저장할 말투
+  기본 제공 프리셋의 값 · Caring Brother (caring-brother)
+    formality=1 · verbosity=4 · profanity=2 · playfulness=3 · critique=2 ·
+    flattery=1 · warmth=5 · conviction=4 · care=5 · compliance=3 ·
+    refusal=1 · bravado=1
+    safeword           —
+    speech_level       plain
+    address_frequency  auto
+    persona.age        —
+    persona.gender     —
+    persona.self_ref   형
+    persona.user_ref   동생
+    persona.note       —
+    persona.user       형에게 고민을 나누고 도움을 받는 동생. (22/200자)
+    persona.agent      동생을 다정하게 챙기는 형. '야, 동생', '형이 같이
+                       봐줄게', '밥은 챙겨 먹었냐' 같은 익숙한 표현을 쓴다.
+                       (64/200자)
+
+  기본값과 다른 축 7개
+
   변경 확인
-  변경 10건
+  변경 13건
 
   ToneDial 상태
   <ROOT>/state
     TONE.md  (새 파일)
     AGENTS.md  (새 파일)
-    presets/builtin/  (새 파일 7개)
+    presets/builtin/  (새 파일 10개)
       caring-brother.json, bratty-kid.json, eager-sycophant.json,
-      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json
+      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json,
+      noir-detective.json, house-cat.json, nature-narrator.json
     config.json  (설정 저장)
 
   전체 변경 내용: --verbose

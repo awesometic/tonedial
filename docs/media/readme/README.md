@@ -15,7 +15,8 @@
 | Spanish | `README.es.md` | `es/` |
 
 Each README links to all five beside the title.
-Do not add `README.en.md`, auto-select a locale or translate commands, preset names or axis keys.
+Do not add `README.en.md`, auto-select a locale or translate commands, preset slugs or axis keys.
+Use the display names from the CLI catalogue for each locale.
 Other guides stay English unless they declare a locale contract.
 The CLI language and single English anchor set are independent of README language.
 
@@ -25,7 +26,7 @@ The CLI language and single English anchor set are independent of README languag
 4. Run the consumer checks and inspect images:
 
 ```bash
-node --test test/dial-example.test.ts test/voice-examples.test.ts test/verbosity-comparison.test.ts
+node --test test/dial-example.test.ts test/voice-examples.test.ts test/voice-wrap.test.ts test/verbosity-comparison.test.ts
 ```
 
 ## Paths and links
@@ -36,7 +37,7 @@ All locale assets live in `docs/media/readme/<language>/`:
 |---|---|
 | `dial.png` (en) / `dial.svg` (other locales) | Synthetic dial preview |
 | `dial-example.json` | Dial input/frame/image hashes |
-| `voice-examples.json` | Seven recorded replies and complete inputs/hashes |
+| `voice-examples.json` | Ten recorded replies with complete inputs, hashes and capture routes |
 | `voice-examples.svg` | README: Royal Advisor + Ego Sword |
 | `bot-replies.json` (en only) | Landing page: three example bots, their first replies, conditions and hashes |
 | `voice-<preset>.svg` | Gallery: one conversation |
@@ -49,10 +50,12 @@ Add `shared/` only for an actual language-neutral asset.
 Locale-specific images stay inside their locale directory; link provenance instead of repeating it in captions.
 The shared public-v7 batch manifest is `docs/media/readme/capture-v7-manifest.json`;
 it records candidate file hashes and path-redacted before/after capture manifests.
+It keeps the whole original batch, including the three voice replies per locale that later Claude Code replies replaced.
 The language-neutral comparison record is `docs/media/readme/verbosity-comparison.json`;
 each locale renders its labels around the same verbatim English replies.
 
-Npm omits `docs/`, so links visible there must use canonical repository URLs:
+The group chat uses relative links so a branch preview opens its own matching transcript and images.
+For other media, use canonical repository URLs because npm omits `docs/`:
 
 | Target | URL prefix |
 |---|---|
@@ -132,13 +135,66 @@ JS
 Rerun `node --test test/dial-example.test.ts` and review the JSON diff.
 Unless an image was regenerated, only `inputs` values change.
 
+## Orca group chat
+
+[The source record](./group-chat.json) contains two separate Orca group conversations from 2026-12-29.
+Each starts with an excerpt of the question. Scout (Noir Detective), Quill (Nature Narrator) and Ledger (House Cat) spoke in that order twice.
+Scout and Ledger used `claude-opus-5-6`. Quill used `claude-fable-5-2`.
+The experimental presets were written in English, including for the Korean exchange.
+These replies illustrate the conversation and do not verify the bundled profiles or isolate the effect of tone.
+Join each reply’s lines with one space to recover its original wording, including Ledger’s “인간”.
+
+The short SVG shows the first round. Select it to read both rounds.
+The README examples section links to this character conversation.
+The Korean README uses the Korean recording. The other four use the English recording.
+To reuse the illustrations on the site, copy both SVGs for each language from the same reviewed revision,
+serve `<language>/group-chat.svg` as an image and link to `<language>/group-chat-full.svg`.
+Keep the localized alt text and the source link with the image.
+
+[The custom-tone source record](./group-chat-styles.json) contains four replies per language from the same date.
+Scout used a capable assistant tone, Quill used a Markdown-heavy tone, and Ledger used a warm tone with emoji.
+The bots used three custom presets.
+Use `tonedial create` to make a custom tone.
+Scout and Ledger used `claude-opus-5-6`, while Quill used `claude-fable-5-2`.
+The full `group-chat-styles.svg` shows the four replies, including the Markdown table, emphasis and quote.
+The record retains the original Markdown and emoji.
+Emoji artwork depends on the viewer’s installed fonts.
+
+```bash
+for lang in en ko; do
+  node scripts/group-chat-svg.ts "$lang" > "docs/media/readme/$lang/group-chat.svg"
+  node scripts/group-chat-svg.ts "$lang" full > "docs/media/readme/$lang/group-chat-full.svg"
+  node scripts/group-chat-svg.ts "$lang" styles > "docs/media/readme/$lang/group-chat-styles.svg"
+done
+node --test test/group-chat.test.ts
+```
+
 ## Recorded conversations
 
-The seven bundled-character samples came from the actual `tonedial test` handoff
-to the native interactive Codex client.
+The ten bundled-character samples come from two routes, and neither one stands in for the other.
+
+| Presets | Route | Evidence |
+|---|---|---|
+| Royal Advisor, Ego Sword, Heavenly Demon, Right Hand | `tonedial test` handoff to the native interactive Codex client | The locale JSON's top-level metadata; opening reply and any approval turn are kept |
+| Caring Brother, Bratty Kid, Eager Sycophant, Noir Detective, House Cat, Nature Narrator | One `claude -p` request with the compiled tone as an appended system prompt | Each reply's own `capture` object |
+
 There is no product capture API or provider-UI imitation.
-Each locale JSON owns all seven **first completed** replies, complete compiler inputs and tone/reply hashes.
-Each README features Royal Advisor and Ego Sword; `docs/EXAMPLES.md` and its four localized pages show all seven images with expandable verbatim text.
+Each locale JSON owns all ten replies, complete compiler inputs and tone/reply hashes.
+Each README features Royal Advisor and Ego Sword; `docs/EXAMPLES.md` and its four localized pages show all ten images with expandable verbatim text.
+
+For the Claude Code replies, a locally built CLI wrote `TONE.md` in disposable state, then this command ran in an empty folder:
+
+```bash
+claude -p "<question>" --model claude-opus-5-6 --setting-sources "" --strict-mcp-config --tools "" \
+  --append-system-prompt "$(cat TONE.md)" --no-session-persistence
+```
+
+The shell form and the recorded prompt both drop the final newline of `TONE.md`;
+`toneSha256` covers the complete file and `systemPromptSha256` covers the bytes sent.
+`stdoutSha256` covers the printed reply with its final newline, `responseSha256` the reply without it.
+The command sets no effort, so none is recorded.
+This route has no opening turn, interactive session, `tonedial test` launch or hook;
+do not describe these replies as native interactive or hook-delivered.
 
 ```bash
 node scripts/voice-svg.ts en > voice-examples.svg
@@ -148,14 +204,18 @@ node scripts/voice-svg.ts ko royal-advisor > voice-royal-advisor.svg
 Choose any supported locale (`en`, `ko`, `ja`, `zh`, `es`) and recorded preset slug.
 These SVGs render terminal-style transcripts, not screenshots of the native provider UI.
 Commands/speaker markers are presentation labels, not extra recorded reply text.
+The renderer picks the client, command and speaker label from each reply's `capture.delivery`.
 Preserve each locale's actual date, product revision, model/client/effort, failed-request notes and unobserved evidence limits.
 When only some replies are recorded again, put their new metadata in each reply's `capture` object.
 Keep the original batch metadata for unchanged replies; single-reply images use the capture override.
+Top-level capture fields, including delivery, model, client, date, controls, limits and manifest,
+describe only the replies listed in `topLevelCapturePresets`; every other reply carries its own `capture` object.
+Noir Detective, House Cat and Nature Narrator use the locale's own `displayName`; the other seven names stay in English.
 Never polish replies, rerun a completed response for preferred wording or inherit another locale's capture evidence.
 Keep provider journals/auth material private; samples prove neither hook activation nor scored adherence.
-The public JSON retains every assistant response before the fixed question and any explicit
+For native replies, the public JSON retains every assistant response before the fixed question and any explicit
 intensity-approval turn, so their order can be audited without publishing the native journal.
-The consumer test checks locale links, seven raw replies/hashes, captured inputs, page text, featured selection and deterministic SVGs.
+The consumer test checks locale links, ten raw replies/hashes, each route's own evidence, captured inputs, page text, featured selection and deterministic SVGs.
 
 `en/bot-replies.json` holds one first reply from each of three invented bots, recorded in new Claude Code conversations started in each bot's folder.
 ToneDial's own project hook delivered the tone, and the hook output held that bot's tone only.

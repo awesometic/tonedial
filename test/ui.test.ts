@@ -263,8 +263,10 @@ for (const language of LANGUAGES) {
     mkdirSync(join(home, "project"));
     assert.equal(await cli("init", "--global", "--tools", "codex", "--lang", language, "--auto"), 0, err.join(""));
     const global = out.join("");
-    assert.match(global, /\/hooks/);
-    assert.doesNotMatch(global, /Trust this project|이 프로젝트를 신뢰/);
+    const review = /\/hooks.*ToneDial.*SessionStart.*UserPromptSubmit.*Stop/s;
+    assert.match(global, review);
+    const projectReview = catalogue(language).cli.wiring.codexTrust(false).replace(/\s+/g, "");
+    assert.ok(!global.replace(/\s+/g, "").includes(projectReview), global);
     assert.match(global, /TONE\.md/);
     out = [];
     assert.equal(await cli("wire", "--here", "codex", "--auto"), 0, err.join(""));
@@ -289,7 +291,8 @@ for (const language of LANGUAGES) {
     out = [];
     assert.equal(await cli("doctor", "--here"), 0, err.join(""));
     const doctorOut = out.join("");
-    assert.match(doctorOut.replace(/\s+/g, " "), /\/hooks → SessionStart → ToneDial/);
+    assert.match(doctorOut, review);
+    assert.ok(!doctorOut.replace(/\s+/g, "").includes(projectReview), doctorOut);
     for (const line of doctorOut.split("\n")) {
       assert.ok(maxCells(line) <= UNKNOWN_WIDTH || isUnbreakable(line), `${language} doctor --here overflow: ${line}`);
     }
@@ -299,14 +302,14 @@ for (const language of LANGUAGES) {
     out = [];
     assert.equal(await cli("doctor", "--here"), 0, err.join(""));
     assert.ok(out.join("").includes(localized.doctor.nativeMissing("", "SessionStart").split("\n")[0]!));
-    assert.doesNotMatch(out.join("").replace(/\s+/g, " "), /\/hooks → SessionStart → ToneDial/, "a missing hook must be repaired before enabling it");
+    assert.doesNotMatch(out.join(""), /\/hooks(?!\.json)/, "a missing hook must be repaired before enabling it");
     document.hooks.SessionStart[0].hooks[0].statusMessage = "User-edited hook";
     writeFileSync(hookPath, JSON.stringify(document));
     out = [];
     assert.equal(await cli("doctor", "--here"), 0, err.join(""));
     const foreign = out.join("").replace(/\s+/g, "");
     assert.ok(foreign.includes(localized.doctor.nativeEdited(hookPath).replace(/\s+/g, "")));
-    assert.doesNotMatch(out.join("").replace(/\s+/g, " "), /\/hooks → SessionStart → ToneDial/, "do not advise enabling a foreign definition");
+    assert.doesNotMatch(out.join(""), /\/hooks(?!\.json)/, "do not advise enabling a foreign definition");
   });
 }
 
@@ -570,8 +573,8 @@ test("default show keeps all axes before complete role settings within 80 column
   assert.ok(header?.includes(EN.artifact.defaultLevelShort), "the header names the column of default levels");
   assert.ok(!header?.includes(EN.artifact.defaultLevel), "show titles it briefly; the dial keeps the long title");
   assert.ok(header?.includes(EN.artifact.riskMarker), "a risky level brings the legend for !");
-  assert.match(screen, /verbosity\s+[▮▯]{5}\s+3\s+3/);
-  assert.match(screen, /refusal\s+[▮▯]{5}\s+3!\s+\*1/);
+  assert.match(screen, /critique\s+[▮▯]{5}\s+3\s+3/);
+  assert.match(screen, /refusal\s+[▮▯]{5}\s+2!\s+\*1/);
   assert.ok(screen.includes(EN.artifact.displaySettings("en")));
   assert.ok(screen.replace(/\s+/g, " ").includes(EN.bots.noAgent));
 

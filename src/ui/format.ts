@@ -11,6 +11,19 @@ export function section(title: string, ui: Palette): string[] {
   return ["", ...wrap(title, ui.width - 2).map(line => `  ${ui.bold(line)}`)];
 }
 
+/** Setting rows with full folded values; "—" is unset. Narrow terminals put the value under its key. */
+export function valueRows(values: readonly (readonly [string, string | number | null])[], ui: Palette): string[] {
+  const column = Math.max(0, ...values.map(([key]) => maxCells(key)));
+  const budget = ui.width - column - 4;
+  return values.flatMap(([key, value]) => {
+    const text = value === null ? "—" : humanText(String(value));
+    if (budget < 12) return [`  ${ui.accent(key)}`, ...wrap(text, ui.width - 4).map(line => `    ${line}`)];
+    const [first, ...rest] = wrap(text, budget);
+    return [`  ${ui.accent(padEnd(key, column))}  ${first ?? ""}`,
+      ...rest.map(line => `${" ".repeat(column + 4)}${line}`)];
+  });
+}
+
 /** Keep the next action separate and intact for copying into the shell. */
 export function nextStep(command: string, ui: Palette): string[] {
   return ["", `  ${ui.accent(humanText(command))}`];
@@ -72,7 +85,7 @@ export function recoveryRollbackLines(t: Messages, appId: unknown, nativeId: unk
 }
 import { connectionScopeFlag, type AgentTool } from "../core/paths.ts";
 import { isAbsolute } from "node:path";
-import { wrap } from "./width.ts";
+import { maxCells, padEnd, wrap } from "./width.ts";
 import { TARGETS, type DeliveryDuplicate } from "../wiring/targets.ts";
 
 /** Display values cannot add terminal commands or rows; storage and JSON retain the original. */

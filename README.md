@@ -3,11 +3,11 @@
 **A different tone for each bot.**
 
 ToneDial is a CLI that gives your bots, and the Claude Code, Codex or Antigravity behind them, a persona and tone you choose.
-Pick one of seven characters or tune twelve tone axes; ToneDial compiles them into a `TONE.md` file on your machine, deterministically and without a model call.
+Pick one of ten characters or tune twelve tone axes; ToneDial compiles them into a `TONE.md` file on your machine, deterministically and without a model call.
 Each agent's hooks deliver it to new conversations, and a ToneDial skill changes or reloads it mid-conversation.
 Tone changes manner only; permissions and approval prompts stay as your agent sets them.
 
-**7 characters · 12 tone axes · 5 CLI languages · Zero runtime dependencies**
+**10 characters · 12 tone axes · 5 CLI languages · Zero runtime dependencies**
 
 **English** | [한국어](https://github.com/awesometic/tonedial/blob/main/README.ko.md) | [日本語](https://github.com/awesometic/tonedial/blob/main/README.ja.md) | [简体中文](https://github.com/awesometic/tonedial/blob/main/README.zh.md) | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -15,6 +15,14 @@ Tone changes manner only; permissions and approval prompts stay as your agent se
 > Results vary by model, language, and conversation context, even with the same settings.
 
 ## Give each bot its own tone
+
+What should a side project do after reaching 200 users?
+Three Orca bots talk it over using custom tones.
+Make your own with `tonedial create`.
+
+[![Scout replies as a capable assistant, Quill ranks the options in a Markdown table, and Ledger cheers with emoji.](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
+
+[Read the transcript and see the models](./docs/media/readme/group-chat-styles.json)
 
 ToneDial finds the bots you keep, so you can set each one by name:
 
@@ -41,13 +49,19 @@ Any other folder can have its own tone with `--here`. [Bots](https://github.com/
 
 ## Hear it first
 
+Should we ship on Friday at 5 PM? Three Orca bots weigh in using experimental presets written in English.
+
+[![Scout the detective, Quill the nature narrator and Ledger the cat all vote to wait until Monday.](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[Read both rounds](./docs/media/readme/en/group-chat-full.svg) · [Transcript and models](./docs/media/readme/group-chat.json)
+
 **[See preset reply examples →](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/en/voice-examples.svg" alt="Royal Advisor and Ego Sword answer the same function-renaming question in recorded Codex conversations" width="760">
 
 <sub>Recorded Codex replies, formatted as terminal dialogue. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/en/voice-examples.json">Inputs & provenance</a>.</sub>
 
-**[See all 7 characters →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.md)**
+**[See all 10 characters →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.md)**
 
 ## Same model. A tighter plan.
 
@@ -65,22 +79,79 @@ At `gpt-5.6-sol` / `high`, one fresh session used Codex defaults and one used th
 ## Try it
 
 Requires **Node 22+** and npm.
+Set up from a terminal or from your agent; both use the same CLI and settings.
+
+**Terminal**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang en
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init` asks for a character, how it addresses you and an optional safeword, then shows the files it will write for approval.
-   `--tools none` connects no agent yet.
-   When it finds bots, it offers to set their tones next.
-2. `test` opens one fresh Claude Code or Codex conversation with that tone, after asking to use your provider account.
-   Without either client, skip to `wire`.
-3. `set` opens the dial; Enter applies your changes.
-4. `wire` asks which agent to connect, previews the change and ends with that agent's enablement step.
+`init` asks for a character, how it addresses you, an optional safeword and which agents to connect, then shows the files it will write for approval.
+On an existing setup, it keeps your saved settings and presets.
+
+**Agent skill**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+In Claude Code, enter `/tonedial init`.
+In Codex, check that `tonedial` appears in `/skills`, then enter `$tonedial init` to start setup.
+The `skills` installer itself needs Node 22.20+.
+
+**Claude Code plugin, instead of the skill**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+Run `/reload-plugins` if Claude Code asks you to before the last command.
+
+Setup from the agent:
+
+- If the CLI is missing, the skill offers `npm install --global tonedial` and runs it only after you agree to that separately.
+- It asks which agents, which scope, which tone and how to address you.
+- It shows the proposed settings and names the files that will change, then waits for your approval.
+- Connecting agents has its own preview and approval; installing the skill or plugin adds no hook.
+- A fresh setup inherits the `caring-brother` defaults for what you do not change.
+- An existing setup keeps its current settings and presets; the skill connects only missing agents and makes only the edits you ask for.
+
+**Codex** — Review the connection preview before approving it.
+For a project connection, open Codex in that folder and trust only that folder if prompted.
+In `/hooks`, review the commands and enable only the three ToneDial entries yourself.
+
+### Adjust it
+
+After either route, change the tone from a terminal or ask the skill:
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial be warmer
+$tonedial be warmer
+/tonedial:tonedial be warmer
+```
+
+Use the first line in Claude Code with the skill, the second in Codex and the third with the plugin.
+
+### Optional
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test` opens one fresh Claude Code or Codex conversation with the tone, after asking to use your provider account.
+- `set` opens the dial; Enter applies your changes.
+- `wire` connects Claude Code and Codex for every folder, after showing the changes for approval.
+  Codex still needs your approval in `/hooks`.
 
 [Connect your agent](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [Try with disposable settings](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 
@@ -210,6 +281,9 @@ Model and reasoning effort are Codex settings, separate from the ToneDial preset
 | Ego Sword | Rookie → sentient sword |
 | Heavenly Demon | Apprentice → stern martial master |
 | Right Hand | Boss → trusted consigliere |
+| Noir Detective | Junior partner → hard-boiled private eye |
+| House Cat | Human → aloof house cat |
+| Nature Narrator | Viewer → wildlife documentary narrator |
 
 ```bash
 tonedial use ego-sword
@@ -284,8 +358,10 @@ Models follow the request to different degrees, so judge the first few replies.
 
 ### How do I change Codex CLI's tone?
 
-Run `tonedial wire codex`.
-It adds a `SessionStart` hook to Codex's `hooks.json` that delivers `TONE.md` to new conversations; enable it in Codex's `/hooks`.
+If you already use ToneDial, run `tonedial wire codex --here` for this project or `tonedial wire codex --global` for all projects.
+Review the changes before applying them, then check all three ToneDial commands in `/hooks` and enable them yourself.
+`SessionStart` delivers the guide and tone when a conversation starts, and `UserPromptSubmit` refreshes them with each prompt.
+`Stop` can request one style correction per response if needed.
 Codex's own `personality` setting no longer selects a style ([OpenAI configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)).
 [Codex steps](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

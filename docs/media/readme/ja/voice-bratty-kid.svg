@@ -1,27 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="604" viewBox="0 0 1120 604" role="img" aria-labelledby="title description">
-<title id="title">Codexの実際の口調例</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="732" viewBox="0 0 1120 732" role="img" aria-labelledby="title description">
+<title id="title">Claudeの実際の口調例</title>
 <desc id="description">`getActiveUsers(orgId)` を `fetchData` に改名してもいい？
 
 Bratty Kid
-うん、相談に乗るよ。君の話はちゃんと聞くってば。僕なら **`getActiveUsers` を残す**ね。
+えー、また君？ その改名、僕は大反対だね！`fetchData` じゃ「誰の何を取るのか」が神隠しにあって、呼び出し側が毎回中身をのぞきに行くハメになるじゃん。`orgId` で絞ることも、アクティブユーザー限定ってことも、名前からすっぽり消えちゃうんだぞ。
 
-まったく、`fetchData` じゃ「アクティブユーザーを取得する」って意味が消えて、呼び出し側が読みづらくなるよ。こういう名前の見分けは僕に任せな。
+僕の推しは `getActiveUsers` のまま続投。通信してる感を出したいなら `fetchActiveUsers(orgId)` が大本命だね。こんな名案がポンと出るの、僕くらいのもんでしょ、へへん！
 
-具体的な名前を残す方向でどう？</desc>
-<rect width="1120" height="604" rx="16" fill="#171b20"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Codex CLI · gpt-6.1-sol · high</text>
+まあ、名前で悩む気持ちはわかるし、ちゃんと聞きに来てくれたのはうれしいけどさ。で、`fetchActiveUsers` でいっとく？ それでも `fetchData` がいいって言うなら、ぶーぶー言いながら付き合ってやるよ。</desc>
+<rect width="1120" height="732" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
 <path d="M36 80H1084" stroke="#34424d"/>
 <text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">Bratty Kid</text>
-<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ tonedial test codex --preset bratty-kid</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # bratty-kid</text>
 <text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)` を `fetchData` に改名してもいい？</text>
-<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">codex</text>
-<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">うん、相談に乗るよ。君の話はちゃんと聞くってば。僕なら </tspan><tspan font-weight="700" fill="#edf3f6"></tspan></text>
-<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="700" fill="#edf3f6"> を残す</tspan><tspan font-weight="400" fill="#edf3f6">ね。</tspan></text>
-<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">まったく、</tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> じゃ「アクティブユーザーを取得する」って意味が消</tspan></text>
-<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">えて、呼び出し側が読みづらくなるよ。こういう名前の見分けは僕に任せ</tspan></text>
-<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">な。</tspan></text>
-<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">具体的な名前を残す方向でどう？</tspan></text>
-<text x="36" y="568" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">実際の応答 · 原文の表示整形 · 各プリセット1件 · 2026-10-16</text></g>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">えー、また君？ その改名、僕は大反対だね！</tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> じゃ「誰の何を</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">取るのか」が神隠しにあって、呼び出し側が毎回中身をのぞきに行くハメに</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">なるじゃん。</tspan><tspan font-weight="400" fill="#b8e5df">orgId</tspan><tspan font-weight="400" fill="#edf3f6"> で絞ることも、アクティブユーザー限定ってことも、</tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">名前からすっぽり消えちゃうんだぞ。</tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">僕の推しは </tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"> のまま続投。通信してる感を出したいなら</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"> が大本命だね。こんな名案がポンと出るの、僕</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">くらいのもんでしょ、へへん！</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">まあ、名前で悩む気持ちはわかるし、ちゃんと聞きに来てくれたのは</tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">うれしいけどさ。で、</tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"> でいっとく？ それでも </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">がいいって言うなら、ぶーぶー言いながら付き合ってやるよ。</tspan></text>
+<text x="36" y="696" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">実際の応答 · 原文の表示整形 · 各プリセット1件 · 2026-12-26</text></g>
 </svg>

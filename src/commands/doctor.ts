@@ -20,7 +20,7 @@ import { SKILL_NAME } from "../core/skill.ts";
 import { GUIDE_FORMAT_MARKER } from "../core/reader.ts";
 import { DELIVERY_OFF_MARKER } from "../core/anchors.ts";
 import { recoverLegacyTone } from "../core/legacy-tone.ts";
-import { inspect as inspectSkill, skillPath } from "../wiring/skill.ts";
+import { externalSkill, inspect as inspectSkill, skillPath } from "../wiring/skill.ts";
 import { candidateRcPaths, pathLineState, rcPath, withPathLine } from "../wiring/shell.ts";
 import {
   SEED_VERSION,
@@ -1191,12 +1191,14 @@ function skillCheck(ctx: Ctx, tool: AgentTool): Check {
       return { name, state: "ok", detail: ctx.t.doctor.skillLinked };
     case "copied":
       return { name, state: "ok", detail: ctx.t.doctor.skillCopied };
-    case "foreign":
-      return {
-        name,
-        state: "problem",
-        detail: ctx.t.doctor.skillForeign(path),
-      };
+    case "foreign": {
+      // Another installer's ToneDial skill works as it is; only one from another version needs a note.
+      const external = externalSkill(path, source);
+      if (external === null) return { name, state: "problem", detail: ctx.t.doctor.skillForeign(path) };
+      return external === "matching"
+        ? { name, state: "ok", detail: ctx.t.doctor.skillForeign(realpathSync(path)) }
+        : { name, state: "note", detail: ctx.t.doctor.skillDiffers(realpathSync(path)) };
+    }
     default:
       return { name, state: "note", detail: ctx.t.doctor.skillNotLinked, repair: repairCommand(ctx, `wire ${tool}`) };
   }

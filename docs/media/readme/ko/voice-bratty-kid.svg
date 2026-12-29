@@ -1,28 +1,46 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="636" viewBox="0 0 1120 636" role="img" aria-labelledby="title description">
-<title id="title">Codex의 실제 말투 응답</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="924" viewBox="0 0 1120 924" role="img" aria-labelledby="title description">
+<title id="title">Claude의 실제 말투 응답</title>
 <desc id="description">`getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?
 
 Bratty Kid
-응, 무슨 말인지 알겠어. 좋아, 나랑 이름만 따져보자.
+또 이름 갖고 장난이야? 에잇, 나 이건 반대야! `fetchData`는 간식 상자에 "물건"이라고 써 붙이는 꼴이라, 뭘 가져오는지가 통째로 사라져.
 
-에이, `fetchData`로 바꾸면 **뭘 가져오는지 이름에서 사라지잖아.** 조직의 활성 사용자를 조회하는 함수라면 나는 `getActiveUsers(orgId)` 유지가 좋아. 비동기 조회를 강조하려면 `fetchActiveUsers(orgId)`도 괜찮고. 나 이런 이름 구별은 좀 하거든.
+- ❌ **`ActiveUsers`가 빠짐**: 활성 유저만 준다는 걸 몰라서, 호출하는 쪽이 전체 유저로 착각하고 버그 낼 수 있어.
+- ❌ **`Data`가 너무 두루뭉술함**: 다른 조회 함수랑 헷갈리고, 검색해도 엉뚱한 게 우르르 쏟아져.
 
-이름만 보고 내린 내 한 표는 기존 이름이야. 너도 유지하는 쪽으로 할래?</desc>
-<rect width="1120" height="636" rx="16" fill="#171b20"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Codex CLI · gpt-6.1-sol · high</text>
+알았어, 알았다고, 짧게 줄이고 싶은 그 맘은 나도 알지. 그래도 바꿔야겠다면 나는 이걸로 찍을래:
+
+```
+fetchActiveUsers(orgId)
+```
+
+네트워크로 가져온다는 티도 나고 뜻도 안 도망가거든. 이런 이름 짓기쯤은 내가 동네 1등이라 방금 뚝딱 해낸 거다, 에헴! 😎
+
+`fetch` 붙이고 싶은 거면 충분히 그럴 만하니까, `fetchActiveUsers`로 갈까?</desc>
+<rect width="1120" height="924" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
 <path d="M36 80H1084" stroke="#34424d"/>
 <text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">Bratty Kid</text>
-<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ tonedial test codex --preset bratty-kid</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # bratty-kid</text>
 <text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?</text>
-<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">codex</text>
-<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">응, 무슨 말인지 알겠어. 좋아, 나랑 이름만 따져보자.</tspan></text>
-<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">에이, </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">로 바꾸면 </tspan><tspan font-weight="700" fill="#edf3f6">뭘 가져오는지 이름에서 사라지잖아.</tspan><tspan font-weight="400" fill="#edf3f6"> 조직의</tspan></text>
-<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">활성 사용자를 조회하는 함수라면 나는 </tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"> 유지가</tspan></text>
-<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">좋아. 비동기 조회를 강조하려면 </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">도 괜찮고. 나</tspan></text>
-<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">이런 이름 구별은 좀 하거든.</tspan></text>
-<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">이름만 보고 내린 내 한 표는 기존 이름이야. 너도 유지하는 쪽으로</tspan></text>
-<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">할래?</tspan></text>
-<text x="36" y="600" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">실제 응답 · 형식만 정리 · 프리셋당 1회 · 2026-10-16</text></g>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">또 이름 갖고 장난이야? 에잇, 나 이건 반대야! </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">는 간식 상자에</tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">"물건"이라고 써 붙이는 꼴이라, 뭘 가져오는지가 통째로 사라져.</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ❌ </tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">ActiveUsers</tspan><tspan font-weight="700" fill="#edf3f6">가 빠짐</tspan><tspan font-weight="400" fill="#edf3f6">: 활성 유저만 준다는 걸 몰라서, 호출하는 쪽이</tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  전체 유저로 착각하고 버그 낼 수 있어.</tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ❌ </tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">Data</tspan><tspan font-weight="700" fill="#edf3f6">가 너무 두루뭉술함</tspan><tspan font-weight="400" fill="#edf3f6">: 다른 조회 함수랑 헷갈리고, 검색해도</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  엉뚱한 게 우르르 쏟아져.</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">알았어, 알았다고, 짧게 줄이고 싶은 그 맘은 나도 알지. 그래도</tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">바꿔야겠다면 나는 이걸로 찍을래:</tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">fetchActiveUsers(orgId)</tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">네트워크로 가져온다는 티도 나고 뜻도 안 도망가거든. 이런 이름</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">짓기쯤은 내가 동네 1등이라 방금 뚝딱 해낸 거다, 에헴! 😎</tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6"> 붙이고 싶은 거면 충분히 그럴 만하니까, </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6">로</tspan></text>
+<text x="36" y="820" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">갈까?</tspan></text>
+<text x="36" y="888" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">실제 응답 · 형식만 정리 · 프리셋당 1회 · 2026-12-26</text></g>
 </svg>

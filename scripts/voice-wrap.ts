@@ -2,7 +2,8 @@ import { maxCells, wrap } from "../src/ui/width.ts";
 import type { Language } from "../src/core/i18n.ts";
 
 const closingPunctuation = /^[\p{Pe}\p{Pf}。，、！？；：,.!?;:）》」』】〕〉》…]+$/u;
-const displayed = (value: string) => value.replaceAll("**", "").replaceAll("`", "");
+// Emphasis and code markers take no cells; an asterisk inside inline code does.
+const displayed = (value: string) => value.replace(/`([^`\n]*)`|[*`]/gu, (_, code?: string) => code ?? "");
 const displayedCells = (value: string) => maxCells(displayed(value));
 
 function repairOrphanedPunctuation(rows: string[], budget: number, language: Language): string[] {
@@ -17,11 +18,25 @@ function repairOrphanedPunctuation(rows: string[], budget: number, language: Lan
   return rows.filter((row) => row !== "");
 }
 
+/** Join opening punctuation to the token it opens, so a row never ends with it. */
+function joinOpening(tokens: string[], fit: number): string[] {
+  const out: string[] = [];
+  let opening = "";
+  for (const [index, token] of tokens.entries()) {
+    const next = tokens[index + 1];
+    const opens = /^[\p{Ps}\p{Pi}]$/u.test(token) || /^["']$/u.test(token) && /^(?:|\s+)$/u.test(tokens[index - 1] ?? "");
+    if (opens && next !== undefined && !/^\s/u.test(next) && displayedCells(opening + token + next) <= fit) { opening += token; continue; }
+    out.push(opening + token);
+    opening = "";
+  }
+  return out;
+}
+
 /** Keep fitting inline code whole and closing punctuation attached within the cell budget. */
-export function wrapTranscript(source: string, budget: number, language: Language): string[] {
+export function wrapTranscript(source: string, budget: number, language: Language, keepOpening = false): string[] {
   const fit = Math.max(1, budget);
   const wordSegmenter = new Intl.Segmenter(language, { granularity: "word" });
-  const tokens: string[] = [];
+  let tokens: string[] = [];
   let offset = 0;
   for (const match of source.matchAll(/`[^`\n]*`|\*\*/gu)) {
     const start = match.index;
@@ -33,6 +48,9 @@ export function wrapTranscript(source: string, budget: number, language: Languag
     offset = start + match[0].length;
   }
   if (offset < source.length) tokens.push(...[...wordSegmenter.segment(source.slice(offset))].map(({ segment }) => segment));
+
+  // Retained Codex images predate this rule and keep their published line breaks.
+  if (keepOpening) tokens = joinOpening(tokens, fit);
 
   const out: string[] = [];
   let line: string[] = [];
@@ -49,7 +67,7 @@ export function wrapTranscript(source: string, budget: number, language: Languag
     }
     if (line.length > 0 && closingPunctuation.test(token)) {
       const moved: string[] = [];
-      while (line.length > 0 && (/^\s+$/u.test(line.at(-1)!) || displayedCells(line.at(-1)!) === 0)) {
+      while (line.length > 0 && (/^\s+$/u.test(line.at(-1)!) || displayedCells(line.at(-1)!) === 0 || closingPunctuation.test(line.at(-1)!))) {
         moved.unshift(line.pop()!);
       }
       if (line.length > 0) moved.unshift(line.pop()!);

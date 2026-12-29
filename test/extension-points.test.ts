@@ -1,12 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, dirname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { AGENT_TOOLS, resolveAgentPaths } from "../src/core/paths.ts";
 import { TARGETS, orderedHook, parseToolSelection } from "../src/wiring/targets.ts";
-import { BUNDLED, SLUG_PATTERN } from "../src/core/presets.ts";
+import { BUNDLED, localizedPreset, SLUG_PATTERN } from "../src/core/presets.ts";
 import { LANGUAGES, catalogue } from "../src/core/i18n.ts";
 import { SKILL_MD, SKILL_TRAITS_MD, TONE_COMMAND_MD } from "../src/core/skill.ts";
 
@@ -168,6 +168,24 @@ test("a preset's display name is distinct, because it is what a person picks by"
   assert.equal(new Set(slugs).size, slugs.length, `two presets share a slug: ${slugs.join(", ")}`);
 });
 
+test("localized display names stay distinct, keep the slug and never reach a user's own preset", () => {
+  for (const language of LANGUAGES) {
+    const { cli } = catalogue(language);
+    const names = BUNDLED.map((preset) => {
+      const shown = localizedPreset(preset, cli);
+      assert.equal(shown.slug, preset.slug);
+      return shown.displayName;
+    });
+    assert.equal(new Set(names).size, names.length, `${language}: ${names.join(", ")}`);
+    for (const slug of ["noir-detective", "house-cat", "nature-narrator"]) {
+      const preset = BUNDLED.find((entry) => entry.slug === slug)!;
+      assert.equal(localizedPreset(preset, cli).displayName === preset.displayName, language === "en", `${language}: ${slug}`);
+      const own = { ...preset, displayName: "Mine", bundled: false };
+      assert.equal(localizedPreset(own, cli).displayName, "Mine");
+    }
+  }
+});
+
 test("the skill keeps a host's display verbosity apart from the verbosity axis", () => {
   assert.match(SKILL_MD, /"be brief" → `verbosity` down/);
   // A request about the conversation view changes no axis; the host owns that display.
@@ -210,4 +228,22 @@ test("the shipped controls take a doctor check's own repair command instead of c
     assert.match(contents, /`doctor --json` check that has a fix reports it in `checks\[\]\.repair`/, `${surface} omits the per-check repair`);
     assert.match(contents, /offer that command\s+instead of composing `doctor --fix` yourself/, `${surface} lets the agent guess the repair`);
   }
+});
+
+test("the repository and hook-free Claude plugin ship the CLI skill and its setup gates", () => {
+  const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+  const plugin = JSON.parse(read(".claude-plugin/plugin.json"));
+  const marketplace = JSON.parse(read(".claude-plugin/marketplace.json"));
+  assert.equal(plugin.name, "tonedial");
+  assert.equal(marketplace.name, "tonedial");
+  assert.equal(marketplace.plugins[0].name, plugin.name);
+  assert.equal(marketplace.plugins[0].source, "./");
+  assert.equal(plugin.hooks, undefined);
+  assert.equal(existsSync(join(ROOT, "hooks/hooks.json")), false);
+  assert.equal(read("skills/tonedial/SKILL.md"), SKILL_MD, "run node scripts/generate-skill.ts");
+  assert.equal(read("skills/tonedial/references/traits.md"), SKILL_TRAITS_MD);
+  assert.match(SKILL_MD, /Only if the executable is missing.*npm install --global tonedial.*separate explicit approval/s);
+  assert.match(SKILL_MD, /init --tools none --global --dry-run --json.*On refusal write nothing.*init --tools none --global --auto --json/s);
+  assert.match(SKILL_MD, /wire --tools=claude,codex --global --dry-run --json.*ask separately.*\/hooks/s);
+  assert.doesNotMatch(TONE_COMMAND_MD, /npm install --global/);
 });

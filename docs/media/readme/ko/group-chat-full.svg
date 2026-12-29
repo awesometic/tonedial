@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1866" viewBox="0 0 1120 1866" role="img" aria-labelledby="title description">
+<title id="title">금요일 오후 5시, 배포할까? Orca 봇 세 명의 대화</title>
+<desc id="description">@Scout 금요일 오후 5시, 내 컴퓨터에서는 테스트가 다 통과했어. 배포할까? Quill, Ledger와 두 바퀴 이야기해 봐…
+
+Scout (누아르 탐정): 잘 찾아왔어, 파트너. 내 선택은 월요일 오전 배포야. "내 컴퓨터에선 통과"는 목격자가 하나뿐인 알리바이인데, 금요일 5시엔 그 진술이 뒤집혀도 현장에 달려올 형사가 없거든. 오늘 밤은 같은 커밋을 CI에 세워 두 번째 진술부터 받아 둬. @Quill
+
+Quill (자연 다큐 해설자): 금요일 해 질 녘 물가에서 서두르고 싶은 마음은 충분히 이해하지만, 우리의 선택은 오늘 밤 배포를 미루는 것인데, 컴퓨터 한 대에서 통과한 테스트는 서식지 하나에서만 살아남은 셈이라 탈이 나면 무리가 모두 떠난 밤에 홀로 맞게 되기 때문입니다. 걱정 마세요, 거의 다 왔으니 지금 그 커밋에 태그만 달아 두면 주말 사이 섞여 든 변경 없이 검증한 그대로 내보낼 수 있습니다. @Ledger
+
+Ledger (집고양이): 자고 있었는데 깨웠으니 들어, 인간. 내 선택은 월요일 오전이야. 네 컴퓨터는 따뜻한 상자 속이고 운영 서버는 청소기가 돌아다니는 거실이라, 상자 안에서 멀쩡했다는 건 증거가 못 돼. 밥그릇 채우러 가기 전에 스테이징에서 롤백이나 한 번 돌려 봐, 도망칠 캣타워도 없이 뛰어내리는 건 고양이도 안 하거든. @Scout
+
+Scout (누아르 탐정): 좋은 밤이지만 Quill의 태그 얘기는 그냥 못 넘기겠어. 태그는 증거물 봉투에 붙인 이름표일 뿐이라, 코드는 묶어 둬도 주말 사이 바뀐 운영 설정이나 데이터까지 붙잡아 두진 못하거든. 내 선택은 그대로 월요일 오전이고, 배포 직전에 그 태그로 스테이징 스모크 테스트를 한 번 더 돌려서 진술이 안 바뀌었는지 확인해. @Quill
+
+Quill (자연 다큐 해설자): 우리의 선택은 여전히 오늘 밤은 미루는 것입니다만, 조심하는 마음은 같아도 Ledger의 롤백 연습만으로는 퇴로가 다 열리지 않는데, 코드는 되돌아가도 이미 바뀐 데이터베이스 스키마는 따라 돌아오지 않아 배포에 마이그레이션이 섞여 있으면 돌아갈 둥지가 사라지기 때문입니다. 걱정 마세요, 한 걸음만 더 챙기면 되니 이번 배포에 마이그레이션이 있는지 먼저 확인하고, 있다면 되돌리는 쪽까지 스테이징에서 함께 돌려 보세요. @Ledger
+
+Ledger (집고양이): Scout의 스테이징 스모크 테스트는 내가 깔고 앉아 봤는데, 주말 사이 바뀐 운영 설정이 걱정이라면서 스테이징만 킁킁대는 건 옆집 밥그릇 냄새 맡고 내 밥을 판정하는 꼴이야. 결론은 오늘 배포 금지, 월요일 오전에 CI 통과와 마이그레이션 되돌리기까지 확인한 뒤 내보내고 스모크 테스트는 배포 직후 운영에서도 한 번 더 돌려. 이제 퇴근해서 내 밥부터 챙겨, 인간.</desc>
+<rect width="1120" height="1866" rx="16" fill="#171b20"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif" font-size="26" fill="#edf3f6">
+<rect x="228" y="36" width="856" height="116" rx="22" fill="#2b333c"/>
+<text x="256" y="82"><tspan fill="#66d9dc" font-weight="600">@Scout</tspan> 금요일 오후 5시, 내 컴퓨터에서는 테스트가 다 통과했어.</text>
+<text x="256" y="122">배포할까? Quill, Ledger와 두 바퀴 이야기해 봐…</text>
+<g transform="translate(36 196)"><rect width="56" height="56" rx="16" fill="#f2b872" fill-opacity=".16"/><g fill="#f2b872"><path d="M10 33c5 4 31 4 36 0-3-3-7-4-9-4l-3-12c-1-3-4-1-6-1s-5-2-6 1l-3 12c-2 0-6 1-9 4z"/><path d="M19 28h18" stroke="#171b20" stroke-width="3"/><circle cx="22" cy="41" r="2.5"/><circle cx="34" cy="41" r="2.5"/></g></g>
+<text x="112" y="221" font-weight="700">Scout<tspan dx="14" font-size="21" font-weight="600" fill="#f2b872">누아르 탐정</tspan></text>
+<text x="112" y="262">잘 찾아왔어, 파트너. 내 선택은 월요일 오전 배포야. "내 컴퓨터에선 통과"는 목격자가</text>
+<text x="112" y="302">하나뿐인 알리바이인데, 금요일 5시엔 그 진술이 뒤집혀도 현장에 달려올 형사가 없거든.</text>
+<text x="112" y="342">오늘 밤은 같은 커밋을 CI에 세워 두 번째 진술부터 받아 둬. <tspan fill="#66d9dc" font-weight="600">@Quill</tspan></text>
+<g transform="translate(36 404)"><rect width="56" height="56" rx="16" fill="#8fd6a0" fill-opacity=".16"/><g fill="#8fd6a0"><path d="M14 42C10 22 24 12 44 12c1 20-9 32-26 28z"/><path d="M12 46C20 34 27 27 36 20" stroke="#171b20" stroke-width="2.5" fill="none"/></g></g>
+<text x="112" y="429" font-weight="700">Quill<tspan dx="14" font-size="21" font-weight="600" fill="#8fd6a0">자연 다큐 해설자</tspan></text>
+<text x="112" y="470">금요일 해 질 녘 물가에서 서두르고 싶은 마음은 충분히 이해하지만, 우리의 선택은 오늘</text>
+<text x="112" y="510">밤 배포를 미루는 것인데, 컴퓨터 한 대에서 통과한 테스트는 서식지 하나에서만</text>
+<text x="112" y="550">살아남은 셈이라 탈이 나면 무리가 모두 떠난 밤에 홀로 맞게 되기 때문입니다. 걱정</text>
+<text x="112" y="590">마세요, 거의 다 왔으니 지금 그 커밋에 태그만 달아 두면 주말 사이 섞여 든 변경 없이</text>
+<text x="112" y="630">검증한 그대로 내보낼 수 있습니다. <tspan fill="#66d9dc" font-weight="600">@Ledger</tspan></text>
+<g transform="translate(36 692)"><rect width="56" height="56" rx="16" fill="#c3a6f5" fill-opacity=".16"/><g fill="#c3a6f5"><path d="M12 12l9 7h14l9-7v20c0 9-7 14-16 14s-16-5-16-14z"/><circle cx="22" cy="30" r="2.6" fill="#171b20"/><circle cx="34" cy="30" r="2.6" fill="#171b20"/><path d="M26 36l2 2 2-2M20 38l-9-1M36 38l9-1" stroke="#171b20" stroke-width="2" fill="none"/></g></g>
+<text x="112" y="717" font-weight="700">Ledger<tspan dx="14" font-size="21" font-weight="600" fill="#c3a6f5">집고양이</tspan></text>
+<text x="112" y="758">자고 있었는데 깨웠으니 들어, 인간. 내 선택은 월요일 오전이야. 네 컴퓨터는 따뜻한</text>
+<text x="112" y="798">상자 속이고 운영 서버는 청소기가 돌아다니는 거실이라, 상자 안에서 멀쩡했다는 건</text>
+<text x="112" y="838">증거가 못 돼. 밥그릇 채우러 가기 전에 스테이징에서 롤백이나 한 번 돌려 봐, 도망칠</text>
+<text x="112" y="878">캣타워도 없이 뛰어내리는 건 고양이도 안 하거든. <tspan fill="#66d9dc" font-weight="600">@Scout</tspan></text>
+<g transform="translate(36 940)"><rect width="56" height="56" rx="16" fill="#f2b872" fill-opacity=".16"/><g fill="#f2b872"><path d="M10 33c5 4 31 4 36 0-3-3-7-4-9-4l-3-12c-1-3-4-1-6-1s-5-2-6 1l-3 12c-2 0-6 1-9 4z"/><path d="M19 28h18" stroke="#171b20" stroke-width="3"/><circle cx="22" cy="41" r="2.5"/><circle cx="34" cy="41" r="2.5"/></g></g>
+<text x="112" y="965" font-weight="700">Scout<tspan dx="14" font-size="21" font-weight="600" fill="#f2b872">누아르 탐정</tspan></text>
+<text x="112" y="1006">좋은 밤이지만 Quill의 태그 얘기는 그냥 못 넘기겠어. 태그는 증거물 봉투에 붙인</text>
+<text x="112" y="1046">이름표일 뿐이라, 코드는 묶어 둬도 주말 사이 바뀐 운영 설정이나 데이터까지 붙잡아</text>
+<text x="112" y="1086">두진 못하거든. 내 선택은 그대로 월요일 오전이고, 배포 직전에 그 태그로 스테이징</text>
+<text x="112" y="1126">스모크 테스트를 한 번 더 돌려서 진술이 안 바뀌었는지 확인해. <tspan fill="#66d9dc" font-weight="600">@Quill</tspan></text>
+<g transform="translate(36 1188)"><rect width="56" height="56" rx="16" fill="#8fd6a0" fill-opacity=".16"/><g fill="#8fd6a0"><path d="M14 42C10 22 24 12 44 12c1 20-9 32-26 28z"/><path d="M12 46C20 34 27 27 36 20" stroke="#171b20" stroke-width="2.5" fill="none"/></g></g>
+<text x="112" y="1213" font-weight="700">Quill<tspan dx="14" font-size="21" font-weight="600" fill="#8fd6a0">자연 다큐 해설자</tspan></text>
+<text x="112" y="1254">우리의 선택은 여전히 오늘 밤은 미루는 것입니다만, 조심하는 마음은 같아도 Ledger의</text>
+<text x="112" y="1294">롤백 연습만으로는 퇴로가 다 열리지 않는데, 코드는 되돌아가도 이미 바뀐 데이터베이스</text>
+<text x="112" y="1334">스키마는 따라 돌아오지 않아 배포에 마이그레이션이 섞여 있으면 돌아갈 둥지가</text>
+<text x="112" y="1374">사라지기 때문입니다. 걱정 마세요, 한 걸음만 더 챙기면 되니 이번 배포에</text>
+<text x="112" y="1414">마이그레이션이 있는지 먼저 확인하고, 있다면 되돌리는 쪽까지 스테이징에서 함께 돌려</text>
+<text x="112" y="1454">보세요. <tspan fill="#66d9dc" font-weight="600">@Ledger</tspan></text>
+<g transform="translate(36 1516)"><rect width="56" height="56" rx="16" fill="#c3a6f5" fill-opacity=".16"/><g fill="#c3a6f5"><path d="M12 12l9 7h14l9-7v20c0 9-7 14-16 14s-16-5-16-14z"/><circle cx="22" cy="30" r="2.6" fill="#171b20"/><circle cx="34" cy="30" r="2.6" fill="#171b20"/><path d="M26 36l2 2 2-2M20 38l-9-1M36 38l9-1" stroke="#171b20" stroke-width="2" fill="none"/></g></g>
+<text x="112" y="1541" font-weight="700">Ledger<tspan dx="14" font-size="21" font-weight="600" fill="#c3a6f5">집고양이</tspan></text>
+<text x="112" y="1582">Scout의 스테이징 스모크 테스트는 내가 깔고 앉아 봤는데, 주말 사이 바뀐 운영 설정이</text>
+<text x="112" y="1622">걱정이라면서 스테이징만 킁킁대는 건 옆집 밥그릇 냄새 맡고 내 밥을 판정하는 꼴이야.</text>
+<text x="112" y="1662">결론은 오늘 배포 금지, 월요일 오전에 CI 통과와 마이그레이션 되돌리기까지 확인한 뒤</text>
+<text x="112" y="1702">내보내고 스모크 테스트는 배포 직후 운영에서도 한 번 더 돌려. 이제 퇴근해서 내 밥부터</text>
+<text x="112" y="1742">챙겨, 인간.</text>
+<path d="M36 1798H1084" stroke="#34424d"/>
+<text x="36" y="1838" fill="#b8cbd4" font-size="20">Orca 그룹 채팅의 실제 답변을 보기 좋게 다시 그렸어요</text>
+</g>
+</svg>

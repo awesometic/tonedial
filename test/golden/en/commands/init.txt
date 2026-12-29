@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=733; endsWithNewline=true]
+--- stdout --- [bytes=1649; endsWithNewline=true]
 ToneDial · init
 
   Project scope
@@ -8,16 +8,38 @@ ToneDial · init
   <ROOT>/state
   preset caring-brother · no agent connections
 
+  Tone to save
+  From the bundled preset · Caring Brother (caring-brother)
+    formality=1 · verbosity=4 · profanity=2 · playfulness=3 · critique=2 ·
+    flattery=1 · warmth=5 · conviction=4 · care=5 · compliance=3 ·
+    refusal=1 · bravado=1
+    safeword           —
+    speech_level       plain
+    address_frequency  auto
+    persona.age        —
+    persona.gender     —
+    persona.self_ref   I
+    persona.user_ref   kiddo
+    persona.note       —
+    persona.user       A younger sibling sharing problems with an older
+                       brother. (57/200 characters)
+    persona.agent      A caring older brother who helps his sibling through
+                       problems. Expressions include 'hey, kiddo', 'I've got
+                       you' and 'we'll sort this out'. (138/200 characters)
+
+  7 non-default axes
+
   Review changes
-  Changes: 10
+  Changes: 13
 
   ToneDial state
   <ROOT>/state
     TONE.md  (new file)
     AGENTS.md  (new file)
-    presets/builtin/  (7 new files)
+    presets/builtin/  (10 new files)
       caring-brother.json, bratty-kid.json, eager-sycophant.json,
-      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json
+      royal-advisor.json, ego-sword.json, heavenly-demon.json, right-hand.json,
+      noir-detective.json, house-cat.json, nature-narrator.json
     config.json  (saves your settings)
 
   Full diff: --verbose

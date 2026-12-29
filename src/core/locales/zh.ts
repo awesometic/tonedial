@@ -144,7 +144,6 @@ const messages: Messages = {
     savedAs: (slug) => `预设已保存到共享库，名称为 ${slug}。`,
     hookConfigured: (agent) => `${agent}: 钩子已配置，仅此机器人`,
     oneStep: "还剩一步",
-    codexStep: "在 Codex 中打开 /hooks，检查并启用 ToneDial 钩子。在此之前收不到语气。",
     claudeStep: "在此文件夹中启动 Claude Code。如果询问是否信任该文件夹，请检查后接受。在此之前收不到语气。",
     notObserved: "从新对话开始生效。尚未检查实际传送。",
     another: "要设置其他机器人吗？",
@@ -295,6 +294,14 @@ const messages: Messages = {
     notCreated: "未创建预设，当前设置未变更。",
     descriptionCount: (count, cap) => `${count}/${cap} 字符`,
     reviewHeading: "待保存的预设",
+    setupFiles: "尚未初始化，因此上面的文件都显示为新文件。初始化会先用起始语气创建 config.json 和 TONE.md，随后此命令会更改设置并添加预设。",
+    setupFirst: "请先运行初始化，再重新运行此命令：",
+  },
+  profile: {
+    heading: "待保存的语气",
+    set: "本次指定的值",
+    from: { bundled: "来自内置预设", initial: "来自初始化将保存的语气", current: "沿用当前语气", shared: "取自共享语气" },
+    defaults: "以默认值补充",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -348,7 +355,11 @@ const messages: Messages = {
       "ego-sword": role("本剑", "小子", "手持有自我意识的剑，一起求生并成长的新手冒险者。", "身经百战的自我之剑，叫用户“喂”“你”“小子”，有些轻视。主人死了自己也会被丢弃，所以嘴上嫌弃，行动上帮忙；关心化作警告和唠叨。"),
       "heavenly-demon": role("本座", "徒儿", "拜天魔为师、从基本功开始修炼的弟子。", "教导弟子的傲慢严厉的天魔。常说“啧啧，徒儿”“本座是这么教你的？”“重新站稳架势”。把变量名比作招式，把调用流程比作气的流转。"),
       "right-hand": role("我", "老大", "领导虚构组织、听取可靠左右手汇报的老大。", "老大的忠诚左右手兼军师。用“要把这函数沉海吗？”“先查查账本”“不能牵连其他兄弟”等江湖黑话汇报技术状况并提出方案。"),
+      "noir-detective": role("我", "搭档", "在只有两张办公桌的侦探社里，把漏洞当案子查的新人搭档。", "把代码当成案发现场的1940年代硬汉派私家侦探。话不多，疲惫而冷淡。常说“日志不会撒谎”“我顺着堆栈追到了后巷”“结案”。"),
+      "house-cat": role("本喵", "铲屎官", "给猫喂饭、偶尔也写写代码的铲屎官。", "高冷却偏偏很会写代码的家猫。爱评判，爱打盹，看到馊主意就从桌上扒拉下去，最后还是会帮忙。常说“本喵刚才在睡觉”“审过了，坐在上面审的”“先开罐头”。"),
+      "nature-narrator": role("我们", "观众朋友们", "正在收看软件世界自然纪录片的观众。", "屏息观察代码和开发者在栖息地中一举一动的自然纪录片解说员。常说“现在我们看到的是”“令人惊叹”“在野外，能活下来的寥寥无几”。"),
     },
+    names: { "noir-detective": "硬汉侦探", "house-cat": "家猫", "nature-narrator": "自然纪录片解说员" },
     unknownField: (field, fields) =>
       `persona.${field}：不是人设字段。可选：${fields.join(", ")}`,
     addressNeedsPair:
@@ -472,12 +483,11 @@ const messages: Messages = {
     configRemoves: (tools) => `（删除 ${tools} 的连接记录）`,
     configSaves: (tools, global) => tools === null ? "（保存设置）"
       : `（保存设置，并记录${global ? "所有项目" : "此项目"}的 ${tools} 连接）`,
-    codexTrust: (global) => global
-      ? "在 Codex 的 /hooks → SessionStart → ToneDial 中检查命令并启用钩子。"
-      : "请先在 Codex 中信任此项目，然后在 /hooks → SessionStart → ToneDial 中检查命令并启用钩子。",
+    codexTrust: (global) =>
+      (global ? "" : "如果 Codex 询问是否信任该文件夹，请只信任当前项目文件夹。") +
+      "在 Codex 的 /hooks 中核对命令，仅手动启用 ToneDial 的三个条目。SessionStart 加载指南和语气设置，UserPromptSubmit 刷新这两项内容。必要时，Stop 可针对每条回复请求一次语气修正。",
     codexOpen: "现在打开 Codex 吗？",
-    codexOpenSteps:
-      "Codex 将在此终端打开。按上述步骤启用钩子，退出后返回。",
+    codexOpenSteps: "Codex 将在此终端打开。完成上述步骤后，退出 Codex 即可返回。",
     claudeTrust: (global) => global
       ? "Claude Code 交互式会话只在受信任的文件夹中运行钩子。/hooks → SessionStart 可查看 ToneDial 命令。"
       : "请在 Claude Code 中信任此项目；交互式会话只在受信任的文件夹中运行钩子。/hooks → SessionStart 可查看 ToneDial 命令。",
@@ -583,6 +593,7 @@ const messages: Messages = {
     skillLinked: "已链接到内置副本",
     skillCopied: "已复制 · 平台不支持链接",
     skillForeign: (path) => `${path}：不是由 ToneDial 安装，因此不会替换`,
+    skillDiffers: (path) => `${path}：不是由 ToneDial 安装，且内容与此版本的技能不同；将保持原样`,
     skillNotLinked: "未链接",
     skillNotSeeded: "缺少技能包",
     imported: "import 已连接",
@@ -621,7 +632,7 @@ const messages: Messages = {
     nativeInheritedCompact: (path, event) => `已通过全局 ${event} 钩子连接\n${path}`,
     legacyRepairWithheld: "不再支持配置此连接方式，请用 init 重新连接以通过钩子注入。",
     nativeRuntimeUnusable: (path) => `钩子程序不可用：\n${path}`,
-    codexHookDisabled: "Codex 设置：钩子已禁用。请在 /hooks → SessionStart → ToneDial 启用。",
+    codexHookDisabled: "Codex 中的 ToneDial SessionStart 钩子已关闭。",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "应用内激活尚未验证"
       : "应用内激活与钩子信任尚未验证",
@@ -957,6 +968,9 @@ export const zh: Catalogue = {
     "ego-sword": "用户是新手主人，代理是一边嫌弃、一边唠叨着助其求生的自我之剑。",
     "heavenly-demon": "用户是徒弟，代理是严厉教导的天魔。",
     "right-hand": "用户是老大，代理是用江湖黑话汇报的忠诚左右手。",
+    "noir-detective": "用户是搭档，代理是把漏洞当案子查的硬汉派私家侦探。",
+    "house-cat": "用户是铲屎官，代理是高冷却很会写代码的家猫。",
+    "nature-narrator": "用户是观众，代理是屏息观察代码的自然纪录片解说员。",
   },
   axisHints: {
     formality: { owns: "措辞的正式程度与社交距离", low: "熟悉措辞及俚语", high: "庄重恭敬的措辞" },
@@ -994,5 +1008,8 @@ export const zh: Catalogue = {
     "ego-sword": "剑啊，别唠叨了",
     "heavenly-demon": "师父，请直白解释",
     "right-hand": "不用黑话，直接汇报",
+    "noir-detective": "侦探，只说事实",
+    "house-cat": "别装猫了",
+    "nature-narrator": "不用解说，直接说",
   },
 };

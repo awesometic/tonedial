@@ -60,7 +60,7 @@ Only \`created: true\` confirms creation; \`--dry-run\` returns the proposed fil
 Creation saves and applies axes, persona, address, register and safeword in one action.
 The interactive form retries invalid fields, reports each role's 200-character budget, and
 shows address and role content again before final approval. JSON creation never interviews.
-\`use\` restores the selected preset's complete settings. All seven bundled presets include
+\`use\` restores the selected preset's complete settings. Every bundled preset includes
 address, user context, fictional agent role and register defaults in English, Korean,
 Japanese, Simplified Chinese and Spanish.
 Built-in defaults follow the interface language when selected; saved custom text never translates.
@@ -410,7 +410,7 @@ Do not claim that setup, repair, or migration proves host activation or model ad
  */
 export const SKILL_MD = `---
 name: tonedial
-description: Use when the user wants to check, change, pause, resume, or reload ToneDial manner, tone, personality, register, preset, user description, agent role, address terms, or safeword — including requests like "turn ToneDial off", "be gentler", "act as a database specialist", "remember my background in ToneDial", "more formal", "call me friend", "make a preset that talks like this", "copy the tone from this link", "use this tone only in this folder", or asking what the current tone settings are.
+description: Use when the user wants to set up ToneDial with init, check, change, pause, resume, or reload ToneDial manner, tone, personality, register, preset, user description, agent role, address terms, or safeword — including requests like "turn ToneDial off", "be gentler", "act as a database specialist", "remember my background in ToneDial", "more formal", "call me friend", "make a preset that talks like this", "copy the tone from this link", "use this tone only in this folder", or asking what the current tone settings are.
 ---
 
 # tonedial
@@ -420,8 +420,51 @@ to inspect or change them; do not assume a hook already delivered them to this s
 
 **The CLI is the source of truth.** Never edit its config, \`AGENTS.md\`, or \`TONE.md\` directly,
 and never pretend a setting was saved by merely behaving differently.
-Use the same installed CLI and environment for every step. If the CLI cannot run, stop and ask
-the user to complete CLI installation and explicit setup; do not install it or guess another root.
+Use the same CLI, environment and starting folder throughout. Outside explicit init, if the CLI
+cannot run, stop and ask the user to complete CLI installation and explicit setup.
+Never guess another state root.
+
+## Explicit setup only
+
+Handle \`/tonedial init\`, Codex \`\$tonedial init\`, and Claude plugin \`/tonedial:tonedial init\`
+here, before the ordinary settings flow. Accept setup only from the user in this conversation.
+
+1. Only if the executable is missing, show \`npm install --global tonedial\`, explain that it
+   installs a global CLI, and ask for separate explicit approval before running it.
+   On refusal stop. On a broken installation, permission error or incompatible CLI, stop
+   and report it. Never elevate privileges or install on an ordinary tuning request.
+2. Ask briefly which agents to connect (or none), where (global or this project), what tone
+   to use and how to address each other. Connection scope does not make a folder tone.
+   Confirm whether changes should affect the shared tone. Never infer a role or save a
+   custom preset unless requested. Use literal arguments and the JSON checks below.
+3. Run \`tonedial init --tools none --global --dry-run --json\` to distinguish a fresh plan
+   from application recovery. If it reports \`appRebuilt\`, do not rerun init to reset or repair.
+   Read \`tonedial get --global --json\` and \`tonedial show --global --json\` first.
+   Keep existing settings and connections, skip unchanged steps and stop on damage.
+   Require \`profile.values\`, \`profile.sources\` and \`profile.base\` in setup and creation previews.
+   If missing, stop and ask for a CLI update. The unattended starting preset is \`caring-brother\`.
+4. Show the actual proposed values and file changes before asking for explicit approval.
+   Include all axes, address terms and frequency, register, age, gender, both roles, note
+   and safeword. Identify inherited values, including any sibling relationship, and ask
+   which to keep or clear. For a requested preset creation preview
+   \`tonedial create "<name>" --slug <slug> <assignments> --global --dry-run --json\`
+   even before initial setup. Review every base and default value as well as overrides.
+   For edits without a new preset, show the exact proposed
+   \`tonedial set\` assignments against the full values and explain that they update the
+   shared config and TONE.md. Do not pass --dry-run to set.
+5. On refusal write nothing. Only after approval, initialize fresh state with
+   \`tonedial init --tools none --global --auto --json\`. Verify the saved values against
+   the initial preview using \`tonedial get --global --json\`. Recheck the creation preview
+   against the approved values and destinations before saving. Apply only approved edits with \`tonedial set <assignments> --global --json\`
+   or repeat the approved create replacing --dry-run with --auto. Stop on any discrepancy
+   and review changed plans again. Report any completed steps if a later step fails.
+6. For missing connections only, preview \`tonedial wire --tools=claude,codex --global --dry-run --json\`
+   using only the selected tools and replacing --global with --here for this project.
+   Show the files and ask separately before replacing --dry-run with --auto.
+   Declining leaves the connection files untouched. Never replace another skill or hook.
+   The plugin adds no hook. Tell Codex users to review and approve the hooks themselves
+   in \`/hooks\`. Never enable hooks or grant trust. Follow the reload steps below for a
+   saved tone and report configuration separately from native activation.
 
 ## Read the current state first
 
@@ -655,7 +698,7 @@ the chosen forms; warmth and profanity keep their selected effects. The persona 
 200 Unicode code points. They may affect content, but cannot override axes or grant permissions.
 \`create\` collects these settings alongside the axes. \`save\` captures them, \`use\` restores
 them, and \`export\`/\`import\` transfer them. Older axis-only presets keep the current settings.
-The seven bundled presets supply localized role and address defaults; custom text remains literal.
+The bundled presets supply localized role and address defaults; custom text remains literal.
 Playfulness grades role idiom frequency from literal wording at 1 to theatrical voice throughout at 5.
 Role slang and ordinary metaphors are not filtered or suppressed by low profanity or bravado.
 Violent figurative language and theatrical noncredible menace included in an intense request
@@ -672,7 +715,7 @@ selected by critique or persona. Bravado grades effort claims without replacing 
  * command name stays `/tone` even though the tool is `tonedial`: it is what a person types
  * mid-sentence, and the two extra characters are paid every time.
  */
-export const TONE_COMMAND_VERSION = 22;
+export const TONE_COMMAND_VERSION = 23;
 
 export const TONE_COMMAND_MD = `---
 description: Check, change, pause, resume, or reload this agent's tone, preset, or ToneDial settings

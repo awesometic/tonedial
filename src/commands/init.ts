@@ -2,22 +2,23 @@
 
 import { createInterface } from "node:readline/promises";
 import { dirname, join, resolve } from "node:path";
-import { lstatSync, readdirSync } from "node:fs";
 
 import type { CommandResult, Ctx } from "../cli.ts";
 import { recoveryPendingError, runAppRebuild } from "./rebuild.ts";
 import { runRebuildNative } from "./wire.ts";
 import { ScopeRequired, refuseHomeProject } from "../wiring/scopes.ts";
 import { runBots } from "./bots.ts";
+import { unsavedEdits } from "./compile.ts";
+import { profileJson, profileLines, profileSources, profileValues, type ProfileBase } from "./profile.ts";
 import { activationStep } from "./test.ts";
 import { BOT_TOOLS, BOT_TOOL_LABELS, findBots } from "../core/bots.ts";
-import { ConfigError, OwnershipConflict, ToolsRequired, defaultConfig, requireConfigV2, safewordRejection, serializeConfig } from "../core/config.ts";
+import { ConfigError, OwnershipConflict, ToolsRequired, defaultConfig, isAxis, safewordRejection, serializeConfig, type Config } from "../core/config.ts";
 import { compile, measure } from "../core/compile.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { catalogue, configLanguage, detectLanguage, isLanguage, LANGUAGES, type Language } from "../core/i18n.ts";
-import { LEGACY_CONTEXT_ARTIFACT_FILENAME, canonicalDestination, connectionScopeFlag, exportAliasesState, installShape, onPath, projectTonePath, type AgentTool } from "../core/paths.ts";
-import { BUNDLED, localizedPreset, matchesPreset, withPreset } from "../core/presets.ts";
-import { SEED_VERSION, inspectContextLayout, planSeedChanges } from "../core/seeds.ts";
+import { canonicalDestination, connectionScopeFlag, exportAliasesState, installShape, onPath, projectTonePath, type AgentTool } from "../core/paths.ts";
+import { BUNDLED, inspectPresetLibrary, localizedPreset, matchesPreset, startingConfig } from "../core/presets.ts";
+import { SEED_VERSION, inspectContextLayout, planSeedChanges, stateExists } from "../core/seeds.ts";
 import { inspectOperations } from "../core/operations.ts";
 import { SKILL_NAME, TONE_COMMAND_MD, TONE_COMMAND_VERSION } from "../core/skill.ts";
 import { artifactSize, humanText, nativeSetup, nextStep, receiptLines, recoveryRollbackLines, riskNotice, riskWarnings, section } from "../ui/format.ts";
@@ -38,11 +39,8 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
   const recovery = () => recoveryPendingError(entry.paths, entry.t, connectionScopeFlag(entry.agent, entry.cwd));
   if (pending && (entry.flags.auto || !entry.canPrompt)) throw recovery();
   // Package-only installation is still fresh setup; any saved app entry instead shares the
-  // data-first existing-state owner. Probe entries without decoding or following links.
-  const existing = [entry.paths.config, entry.paths.agents, entry.paths.tone,
-    join(entry.paths.root, LEGACY_CONTEXT_ARTIFACT_FILENAME)]
-    .some((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined) || hasPresetState(entry.paths.presets);
-  if (existing) return rebuildExisting(entry);
+  // data-first existing-state owner.
+  if (stateExists(entry.paths)) return rebuildExisting(entry);
   if (pending) throw recovery();
   const scopeExplicit = entry.scopeExplicit ?? (entry.flags.global || entry.flags.here === true || entry.flags.project !== null);
   if (entry.flags.auto && !entry.flags.dryRun && !scopeExplicit) throw new ScopeRequired(entry.t);
@@ -77,10 +75,9 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
   const configChange = planChange(ctx.paths.config, (before) => before, ctx.t, undefined, ctx.paths.root);
   const fresh = configChange.before === null;
   if (!fresh) throw new ConfigError(ctx.t.errors.staleTarget(ctx.paths.config));
-  const saved = defaultConfig();
   const layout = inspectContextLayout(ctx.paths, configChange, ctx.t, {
     config: null,
-    expectedArtifact: compile(toCompileInput(saved)),
+    expectedArtifact: compile(toCompileInput(defaultConfig())),
     instructionRoots: [ctx.agent.root, ctx.cwd, ...(ctx.env.HOME ? [ctx.env.HOME] : [])],
     operations,
   });
@@ -102,10 +99,9 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
   const answers = await ask(ctx, copy, true, selection);
   const tools = selection ?? answers.tools!;
   if (ctx.flags.commands && !tools.includes("claude")) throw new ConfigError(ctx.t.errors.commandsNeedClaude);
-  const config = requireConfigV2(saved, ctx.t);
-  config.language = language;
-  const preset = answers.preset ? localizedPreset(BUNDLED.find(p => p.slug === answers.preset)!, ctx.t) : null;
-  if (preset) Object.assign(config, withPreset(config, preset));
+  const preset = localizedPreset(BUNDLED.find(p => p.slug === answers.preset)!, ctx.t);
+  const config = startingConfig(language, preset);
+  const presetValues = profileValues(config);
   if (answers.userRef !== undefined || answers.selfRef !== undefined) {
     const address = config.persona.address ?? { self_ref: null, user_ref: null };
     if (answers.userRef !== undefined) address.user_ref = answers.userRef || null;
@@ -113,7 +109,10 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
     config.persona.address = address.self_ref || address.user_ref ? address : null;
   }
   if (answers.safeword !== undefined) config.safeword = answers.safeword || null;
-  if (preset) config.unsaved = !matchesPreset(config, preset);
+  config.unsaved = !matchesPreset(config, preset);
+  const values = profileValues(config);
+  const base: ProfileBase = { kind: "bundled", scope: "global", preset: preset.slug, unsaved: false };
+  const sources = profileSources(config, (key) => values[key] !== presetValues[key], () => false);
 
   // Compile the proposed state in memory. No file is created until every target has been
   // validated and the user has approved the same plan that includes state and agent files.
@@ -180,6 +179,9 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
   changes.unshift(planChange(ctx.paths.tone, () => artifact, ctx.t, undefined, ctx.paths.root));
   const finalChanges = [{ ...configChange, after: serializeConfig(config, ctx.t) }];
 
+  const review = [...section(ctx.t.profile.heading, ctx.ui), ...profileLines(ctx, config, { ...base, name: preset.displayName }, sources).slice(1)];
+  if (ctx.canPrompt) process.stdout.write(`${review.join("\n")}\n`);
+  else lines.push(...review);
   const wiring = await gate([...(ctx.contextChecks ?? []), ...changes], {
     paths: ctx.paths,
     operationActions: skillPlan.actions,
@@ -255,6 +257,7 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
       language,
       seedVersion: SEED_VERSION,
       preset: config.preset,
+      profile: profileJson(config, preset.displayName, base, sources),
       riskAxes: riskyAxes(config.axes),
       safeword: config.safeword,
       seeded: seeds.labels,
@@ -278,13 +281,15 @@ export async function runInit(entry: Ctx, _args: string[]): Promise<CommandResul
   };
 }
 
-function hasPresetState(path: string): boolean {
-  const entry = lstatSync(path, { throwIfNoEntry: false });
-  if (entry === undefined) return false;
-  if (!entry.isDirectory() || entry.isSymbolicLink()) return true;
-  return readdirSync(path, { withFileTypes: true }).some((child) =>
-    ["custom", "builtin"].includes(child.name) && child.isDirectory() && !child.isSymbolicLink()
-      ? readdirSync(join(path, child.name)).length > 0 : true);
+/** The shared tone a rerun keeps; `defaulted` names fields its saved settings lacked. */
+function keptProfile(ctx: Ctx, config: Config, defaulted: readonly string[]) {
+  const edits = unsavedEdits(ctx, config, inspectPresetLibrary(ctx.paths.presets, ctx.t), "");
+  const base: ProfileBase & { name: string | null } = { kind: "current", scope: "global", preset: config.preset, unsaved: edits.needsSave, name: edits.name };
+  const sources = profileSources(config, () => false, (key) => {
+    const field = isAxis(key) ? `axes.${key}` : key.replace(/^persona\.(?=(?:self|user)_ref$)/, "persona.address.");
+    return defaulted.some((name) => field === name || field.startsWith(`${name}.`));
+  });
+  return { base, sources };
 }
 
 function scopeIntroduction(ctx: Ctx): string[] {
@@ -308,7 +313,14 @@ async function rebuildExisting(entry: Ctx): Promise<CommandResult> {
   if (ctx.canPrompt) process.stdout.write(`${introduction.join("\n")}\n`);
   const resultHeading = ctx.canPrompt && !ctx.flags.auto && !ctx.flags.dryRun
     ? section(copy.init.resultHeading, ctx.ui) : [];
-  const app = await runAppRebuild(ctx, copy.init.refreshHeading);
+  const app = await runAppRebuild(ctx, copy.init.refreshHeading, (config, defaulted) => {
+    const { base, sources } = keptProfile(ctx, config, defaulted);
+    return ["", `  ${ctx.ui.bold(ctx.t.profile.heading)}`, ...profileLines(ctx, config, base, sources).slice(1)];
+  });
+  if (!app.quarantineOnly) {
+    const { base: { name, ...base }, sources } = keptProfile(ctx, app.proposedConfig, app.json.defaulted as string[]);
+    app.json.profile = profileJson({ ...app.proposedConfig, unsaved: base.unsaved }, name, base, sources);
+  }
   // The heading belongs to a run that finished; a declined one is a blank line and its status.
   const heading = resultHeading.length > 0 && !(app.json.applied === true || app.json.reason === "nothing") ? [""] : resultHeading;
   if (app.quarantineOnly) {
@@ -458,7 +470,7 @@ async function ask(ctx: Ctx, copy: ReturnType<typeof catalogue>, fresh: boolean,
     process.stdout.write(`${section(`1. ${copy.init.toneHeading}`, ctx.ui).join("\n")}\n${ctx.ui.dim(questionText(copy.init.toneUse))}\n${ctx.ui.bold(questionText(copy.init.preset))}\n`);
     for (const [i, preset] of BUNDLED.entries()) {
       const summary = copy.presets[preset.slug] ?? "";
-      const label = `    ${i + 1}. ${padEnd(preset.displayName, 18)} `;
+      const label = `   ${String(i + 1).padStart(2)}. ${padEnd(localizedPreset(preset, copy.cli).displayName, 18)} `;
       const description = wrap(summary, Math.max(1, ctx.ui.width - 26));
       process.stdout.write(`${label}${ctx.ui.dim(description[0]!)}\n`);
       for (const line of description.slice(1)) process.stdout.write(`                          ${ctx.ui.dim(line)}\n`);

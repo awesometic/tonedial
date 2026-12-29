@@ -98,6 +98,8 @@ Preserve these boundaries:
   Generated markers do not authorize unrelated overwrites.
 - **Evidence:** generated config, host activation, delivered context and model adherence are distinct claims.
 - **Skill parity:** audit generated skill guidance and seed provenance whenever its exposed CLI contract changes; see [AGENTS.md](./AGENTS.md).
+  Run `node scripts/generate-skill.ts` after editing `src/core/skill.ts` to refresh the repository and plugin copies.
+  Bump the plugin version in `.claude-plugin/plugin.json` when publishing changed plugin content.
 
 ## New native hosts
 
@@ -129,7 +131,7 @@ Actual-host sessions and personal/global config changes require explicit authori
 Prefer a custom profile made with `set`, `save` and `export`; it needs no repository change.
 To share one, follow the [community preset guide](./community/presets/README.md); it adds data files, not a bundled preset.
 A separate [examples page](./community/presets/EXAMPLES.md) shows recorded replies for the bundled presets and recipes.
-The bundled set contains seven relationships, each with 3–7 non-default axes and address/role defaults.
+The bundled set contains ten relationships, each with address/role defaults and 3–7 non-default axes, except `bratty-kid`, `eager-sycophant` and `house-cat` with exactly eight.
 New bundled profiles need an agreed user-facing reason; axis coverage belongs to measurements.
 The first profile is the unattended default, so ordering changes behavior.
 

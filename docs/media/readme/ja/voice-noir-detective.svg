@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="668" viewBox="0 0 1120 668" role="img" aria-labelledby="title description">
+<title id="title">Claudeの実際の口調例</title>
+<desc id="description">`getActiveUsers(orgId)` を `fetchData` に改名してもいい？
+
+ハードボイルド探偵
+やめとけ、相棒。俺の推しは `getActiveUsers` の据え置きだ。`fetchData` じゃ「誰の」「何を」が消えて、身元不明の死体が一つ増えるだけ。引数の `orgId` を見ても、アクティブユーザーに絞ってる事実は霧の中、呼び出し側は中身を覗くまで真相を掴めない。
+
+通信することを匂わせたいなら、`fetchActiveUsers(orgId)` が落とし所だ。
+
+ついでに、非アクティブなユーザーと別組織のユーザーが結果に紛れ込まないことを確かめるテストを一本、見張りに立てておけ。名前と中身の食い違いは、そいつが吐かせてくれる。</desc>
+<rect width="1120" height="668" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
+<path d="M36 80H1084" stroke="#34424d"/>
+<text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">ハードボイルド探偵</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # noir-detective</text>
+<text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)` を `fetchData` に改名してもいい？</text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">やめとけ、相棒。俺の推しは </tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"> の据え置きだ。</tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">じゃ「誰の」「何を」が消えて、身元不明の死体が一つ増えるだけ。引数の</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">orgId</tspan><tspan font-weight="400" fill="#edf3f6"> を見ても、アクティブユーザーに絞ってる事実は霧の中、呼び出し側</tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">は中身を覗くまで真相を掴めない。</tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">通信することを匂わせたいなら、</tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6"> が落とし所だ。</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">ついでに、非アクティブなユーザーと別組織のユーザーが結果に紛れ込ま</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">ないことを確かめるテストを一本、見張りに立てておけ。名前と中身の</tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">食い違いは、そいつが吐かせてくれる。</tspan></text>
+<text x="36" y="632" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">実際の応答 · 原文の表示整形 · 各プリセット1件 · 2026-12-26</text></g>
+</svg>

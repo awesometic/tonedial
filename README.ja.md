@@ -3,11 +3,11 @@
 **ボットごとに違う口調を。**
 
 ToneDialは、ボットと、そのボットが使うClaude Code、Codex、Antigravityに、自分で選んだペルソナと口調を与えるCLIです。
-7つのキャラクターから1つを選ぶか12の口調軸を調整すると、ToneDialが手元のマシンでモデルを呼び出さずに、決定的に `TONE.md` ファイルへコンパイルします。
+10のキャラクターから1つを選ぶか12の口調軸を調整すると、ToneDialが手元のマシンでモデルを呼び出さずに、決定的に `TONE.md` ファイルへコンパイルします。
 各エージェントのフックが新しい会話にこの口調を届け、ToneDialのスキルが会話の途中で口調を変更・再読み込みします。
 口調が変えるのは話し方だけで、権限や承認の確認はエージェントの設定のままです。
 
-**7キャラクター · 12の口調軸 · CLIは5言語 · 実行時の依存パッケージなし**
+**10キャラクター · 12の口調軸 · CLIは5言語 · 実行時の依存パッケージなし**
 
 [English](https://github.com/awesometic/tonedial/blob/main/README.md) | [한국어](https://github.com/awesometic/tonedial/blob/main/README.ko.md) | **日本語** | [简体中文](https://github.com/awesometic/tonedial/blob/main/README.zh.md) | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -15,6 +15,14 @@ ToneDialは、ボットと、そのボットが使うClaude Code、Codex、Antig
 > 同じ設定でも、モデル、言語、会話の文脈によって結果は変わります。
 
 ## ボットごとに口調を決める
+
+個人プロジェクトの利用者が200人を超えたら、まず何をすべきでしょうか。
+3つのOrcaボットが、それぞれ設定した話し方で意見を交わします。
+`tonedial create`で自分だけの話し方を作れます。
+
+[![英語の会話。Scoutは有能なアシスタントとして答え、QuillはMarkdownの表で優先順位を示し、Ledgerは絵文字で応援します。](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
+
+[会話の原文と使用モデルを見る](./docs/media/readme/group-chat-styles.json)
 
 ToneDialが手元のボットを見つけるので、名前で1つずつ設定できます。
 
@@ -41,13 +49,19 @@ tonedial wire --bot scout
 
 ## まずは応答から
 
+金曜の午後5時、今からデプロイする？ 英語で書いた試作プリセットを使って、Orcaのボット3体が話し合いました。
+
+[![英語の会話。探偵のScout、自然番組のナレーターのQuill、猫のLedgerは、そろって月曜まで待つことを勧めます。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[2巡分の会話を読む（英語）](./docs/media/readme/en/group-chat-full.svg) · [会話の原文と使用モデル](./docs/media/readme/group-chat.json)
+
 **[プリセットの応答例を見る（英語）→](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-examples.svg" alt="同じ関数名変更の質問に答えるRoyal AdvisorとEgo Swordの実際のCodex対話記録" width="760">
 
 <sub>実際のCodex応答をターミナル風の対話として表示しています。 <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/ja/voice-examples.json">入力と生成記録</a>.</sub>
 
-**[7キャラクターすべてを見る →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ja.md)**
+**[10キャラクターすべてを見る →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ja.md)**
 
 ## 同じモデル、より簡潔な計画
 
@@ -65,22 +79,79 @@ tonedial wire --bot scout
 ## 試してみる
 
 **Node 22以降**とnpmが必要です。
+ターミナルからでもエージェントからでも設定できます。どちらも同じCLIと設定を使います。
+
+**ターミナル**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang ja
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init` はキャラクター、あなたの呼び方、任意の合言葉を尋ね、書き込むファイルを表示して承認を求めます。
-   `--tools none` では、まだエージェントに接続しません。
-   ボットが見つかると、続けてボットごとの口調を設定するか尋ねます。
-2. `test` はプロバイダーアカウントの利用について確認したうえで、その口調でClaude CodeかCodexの新しい会話を1つ開きます。
-   どちらのクライアントもない場合は `wire` に進んでください。
-3. `set` でダイヤルを開き、Enterで変更を適用します。
-4. `wire` は接続するエージェントを尋ね、変更をプレビューし、最後にそのエージェントでの有効化手順を示します。
+`init` はキャラクター、あなたの呼び方、任意の合言葉、接続するエージェントを尋ね、書き込むファイルを表示して承認を求めます。
+設定がすでにある場合は、保存済みの設定とプリセットを維持します。
+
+**エージェントスキル**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+Claude Code では `/tonedial init` を入力します。
+Codex では `/skills` に `tonedial` があることを確認し、`$tonedial init` を入力して設定を始めます。
+`skills` インストーラー自体にはNode 22.20以降が必要です。
+
+**スキルの代わりにClaude Codeプラグインを使う場合**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+Claude Codeから `/reload-plugins` の実行を求められた場合は、最後のコマンドの前に実行してください。
+
+エージェントから設定する場合:
+
+- CLIがなければ、スキルが `npm install --global tonedial` を提案し、このインストールへの同意を別に得てから実行します。
+- 接続するエージェント、適用範囲、口調、呼び方を尋ねます。
+- 適用する設定と変更するファイルの一覧を示し、承認を待ちます。
+- エージェントの接続は、別にプレビューして承認を得ます。スキルやプラグインをインストールしてもフックは追加されません。
+- 初回設定では、変更しない項目は `caring-brother` の既定値を引き継ぎます。
+- 既存の設定がある場合は現在の設定とプリセットを維持し、未接続のエージェントだけを接続して、頼まれた編集だけを行います。
+
+**Codex** — 接続範囲と変更内容をプレビューで確認してから承認してください。
+プロジェクト単位で接続する場合は、そのフォルダで Codex を開き、信頼を求められたらそのフォルダだけを信頼してください。
+`/hooks` でコマンドを確認し、ToneDial の3項目だけを自分で有効にしてください。
+
+### 調整する
+
+どちらの方法で設定しても、ターミナルから変更するか、スキルに頼めます。
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial もう少し温かい口調にして
+$tonedial もう少し温かい口調にして
+/tonedial:tonedial もう少し温かい口調にして
+```
+
+1行目はスキルを入れたClaude Code、2行目はCodex、3行目はプラグイン用です。
+
+### 任意の操作
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test` はプロバイダーアカウントの利用について確認したうえで、その口調でClaude CodeかCodexの新しい会話を1つ開きます。
+- `set` でダイヤルを開き、Enterで変更を適用します。
+- `wire` は変更を表示して承認を得たあと、すべてのフォルダー向けにClaude CodeとCodexを接続します。
+  Codexは `/hooks` での承認が別に必要です。
 
 [エージェントを接続する](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [一時設定で試す](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 
@@ -215,6 +286,9 @@ Codex が会話を始めたら、上の質問を入力してください。
 | Ego Sword | 駆け出しの冒険者 → 自我を持つ剣 |
 | Heavenly Demon | 弟子 → 厳格な天魔 |
 | Right Hand | 親分 → 信頼できる右腕 |
+| ハードボイルド探偵 (`noir-detective`) | 新米の相棒 → ハードボイルドな私立探偵 |
+| 飼い猫 (`house-cat`) | 下僕 → 気位の高い飼い猫 |
+| 自然番組ナレーター (`nature-narrator`) | 視聴者 → 自然番組のナレーター |
 
 ```bash
 tonedial use ego-sword
@@ -291,8 +365,11 @@ Eager Sycophantなどのプリセットは、意図的にこの値を上げま�
 
 ### Codex CLIの口調はどう変えますか？
 
-`tonedial wire codex`を実行してください。
-Codexの`hooks.json`に`SessionStart`フックを追加し、新しい会話に`TONE.md`を届けます。Codexの`/hooks`でこのフックを有効にしてください。
+すでに ToneDial をお使いの場合、このプロジェクトだけに接続するには `tonedial wire codex --here`、
+すべてのプロジェクトに接続するには `tonedial wire codex --global` を実行します。
+変更内容を確認して適用し、`/hooks` で ToneDial の3つのコマンドを確認して自分で有効にしてください。
+`SessionStart` は会話の開始時にガイドと口調を渡し、`UserPromptSubmit` は入力を送信するたびに両方を更新します。
+`Stop` は必要に応じて、回答ごとに一度だけ口調の修正を求めることがあります。
 Codex自体の`personality`設定は、現在はスタイルを選択しません（[OpenAIの設定リファレンス](https://learn.chatgpt.com/docs/config-file/config-reference)）。
 [Codexの接続手順](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

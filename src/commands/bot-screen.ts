@@ -114,7 +114,7 @@ async function choosePreset(ctx: Ctx, state: BotState, row: Row, start: string |
     });
     body.push(...options.map(({ label }, index) => ({ item: presets.length + index, line: mark(presets.length + index, truncate(label, ui.width - 2)) })));
     const preset = presets[selected];
-    const summary = preset ? copy.presets[preset.slug] ?? (preset.settings?.persona.agent ? humanText(preset.settings.persona.agent) : "") : options[selected - presets.length]!.note;
+    const summary = preset ? (preset.bundled ? copy.presets[preset.slug] : undefined) ?? (preset.settings?.persona.agent ? humanText(preset.settings.persona.agent) : "") : options[selected - presets.length]!.note;
     return {
       head: [heading(ui, row.name), ...(row.folder === null ? [] : [pathLine(ui, row.folder)]),
         ...(starting ? para(ui, t.bots.startFrom, ui.bold) : where.length ? para(ui, where.join(" · ")) : []), "",
@@ -243,7 +243,7 @@ async function apply(ctx: Ctx, state: BotState, row: Row, choice: Choice): Promi
 
 /** What only the person can do in the agent before the new hook runs. */
 function hostStep(ctx: Ctx, agent: AgentTool, folder: string): string[] {
-  const step = agent === "codex" ? ctx.t.bots.codexStep : agent === "claude" ? ctx.t.bots.claudeStep : null;
+  const step = agent === "codex" ? ctx.t.wiring.codexTrust(false) : agent === "claude" ? ctx.t.bots.claudeStep : null;
   if (step === null) return [];
   const command = `cd ${/^[\w@%+=:,./-]+$/.test(folder) ? folder : `'${folder.replaceAll("'", "'\\''")}'`} && ${agent}`;
   return [...section(ctx.t.bots.oneStep, ctx.ui), ...para(ctx.ui, step), `  ${ctx.ui.accent(humanText(command))}`];

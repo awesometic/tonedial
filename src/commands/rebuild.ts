@@ -16,8 +16,8 @@ import { recoverLegacyTone } from "../core/legacy-tone.ts";
 import { connectionScopeFlag, exportAliasesState, folderArtifactPath, stateOverlapsInstructions, type Paths } from "../core/paths.ts";
 import { folderStoragePresent, folderView, toFolderTone } from "../core/folders.ts";
 import {
-  applyPreset, matchesPreset, assertPresetSelection, BUNDLED, customPresetDir, inspectPresetLibrary, parsePreset, PRESET_MAX_BYTES,
-  resolvePreset, serializePreset, SLUG_PATTERN, type PresetEntry, type PresetLibrary,
+  applyPreset, matchesPreset, assertPresetSelection, customPresetDir, inspectPresetLibrary, LATER_BUNDLED_SLUGS, parsePreset, PRESET_MAX_BYTES,
+  resolvePreset, serializePreset, SLUG_PATTERN, type Preset, type PresetEntry, type PresetLibrary,
 } from "../core/presets.ts";
 import {
   contextArtifactTargets, generatedSeedSelection, planGeneratedSeedRebuild, seedFiles, SEED_VERSION,
@@ -216,15 +216,20 @@ async function resolveActiveConflict(ctx: Ctx, config: ConfigV2, library: Preset
   } finally { input.close(); }
 }
 
-function restoreSelectedPreset(ctx: Ctx, library: PresetLibrary, journal: OperationJournal | null): { action: PlannedOperationAction; capture: RawEntryCapture; slug: string } | null {
+function restoreSelectedPreset(ctx: Ctx, library: PresetLibrary, journal: OperationJournal | null): { action: PlannedOperationAction; capture: RawEntryCapture; preset: Preset } | null {
   const slug = ctx.flags.restorePreset;
   if (!slug) return null;
-  if (journal === null || !SLUG_PATTERN.test(slug) || Buffer.byteLength(`${slug}.json`) > 255 || BUNDLED.some(preset => preset.slug === slug)) {
+  if (journal === null || !SLUG_PATTERN.test(slug) || Buffer.byteLength(`${slug}.json`) > 255) {
+    throw new ConfigError(ctx.t.recovery.sourceInvalid);
+  }
+  const entry = resolvePreset(ctx.paths.presets, slug, ctx.t, library);
+  // A newly bundled fallback can occupy the name of the missing journaled user file.
+  if (entry?.source === "bundled" && (!LATER_BUNDLED_SLUGS.includes(slug) || entry.blockedPreferredPath !== undefined)) {
     throw new ConfigError(ctx.t.recovery.sourceInvalid);
   }
   const candidates = [join(customPresetDir(ctx.paths.presets), `${slug}.json`), join(ctx.paths.presets, `${slug}.json`)];
   const unavailable = library.unavailable.find(entry => entry.slug === slug && candidates.includes(entry.path));
-  if (!unavailable && resolvePreset(ctx.paths.presets, slug, ctx.t, library)) throw new ConfigError(ctx.t.recovery.sourceInvalid);
+  if (!unavailable && entry !== null && entry.source !== "bundled") throw new ConfigError(ctx.t.recovery.sourceInvalid);
   const path = unavailable?.path ?? journal.actions.find(action => candidates.includes(action.path))?.path;
   if (path === undefined) throw new ConfigError(ctx.t.recovery.sourceInvalid);
   // Capture raw damaged bytes before trying any decoder. Root, ancestor and user links refuse.
@@ -238,7 +243,7 @@ function restoreSelectedPreset(ctx: Ctx, library: PresetLibrary, journal: Operat
         const preset = parsePreset(text, slug, ctx.t);
         const savedMode = object(action[phase])!.mode as number;
         const plan = planEntryRebuild(capture, serializePreset(preset), ctx.t, { reason: "restore-preset", mode: capture.mode ?? savedMode });
-        return { action: plan.action, capture, slug };
+        return { action: plan.action, capture, preset };
       } catch { /* Another typed snapshot may be usable; parser excerpts stay private. */ }
     }
   }
@@ -302,7 +307,8 @@ async function quarantineOneOperation(
 }
 
 /** `heading` names the run: recovery for doctor --fix, a refresh when init runs again. */
-export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading): Promise<AppRebuildResult> {
+export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading,
+  review: (config: ConfigV2, defaulted: string[]) => string[] = () => []): Promise<AppRebuildResult> {
   const t: Messages = ctx.t;
   const operations = inspectOperations(ctx.paths);
   const pending = operations.journals.filter(entry => entry.state === "pending");
@@ -438,7 +444,16 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
   // A profile cannot supply folder tones, so a damaged map is reported rather than requiring one.
   const sourceNeeded = current === null || damagedFields.some(field => !obsoleteFields.includes(field) && field !== "folders") ||
     missingAxes.length > 0;
-  let chosenPreset = ctx.flags.fromPreset ? resolvePreset(ctx.paths.presets, ctx.flags.fromPreset, t, library) : null;
+  const restoredPreset = restoreSelectedPreset(ctx, library, selected?.journal ?? null);
+  const sourceLibrary = restoredPreset === null ? library : { ...library, entries: [...library.entries] };
+  if (restoredPreset !== null) {
+    const chosen = sourceLibrary.entries.findIndex(({ preset }) => preset.slug === restoredPreset.preset.slug);
+    sourceLibrary.entries[chosen === -1 ? sourceLibrary.entries.length : chosen] = {
+      preset: restoredPreset.preset, source: "custom", path: restoredPreset.capture.path,
+      capture: restoredPreset.capture, selectionReads: [],
+    };
+  }
+  let chosenPreset = ctx.flags.fromPreset ? resolvePreset(ctx.paths.presets, ctx.flags.fromPreset, t, sourceLibrary) : null;
   if (chosenPreset === null && ctx.flags.fromPreset) {
     const pendingCopy = library.recoveryCopies.find(copy => copy.preset.slug === ctx.flags.fromPreset);
     if (pendingCopy !== undefined) chosenPreset = { preset: pendingCopy.preset, source: "custom", path: pendingCopy.path,
@@ -447,7 +462,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
   if (ctx.flags.fromPreset && chosenPreset === null) throw new ConfigError(t.recovery.sourceInvalid);
   if (sourceNeeded && chosenPreset === null && (savedSource === null || missingAxes.length > 0)) {
     if (ctx.flags.auto || !ctx.canPrompt) throw new ConfigError(t.recovery.sourceRequired(`tonedial doctor --fix ${connectionScopeFlag(ctx.agent, ctx.cwd)}`));
-    chosenPreset = await choosePreset(ctx, library);
+    chosenPreset = await choosePreset(ctx, sourceLibrary);
   }
   if (chosenPreset !== null) assertPresetSelection(chosenPreset, t);
   const defaulted = new Set(current?.defaulted ?? []);
@@ -526,7 +541,6 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
     operationActions.push(planEntryRebuild(capture, copy.contents, t, { reason: "restore-preset" }).action);
     copies.push(copy.preset.slug);
   }
-  const restoredPreset = restoreSelectedPreset(ctx, library, selected?.journal ?? null);
   if (restoredPreset !== null) operationActions.push(restoredPreset.action);
   // Keep the exact captured config preimage and apply the metadata record last.
   const configPlan = planEntryRebuild(configCapture, serializeConfig(config, t), t, { reason: "restore-config" });
@@ -560,7 +574,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
     ...(nativeAttention ? [`  ${t.recovery.nativePending}\ntonedial doctor ${connectionScopeFlag(ctx.agent, ctx.cwd)}`] : []),
     ...(quarantined ? [`  ${t.recovery.quarantine(quarantined.operationId)}`] : []),
     ...(retirementId ? [`  ${t.recovery.retire(retirementId)}`] : []),
-  ].flatMap(line => receiptLines(line.trimStart(), ctx.ui.width - 2).map(part => `  ${part}`));
+  ].flatMap(line => receiptLines(line.trimStart(), ctx.ui.width - 2).map(part => `  ${part}`)).concat(review(config, [...defaulted]));
   const options = {
     paths: ctx.paths, operationActions, retention: { kind: "migration" as const, reason: "app-rebuild" as const },
     auto: ctx.flags.auto, dryRun: ctx.flags.dryRun, verbose: ctx.flags.verbose, ui: ctx.ui, t,
@@ -607,8 +621,8 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
             }
           }
         }
-        for (const slug of [...copies, ...(restoredPreset ? [restoredPreset.slug] : [])]) {
-          verificationPath = slug === restoredPreset?.slug ? restoredPreset.capture.path
+        for (const slug of [...copies, ...(restoredPreset ? [restoredPreset.preset.slug] : [])]) {
+          verificationPath = slug === restoredPreset?.preset.slug ? restoredPreset.capture.path
             : library.recoveryCopies.find(copy => copy.preset.slug === slug)!.path;
           if (resolvePreset(ctx.paths.presets, slug, t) === null) throw mismatch();
         }
@@ -653,7 +667,7 @@ export async function runAppRebuild(ctx: Ctx, heading = ctx.t.recovery.heading):
       appRebuilt: applied, applied: result.applied, reason: result.reason, operationId: result.operationId ?? null,
       root: ctx.paths.root, source, recovered: [...kept], defaulted: [...defaulted], invalid: damagedFields,
       seeded: seeds.labels, chars: [...artifact].length, riskAxes: riskyAxes(config.axes),
-      recoveredPresets: copies, restoredPreset: restoredPreset?.slug ?? null, retiredOperation: retirementId,
+      recoveredPresets: copies, restoredPreset: restoredPreset?.preset.slug ?? null, retiredOperation: retirementId,
       quarantinedOperation: quarantined?.operationId ?? null,
       retiredExternalActions,
       nativeAttention, activationVerified: false, diff: result.diff,

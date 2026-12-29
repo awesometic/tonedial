@@ -20,7 +20,7 @@ import {
 import { OperationError } from "../core/operations.ts";
 import { ApprovalRequired, captureRawEntry, gate, planChange, planEntryRebuild, rawReadChange, rawReadCheck, type Change, type PlannedOperationAction, type RawEntryCapture } from "../wiring/apply.ts";
 import { SKILL_NAME, TONE_COMMAND_MD, TONE_COMMAND_VERSION } from "../core/skill.ts";
-import { planSelectedSkills, planSkillRemoval } from "../wiring/skill.ts";
+import { externalSkill, planSelectedSkills, planSkillRemoval } from "../wiring/skill.ts";
 import { planSeedChanges, seedFiles, SEED_VERSION } from "../core/seeds.ts";
 import { TARGETS, assertDistinctHookTargets, ownedDelivery, parseToolSelection, planLegacyDeliveryRemoval, planOrderedDelivery, recordedHook, sameDelivery, wiredAt, wiringRemoved } from "../wiring/targets.ts";
 import { hookCommand, ownedHook, withHook, withoutHook, type HookSpec } from "../wiring/hooks.ts";
@@ -468,9 +468,11 @@ export async function disconnect(ctx: Ctx, tools: AgentTool[], all = false): Pro
         const resource = config.wiring.resources[id]!;
         if (resource.kind === "skill") {
           if (resource.consumers.some((consumer) => consumer !== registrationId)) continue;
-          const skill = planSkillRemoval(resource.path, resource.expected.linkTarget ?? join(ctx.paths.skill, SKILL_NAME),
-            registrationId, config.wiring, { boundary }, ctx.t);
-          if (skill.action) {
+          const source = join(ctx.paths.skill, SKILL_NAME);
+          // Another installer replaced the recorded link: its copy stays and only the record goes.
+          const skill = externalSkill(resource.path, source, resource) ? null : planSkillRemoval(resource.path,
+            resource.expected.linkTarget ?? source, registrationId, config.wiring, { boundary }, ctx.t);
+          if (skill?.action) {
             operationActions.push(skill.action);
             unlinked.push(resource.path);
           }

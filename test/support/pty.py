@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import select
 import shutil
 import signal
@@ -863,6 +864,54 @@ def recovery_case(root: Path, language: str, node: str, binary: Path) -> dict[st
         shutil.rmtree(scratch, ignore_errors=True)
 
 
+def restored_preset_choice_case(root: Path, language: str, node: str, binary: Path) -> dict[str, Any]:
+    with tempfile.TemporaryDirectory(prefix="tonedial-pty-restored-preset-") as trial:
+        scratch = Path(trial).resolve()
+        (scratch / "project").mkdir()
+        state = scratch / "state"
+        preset = state / "presets" / "custom" / "house-cat.json"
+        preset.parent.mkdir(parents=True)
+        source = (
+            f"import {{ gate, planChange }} from {json.dumps((root / 'src/wiring/apply.ts').as_uri())};"
+            f"import {{ catalogue }} from {json.dumps((root / 'src/core/i18n.ts').as_uri())};"
+            f"import {{ resolvePaths }} from {json.dumps((root / 'src/core/paths.ts').as_uri())};"
+            f"import {{ palette }} from {json.dumps((root / 'src/ui/style.ts').as_uri())};"
+            "const paths=resolvePaths(process.env), t=catalogue('en').cli;"
+            "const preset={schema:1,slug:'house-cat',displayName:'My cat',values:{warmth:1,playfulness:1}};"
+            f"const entry=planChange({json.dumps(str(preset))},()=>JSON.stringify(preset),t,0o640,paths.root);"
+            "const result=await gate([entry],{paths,t,ui:palette('never',{},false),auto:true,dryRun:false,"
+            "out:()=>{},retention:{kind:'migration',reason:'app-rebuild'}});console.log(result.operationId);"
+        )
+        seeded = subprocess.run([node, "--eval", source], cwd=root, env=base_env(scratch, language),
+                                text=True, encoding="utf-8", capture_output=True, timeout=10)
+        if seeded.returncode != 0 or not re.fullmatch(r"[0-9a-f]{32}", seeded.stdout.strip()):
+            raise ScenarioError(f"restored preset fixture failed: {seeded.stderr[-1200:]}")
+        preset.unlink()
+        (state / "config.json").write_bytes(b"\xff")
+        operation = seeded.stdout.strip()
+        with run_session(scratch, language, node, binary, [
+            "doctor", "--fix", "--from-operation", operation, "--restore-preset", "house-cat",
+            "--global", "--tools", "none",
+        ]) as session:
+            session.wait_for([b"  > "])
+            choice = re.search(rb"(?m)^  (\d+)\. house-cat\r?$", session.output)
+            if choice is None:
+                raise ScenarioError("missing user preset was absent from the repair choices")
+            start = session.mark()
+            session.send(choice[1] + b"\n")
+            session.wait_for([b"[y/N]"], since=start)
+            session.send(b"y\n")
+            if session.wait(8) != 0:
+                raise ScenarioError("approved custom-preset restoration failed")
+            require_termios(session, "restored preset choice")
+        config = json.loads((state / "config.json").read_text(encoding="utf-8"))
+        if config["preset"] != "house-cat" or any(config["axes"][axis] != 1 for axis in ("warmth", "playfulness")):
+            raise ScenarioError("repair selected the bundled fallback instead of the restored user preset")
+        if not preset.exists() or preset.stat().st_mode & 0o777 != 0o640:
+            raise ScenarioError("repair did not restore the custom preset at its saved location and mode")
+        return {"restoredCustomPreset": True, "termiosRestored": True}
+
+
 def invalid_recovery_case(root: Path, language: str, node: str, binary: Path) -> dict[str, Any]:
     scratch = Path(tempfile.mkdtemp(prefix="tonedial-pty-invalid-recovery-")).resolve()
     try:
@@ -912,6 +961,7 @@ def run_all(root: Path, language: str, node: str, binary: Path) -> dict[str, Any
         "init-bots": lambda: init_bots_case(language, node, binary),
         "bots": lambda: bots_case(root, language, node, binary),
         "recovery-selection": lambda: recovery_case(root, language, node, binary),
+        "restored-preset-choice": lambda: restored_preset_choice_case(root, language, node, binary),
         "invalid-recovery-selection": lambda: invalid_recovery_case(root, language, node, binary),
     }
     results: dict[str, Any] = {}

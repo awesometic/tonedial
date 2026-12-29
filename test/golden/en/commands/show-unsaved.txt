@@ -1,6 +1,6 @@
 status: 0
---- stdout --- [bytes=1307; endsWithNewline=true]
-ToneDial · show · Example (unsaved changes)               TONE.md 4,765 chars
+--- stdout --- [bytes=1270; endsWithNewline=true]
+ToneDial · show · Example (unsaved changes)               TONE.md 4,728 chars
   Shared tone · on
   No agent is connected, so nothing is delivered.
 
@@ -19,10 +19,10 @@ ToneDial · show · Example (unsaved changes)               TONE.md 4,765 chars
            bravado      ▮▯▯▯▯  1    1
 
   Settings
-  agent calls itself "your big brother" · calls you "little sibling"
+  agent calls itself "I" · calls you "kiddo"
   fictional agent role: A caring older brother who helps his sibling through
-  problems. Familiar expressions include 'hey, little sibling' and 'your big
-  brother has your back'.
+  problems. Expressions include 'hey, kiddo', 'I've got you' and 'we'll sort
+  this out'.
   user context: A younger sibling sharing problems with an older brother.
   no safeword · register plain (non-honorific) · address frequency auto
   Interface language en

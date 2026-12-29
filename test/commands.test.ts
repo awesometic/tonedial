@@ -156,13 +156,14 @@ test("human compile comparison does not follow an artifact link or reveal its co
   assert.deepEqual(readFileSync(paths().config), before);
 });
 
-test("the bundled set contains the seven agreed character profiles", async () => {
+test("the bundled set contains the ten agreed character profiles", async () => {
   // Bundled starting points are settled; axis-space coverage belongs to measurements.
   // Nothing pinned it, so a preset lost in a refactor would empty the loops below in silence.
-  assert.equal(BUNDLED.length, 7);
+  assert.equal(BUNDLED.length, 10);
   assert.deepEqual(
     BUNDLED.map((p) => p.slug),
-    ["caring-brother", "bratty-kid", "eager-sycophant", "royal-advisor", "ego-sword", "heavenly-demon", "right-hand"],
+    ["caring-brother", "bratty-kid", "eager-sycophant", "royal-advisor", "ego-sword", "heavenly-demon", "right-hand",
+      "noir-detective", "house-cat", "nature-narrator"],
   );
 });
 
@@ -1287,6 +1288,97 @@ test("create previews without writes and refuses missing approval, unsafe input 
   assert.deepEqual(readFileSync(join(customPresetDir(paths().presets), "existing.json")), preset);
 });
 
+test("create previews before setup exactly what state-only setup and the same create then save", async () => {
+  const setups: string[] = [];
+  for (const target of ["--global", "--here"]) {
+    rmSync(paths().root, { recursive: true, force: true });
+    // Same-value assignments are still the person's choice; a language change here is not setup's.
+    const args = ["create", "Night Owl", "warmth=5", "critique=5", "persona.note=Dry wit", "persona.self_ref=your big brother", "language=ko", target];
+    out = []; err = [];
+    assert.equal(await cli(...args, "--dry-run", "--json"), 0, stdout() + stderr());
+    const before = JSON.parse(stdout());
+    assert.equal(existsSync(paths().root), false, "a preview before setup wrote state");
+    assert.equal(before.created, false);
+    assert.equal(before.profile.values["persona.note"], "Dry wit");
+    assert.equal(before.profile.base.preset, BUNDLED[0]!.slug);
+    assert.equal(before.profile.base.kind, "initial");
+    const set = Object.keys(before.profile.sources).filter((key) => before.profile.sources[key] === "set").sort();
+    assert.deepEqual(set, ["critique", "persona.note", "persona.self_ref", "warmth"]);
+    assert.equal(before.setup.required, true);
+    assert.deepEqual(before.setup.modifies, [...(target === "--global" ? [paths().tone] : []), paths().config]);
+    setups.push(before.setup.command);
+    out = []; err = [];
+    assert.equal(await cli(...args, "--dry-run"), 0, stderr());
+    assert.ok(collapsed(stdout()).includes(collapsed(EN.create.setupFiles)), stdout());
+    assert.ok(stdout().includes(`  ${before.setup.command}\n`), "the setup command must stay copyable");
+
+    assert.equal(await cli(...before.setup.command.split(" ").slice(1), "--auto"), 0, stderr());
+    out = [];
+    assert.equal(await cli(...args, "--auto", "--json"), 0, stderr());
+    const after = JSON.parse(stdout());
+    assert.equal(after.created, true);
+    assert.equal(after.setup, null);
+    assert.equal(after.profile.base.kind, "current");
+    assert.deepEqual(after.profile.values, before.profile.values);
+    assert.deepEqual(after.profile.sources, before.profile.sources);
+    // Only files setup creates first differ in how the two runs describe them.
+    const created = (result: typeof before) => result.diff.filter((entry: { created: boolean }) => entry.created).map((entry: { path: string }) => entry.path);
+    assert.deepEqual(created(before).filter((path: string) => !before.setup.modifies.includes(path)), created(after));
+    assert.deepEqual(before.diff.map((entry: { path: string }) => entry.path), after.diff.map((entry: { path: string }) => entry.path));
+  }
+  assert.equal(new Set(setups).size, 1);
+});
+
+test("create before setup still refuses a write and any state setup would have to keep", async () => {
+  assert.equal(await cli("create", "Night Owl", "--auto", "--json"), 1);
+  assert.equal(existsSync(paths().root), false);
+  mkdirSync(customPresetDir(paths().presets), { recursive: true });
+  const kept = join(customPresetDir(paths().presets), "kept.json");
+  writeFileSync(kept, "{}");
+  out = [];
+  assert.equal(await cli("create", "Night Owl", "--dry-run", "--json"), 1);
+  assert.equal(JSON.parse(stdout()).ok, false);
+  assert.deepEqual(snapshot(paths().root), [kept]);
+});
+
+test("init and create review full values with their source before approval", async () => {
+  assert.equal(await cli("init", "--global", "--tools", "none", "--dry-run", "--json"), 0, stderr());
+  const first = JSON.parse(stdout());
+  assert.equal(first.profile.preset, BUNDLED[0]!.slug);
+  assert.equal(first.profile.values["persona.agent"], EN.persona.bundled[BUNDLED[0]!.slug]!.agent);
+  assert.deepEqual([...new Set(Object.values(first.profile.sources))], ["base"]);
+  assert.equal(existsSync(paths().root), false);
+  out = [];
+  assert.equal(await cli("init", "--global", "--tools", "none", "--dry-run"), 0, stderr());
+  assert.ok(collapsed(stdout()).includes(collapsed(String(first.profile.values["persona.agent"]))));
+  assert.ok(stdout().indexOf("persona.agent") < stdout().indexOf(EN.wiring.planHeading), "values must precede the file review");
+
+  await initializeState();
+  const note = `${"A long manner note. ".repeat(12)}Ends here.`;
+  assert.equal(await cli("set", `persona.note=${note}`, "warmth=2"), 0, stderr());
+  const saved = readFileSync(paths().config);
+  out = [];
+  assert.equal(await cli("create", "Night Owl", "--dry-run"), 0, stderr());
+  assert.ok(collapsed(stdout()).includes(collapsed(note)), "an inherited note must be shown in full");
+  assert.ok(stdout().includes(EN.profile.from.current));
+  assert.ok(stdout().includes(EN.profile.defaults), "roles the current tone lacks are filled and named");
+  out = [];
+  assert.equal(await cli("create", "Night Owl", "--dry-run", "--json"), 0, stderr());
+  const { sources, base } = JSON.parse(stdout()).profile;
+  assert.equal(sources["persona.note"], "base");
+  assert.equal(sources["persona.agent"], "default");
+  assert.equal(base.unsaved, true);
+
+  rmSync(paths().tone);
+  out = [];
+  assert.equal(await cli("init", "--global", "--tools", "none", "--auto", "--json"), 0, stderr());
+  const refreshed = JSON.parse(stdout()).profile;
+  assert.equal(refreshed.values["persona.note"], note);
+  assert.equal(refreshed.base.kind, "current");
+  assert.deepEqual([...new Set(Object.values(refreshed.sources))], ["base"]);
+  assert.deepEqual(readFileSync(paths().config), saved, "a refresh must keep the saved settings");
+});
+
 test("created profiles report only final applicable setting warnings", async () => {
   await initializeState();
   assert.equal(await cli("create", "Final Profile", "safeword=x", "safeword=plain reply",
@@ -1761,13 +1853,14 @@ test("serializing a config is stable, so a diff shows a real change", async () =
 });
 
 test("every bundled preset is sparse, which is the rule rather than one snapshot of it", async () => {
-  // 5±2 is 3 to 7, and the reason is compliance rather than taste: fewer extremes mean fewer
+  // 5±2 is 3 to 7, except three agreed profiles pinned at exactly 8, and the reason is compliance rather than taste: fewer extremes mean fewer
   // internal collisions. The exact tuple used to be written out here, which made a preset change
   // fail with a number and not a name — and said nothing a reader could check against the rule.
   // Nothing is lost by dropping it: every artifact is pinned byte for byte by the fixtures.
   for (const preset of BUNDLED) {
     const count = nonDefaultAxes(applyPreset(preset), AXIS_DEFAULT).length;
-    assert.ok(count >= 3 && count <= 7, `${preset.slug} sets ${count} non-default axes; 5±2 is 3 to 7`);
+    if (["bratty-kid", "eager-sycophant", "house-cat"].includes(preset.slug)) assert.equal(count, 8, preset.slug);
+    else assert.ok(count >= 3 && count <= 7, `${preset.slug} sets ${count} non-default axes; 5±2 is 3 to 7`);
   }
 });
 

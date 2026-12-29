@@ -5,13 +5,14 @@ import type { CommandResult, Ctx } from "../cli.ts";
 import { ConfigError, serializeConfig, type Config } from "../core/config.ts";
 import { check as checkCombos, PERSONA_DESCRIPTION_MAX } from "../core/combos.ts";
 import { catalogue, isLanguage } from "../core/i18n.ts";
-import { SLUG_PATTERN, defaultProfileSettings, slugify } from "../core/presets.ts";
+import { SLUG_PATTERN, defaultProfileSettings, inspectPresetLibrary, slugify } from "../core/presets.ts";
 import { toCompileInput } from "../core/resolve.ts";
 import { dial } from "../ui/dial.ts";
-import { combination, humanText, riskWarnings } from "../ui/format.ts";
+import { combination, humanText, nextStep, riskWarnings } from "../ui/format.ts";
 import { guardTerminal } from "../ui/prompt.ts";
 import { wrap } from "../ui/width.ts";
-import { planTone } from "./compile.ts";
+import { planTone, settingsBeforeSetup, unsavedEdits } from "./compile.ts";
+import { profileJson, profileLines, profileSources, profileValues, type ProfileBase } from "./profile.ts";
 import { savePreset } from "./save.ts";
 import { applyAssignments, settingsWarnings } from "./set.ts";
 
@@ -101,8 +102,15 @@ export async function interview(
 
 export async function runCreate(ctx: Ctx, args: string[]): Promise<CommandResult> {
   try {
-    const state = planTone(ctx, { assign: true });
+    // A dry run before setup previews the tone that setup, then this command, would save.
+    const initial = ctx.flags.dryRun ? settingsBeforeSetup(ctx) : null;
+    const setup = initial ? `tonedial init --tools none --global --lang ${initial.language}` : null;
+    const state = planTone(ctx, { assign: true, initial });
     const { config } = state;
+    const edits = unsavedEdits(ctx, config, inspectPresetLibrary(ctx.paths.presets, ctx.t), state.change.before);
+    const base: ProfileBase = { kind: initial ? "initial" : "current", scope: ctx.tone!.folder !== null && !ctx.tone!.created ? "folder" : "global",
+      preset: config.preset, unsaved: edits.needsSave };
+    const inherited = profileValues(config);
     const defaults = defaultProfileSettings(ctx.t).persona;
     config.persona.address = { self_ref: config.persona.address?.self_ref ?? defaults.address!.self_ref,
       user_ref: config.persona.address?.user_ref ?? defaults.address!.user_ref };
@@ -110,7 +118,8 @@ export async function runCreate(ctx: Ctx, args: string[]): Promise<CommandResult
     config.persona.agent ??= defaults.agent;
     let displayName = args[0]?.trim() ?? "";
     let slug = ctx.flags.slug ?? undefined;
-    applyAssignments(config, args.slice(1), ctx.t, ctx.asJson);
+    const filled = profileValues(config);
+    const { changed } = applyAssignments(config, args.slice(1), ctx.t, ctx.asJson);
 
     if (ctx.canPrompt && !ctx.flags.auto && !ctx.flags.dryRun) {
       ({ displayName, slug } = await interview(ctx, config, displayName, slug));
@@ -121,10 +130,19 @@ export async function runCreate(ctx: Ctx, args: string[]): Promise<CommandResult
     }
 
     if (!displayName) throw new ConfigError(ctx.t.create.needsName);
-    const result = await savePreset(ctx, displayName, state, { ...(slug === undefined ? {} : { slug }), create: true });
+    const values = profileValues(config);
+    const sources = profileSources(config, (key) => changed.includes(key) || values[key] !== filled[key], (key) => filled[key] !== inherited[key]);
+    const result = await savePreset(ctx, displayName, state, { ...(slug === undefined ? {} : { slug }), create: true,
+      review: profileLines(ctx, config, { ...base, name: edits.name }, sources) });
     return {
       ...result,
-      json: { ...result.json, ...(result.json.created === true ? { config: toCompileInput(config) } : {}) },
+      lines: [...result.lines, ...(setup ? ["", ...[ctx.t.create.setupFiles, ctx.t.create.setupFirst]
+        .flatMap((text) => wrap(text, ctx.ui.width - 2).map((line) => `  ${line}`)), ...nextStep(setup, ctx.ui).slice(1)] : [])],
+      json: { ...result.json, profile: profileJson(config, displayName, base, sources),
+        // Setup creates these first, so the approved run modifies files this preview lists as new.
+        setup: setup ? { required: true, command: setup, note: ctx.t.create.setupFiles,
+          modifies: [...(ctx.tone!.folder === null ? [ctx.paths.tone] : []), ctx.paths.config] } : null,
+        ...(result.json.created === true ? { config: toCompileInput(config) } : {}) },
       warnings: result.json.created === true ? [
         ...settingsWarnings(config, ctx.t, ctx.asJson), ...riskWarnings(config.axes, ctx.t),
         ...checkCombos(config.axes).map((notice) => combination(notice, ctx.t)),

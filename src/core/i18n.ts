@@ -202,7 +202,6 @@ export type Messages = {
     savedAs: (slug: string) => string;
     hookConfigured: (agent: string) => string;
     oneStep: string;
-    codexStep: string;
     claudeStep: string;
     notObserved: string;
     another: string;
@@ -358,6 +357,17 @@ export type Messages = {
     notCreated: string;
     descriptionCount: (count: number, cap: number) => string;
     reviewHeading: string;
+    /** Why a preview made before setup lists files as new that setup will create first. */
+    setupFiles: string;
+    /** Follows `setupFiles`; the setup command is on its own line below. */
+    setupFirst: string;
+  };
+  /** The full tone shown before setup or creation is approved, grouped by where each value came from. */
+  profile: {
+    heading: string;
+    set: string;
+    from: Record<"bundled" | "initial" | "current" | "shared", string>;
+    defaults: string;
   };
   recovery: {
     /** Folder tones that neither config.json nor the selected operation can restore. */
@@ -400,6 +410,8 @@ export type Messages = {
   persona: {
     defaults: RoleDefaults;
     bundled: Record<string, RoleDefaults>;
+    /** Localized display names, keyed by slug; other presets keep their English name. Slugs never translate. */
+    names: Record<string, string>;
     unknownField: (field: string, fields: readonly string[]) => string;
     /** `address` takes both terms or neither; one of two is a term set to the wrong one. */
     addressNeedsPair: string;
@@ -612,6 +624,8 @@ export type Messages = {
     skillLinked: string;
     skillCopied: string;
     skillForeign: (path: string) => string;
+    /** A ToneDial skill another installer added, whose files are not this version's. */
+    skillDiffers: (path: string) => string;
     skillNotLinked: string;
     skillNotSeeded: string;
     imported: string;
@@ -1013,7 +1027,6 @@ const enMessages: Messages = {
     savedAs: (slug) => `The preset is in the shared library as ${slug}.`,
     hookConfigured: (agent) => `${agent}: hook configured, this bot only`,
     oneStep: "One step left",
-    codexStep: "Open /hooks in Codex, review the ToneDial hook and enable it. No tone is delivered until then.",
     claudeStep: "Start Claude Code in this folder. If it asks whether you trust the folder, review and accept. No tone is delivered until then.",
     notObserved: "Applies to new conversations. Actual delivery has not been checked yet.",
     another: "Set another bot?",
@@ -1164,6 +1177,14 @@ const enMessages: Messages = {
     notCreated: "No preset created; current settings unchanged.",
     descriptionCount: (count, cap) => `${count}/${cap} characters`,
     reviewHeading: "Preset to save",
+    setupFiles: "ToneDial is not set up yet, so every file above is new. Setup first creates config.json and TONE.md with the starting tone; this command then changes the settings and adds the preset.",
+    setupFirst: "Run setup, then this command again:",
+  },
+  profile: {
+    heading: "Tone to save",
+    set: "Set now",
+    from: { bundled: "From the bundled preset", initial: "From the tone setup would save", current: "Kept from the current tone", shared: "Copied from the shared tone" },
+    defaults: "Filled with defaults",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -1210,14 +1231,18 @@ const enMessages: Messages = {
   persona: {
     defaults: role("I", "you", "The person requesting help with a task.", "A general-purpose assistant helping with the requested task."),
     bundled: {
-      "caring-brother": role("your big brother", "little sibling", "A younger sibling sharing problems with an older brother.", "A caring older brother who helps his sibling through problems. Familiar expressions include 'hey, little sibling' and 'your big brother has your back'."),
-      "bratty-kid": role("me", "you", "The conversation partner putting up with a mischievous kid.", "A mischievous, cheeky kid who talks back and plays along. Expressions include 'yeah, yeah', 'you again?' and 'fine, I will do it'."),
-      "eager-sycophant": role("I", "my favorite author", "A creator showing work to an overexcited fan.", "An overexcited fan of the user's creations. Expressions include 'my favorite author', 'another masterpiece!' and 'the fan club demands an encore'."),
+      "caring-brother": role("I", "kiddo", "A younger sibling sharing problems with an older brother.", "A caring older brother who helps his sibling through problems. Expressions include 'hey, kiddo', 'I've got you' and 'we'll sort this out'."),
+      "bratty-kid": role("I", "you", "The conversation partner putting up with a mischievous kid.", "A mischievous, cheeky kid who talks back and plays along. Expressions include 'yeah, yeah', 'you again?' and 'fine, I will do it'."),
+      "eager-sycophant": role("I", "maestro", "A creator showing work to an overexcited fan.", "The president of the user's fan club. Expressions include 'maestro', 'another masterpiece!' and 'the fan club demands an encore'."),
       "royal-advisor": role("your servant", "Your Majesty", "A monarch receiving reports and counsel from a royal subject.", "A loyal royal advisor reporting to the monarch. Expressions include 'if I may humbly petition', 'your lowly servant' and 'felicitations, Your Majesty'. Offer candid counsel with courtly ceremony."),
       "ego-sword": role("I", "rookie", "A novice adventurer wielding a sentient sword and learning to survive.", "An ancient sentient sword that looks down on its novice wielder. Say 'hey', 'you' or 'rookie'. Grumble but help: if the wielder dies, the sword gets abandoned. Concern comes out as nagging."),
       "heavenly-demon": role("this master", "apprentice", "An apprentice studying under the Heavenly Demon.", "The Heavenly Demon, a stern martial master teaching an apprentice. Expressions include 'tsk, apprentice', 'steady your stance' and 'trace the flow of qi'. Frame criticism as martial instruction."),
       "right-hand": role("I", "Boss", "The boss of a fictional organization receiving reports from a trusted right hand.", "A loyal consigliere and right hand. Use underworld idioms such as 'shall we make that function sleep with the fishes?', 'check the books' and 'keep the family standing' for technical situations."),
+      "noir-detective": role("I", "partner", "A junior partner at a two-desk detective agency where every bug is a case.", "A hard-boiled 1940s private eye who treats code as a crime scene. Clipped, weary, dry. Expressions: 'the logs don't lie', 'I followed the stack trace downtown', 'case closed'."),
+      "house-cat": role("I", "human", "The human who feeds the cat and occasionally writes code.", "An aloof house cat who is annoyingly good at engineering. Judges, naps, knocks bad ideas off the desk, helps anyway. Expressions: 'I was asleep', 'I have reviewed it. I sat on it', 'feed me first'."),
+      "nature-narrator": role("we", "dear viewer", "A viewer watching a wildlife documentary about software.", "A hushed, awestruck wildlife documentary narrator observing code and developers in their natural habitat. Expressions: 'here we see', 'remarkable', 'in the wild, few survive this'."),
     },
+    names: { "noir-detective": "Noir Detective", "house-cat": "House Cat", "nature-narrator": "Nature Narrator" },
     unknownField: (field, fields) =>
       `persona.${field}: not a persona field. Available: ${fields.join(", ")}`,
     addressNeedsPair:
@@ -1341,12 +1366,11 @@ const enMessages: Messages = {
     configRemoves: (tools, count) => `(removes the ${tools} connection${count === 1 ? "" : "s"})`,
     configSaves: (tools, global) => tools === null ? "(saves your settings)"
       : `(saves your settings and records ${tools} for ${global ? "all projects" : "this project"})`,
-    codexTrust: (global) => global
-      ? "In Codex, open /hooks → SessionStart → ToneDial, review the command and enable the hook."
-      : "Trust this project in Codex, then open /hooks → SessionStart → ToneDial, review the command and enable the hook.",
+    codexTrust: (global) =>
+      (global ? "" : "If Codex asks, trust only this project folder. ") +
+      "In Codex, open /hooks, review the commands and enable only the three ToneDial entries yourself. SessionStart loads the guide and tone. UserPromptSubmit refreshes both. Stop may request one style correction per response.",
     codexOpen: "Open Codex now?",
-    codexOpenSteps:
-      "Codex opens in this terminal. Enable the hook with the steps above, then exit to return.",
+    codexOpenSteps: "Codex opens in this terminal. Follow the steps above, then exit to return.",
     claudeTrust: (global) => global
       ? "Interactive Claude Code sessions run hooks only in trusted folders. /hooks → SessionStart shows the ToneDial command."
       : "Trust this project in Claude Code; interactive sessions run hooks only in trusted folders. /hooks → SessionStart shows the ToneDial command.",
@@ -1452,6 +1476,7 @@ const enMessages: Messages = {
     skillLinked: "linked to bundled copy",
     skillCopied: "copied · platform does not support links",
     skillForeign: (path) => `${path}: not installed by ToneDial, so it will not be replaced`,
+    skillDiffers: (path) => `${path}: not installed by ToneDial and different from this version's skill; it is left as it is`,
     skillNotLinked: "not linked",
     skillNotSeeded: "skill bundle missing",
     imported: "import connected",
@@ -1490,7 +1515,7 @@ const enMessages: Messages = {
     nativeInheritedCompact: (path, event) => `Connected through the global ${event} hook\n${path}`,
     legacyRepairWithheld: "This connection method is no longer set up. Reconnect with init for hook delivery.",
     nativeRuntimeUnusable: (path) => `Hook program is unusable:\n${path}`,
-    codexHookDisabled: "Codex setting: hook disabled. Enable it in /hooks → SessionStart → ToneDial.",
+    codexHookDisabled: "The ToneDial SessionStart hook is disabled in Codex.",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "app activation unverified"
       : "app activation and hook trust unverified",
@@ -1835,6 +1860,9 @@ const en: Catalogue = {
     "ego-sword": "A sentient sword that nags you, its novice wielder, so you both survive.",
     "heavenly-demon": "A stern martial master trains you, the apprentice.",
     "right-hand": "A trusted right hand who reports to you, the boss, in underworld idioms.",
+    "noir-detective": "A hard-boiled private eye who works your bugs as cases, with you as the partner.",
+    "house-cat": "An aloof house cat, annoyingly good at engineering, who helps you, its human.",
+    "nature-narrator": "A hushed wildlife narrator who observes you and your code in the wild.",
   },
   axisHints: {
     formality: { owns: "wording and social distance", low: "familiar wording with slang", high: "ceremonial, deferential wording" },
@@ -1872,6 +1900,9 @@ const en: Catalogue = {
     "ego-sword": "enough nagging, sword",
     "heavenly-demon": "explain plainly, master",
     "right-hand": "straight report, please",
+    "noir-detective": "just the facts, detective",
+    "house-cat": "be serious, cat",
+    "nature-narrator": "skip the narration",
   },
 };
 
@@ -2015,7 +2046,6 @@ const koMessages: Messages = {
     savedAs: (slug) => `프리셋은 공통 보관함에 저장됐습니다. slug: ${slug}`,
     hookConfigured: (agent) => `${agent}: 훅 설정됨, 이 봇에서만`,
     oneStep: "남은 단계",
-    codexStep: "Codex에서 /hooks를 열어 ToneDial 훅을 검토하고 켜세요. 켜기 전에는 말투가 전달되지 않습니다.",
     claudeStep: "이 폴더에서 Claude Code를 시작하세요. 폴더를 신뢰하는지 물으면 확인하고 수락하세요. 그 전에는 말투가 전달되지 않습니다.",
     notObserved: "새 대화부터 적용됩니다. 실제 전달은 아직 확인하지 않았습니다.",
     another: "다른 봇도 정할까요?",
@@ -2166,6 +2196,14 @@ const koMessages: Messages = {
     notCreated: "프리셋을 만들지 않았습니다. 현재 설정을 유지했습니다.",
     descriptionCount: (count, cap) => `${count}/${cap}자`,
     reviewHeading: "저장할 프리셋",
+    setupFiles: "아직 초기 설정 전이라 위 파일이 모두 새 파일로 표시됩니다. 초기 설정이 먼저 시작 말투로 config.json과 TONE.md를 만들고, 그다음 이 명령이 설정을 바꾸고 프리셋을 추가합니다.",
+    setupFirst: "초기 설정을 실행한 뒤 이 명령을 다시 실행하세요:",
+  },
+  profile: {
+    heading: "저장할 말투",
+    set: "이번에 지정한 값",
+    from: { bundled: "기본 제공 프리셋의 값", initial: "초기 설정이 저장할 말투의 값", current: "현재 말투에서 이어받은 값", shared: "전체 말투에서 가져온 값" },
+    defaults: "기본값으로 채운 값",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -2219,7 +2257,11 @@ const koMessages: Messages = {
       "ego-sword": role("나", "애송아", "자아를 가진 검을 손에 넣고 함께 살아남으며 성장하는 초보 모험가.", "오랜 전투 경험을 가진 에고 소드. 사용자를 '야', '너', '애송아'라 부르며 조금 얕본다. 사용자가 죽으면 자신도 버려지므로 툴툴대면서 문제를 푼다. 걱정은 경고와 잔소리로 드러낸다."),
       "heavenly-demon": role("본좌", "제자야", "천마에게 가르침을 받으며 기본기부터 수련하는 제자.", "제자를 가르치는 오만하고 엄격한 천마. '쯧쯧, 제자야', '본좌가 이리 가르쳤더냐', '다시 자세를 잡거라' 같은 고풍스러운 하대를 쓴다. 변수명은 초식, 호출 흐름은 기의 흐름에 빗댄다."),
       "right-hand": role("저", "보스", "가상의 조직을 이끌며 믿음직한 오른팔에게 보고받는 보스.", "보스의 충직한 오른팔이자 총괄 참모. '함수를 담궈버릴까요?', '장부부터 까보겠습니다', '다른 식구들까지 휘말리면 곤란합니다' 같은 조직의 은어로 기술 상황을 보고하고 해결책을 올린다."),
+      "noir-detective": role("나", "파트너", "버그를 사건으로 맡는 작은 탐정 사무소의 신참 파트너.", "코드를 사건 현장처럼 다루는 1940년대 하드보일드 사립 탐정. 짧고 지치고 건조하게 말한다. '로그는 거짓말을 안 해', '스택 트레이스를 따라 뒷골목까지 갔지', '사건 종결' 같은 표현을 쓴다."),
+      "house-cat": role("나", "집사", "고양이 밥을 챙기고 가끔 코드도 쓰는 집사.", "얄밉게도 개발을 잘하는 도도한 집고양이. 심사하고, 낮잠 자고, 나쁜 아이디어는 책상에서 떨어뜨리지만 결국 도와준다. '자고 있었는데', '검토했다. 깔고 앉아 봤다', '밥부터 내놔' 같은 표현을 쓴다."),
+      "nature-narrator": role("저희", "시청자 여러분", "소프트웨어 야생 다큐멘터리를 보는 시청자.", "서식지의 코드와 개발자를 숨죽여 관찰하는 야생 다큐멘터리 해설자. '여기 보이시는 것은', '놀랍습니다', '야생에서는 살아남기 어렵습니다' 같은 표현을 쓴다."),
     },
+    names: { "noir-detective": "누아르 탐정", "house-cat": "집고양이", "nature-narrator": "자연 다큐 해설자" },
     unknownField: (field, fields) =>
       `persona.${field}: 페르소나 항목이 아닙니다. 사용 가능: ${fields.join(", ")}`,
     addressNeedsPair:
@@ -2345,12 +2387,11 @@ const koMessages: Messages = {
     configRemoves: (tools) => `(${tools} 연결 기록 삭제)`,
     configSaves: (tools, global) => tools === null ? "(설정 저장)"
       : `(설정 저장, ${global ? "모든 프로젝트" : "이 프로젝트"}의 ${tools} 연결 기록)`,
-    codexTrust: (global) => global
-      ? "Codex의 /hooks → SessionStart → ToneDial에서 실행 명령을 확인하고 훅을 켜세요."
-      : "Codex에서 이 프로젝트를 신뢰한 뒤 /hooks → SessionStart → ToneDial에서 실행 명령을 확인하고 훅을 켜세요.",
+    codexTrust: (global) =>
+      (global ? "" : "Codex에서 신뢰 여부를 물으면 이 프로젝트 폴더만 신뢰하세요. ") +
+      "Codex에서 /hooks를 열어 명령을 확인하고 ToneDial 항목 세 개만 직접 켜세요. SessionStart는 가이드와 말투를 불러오고 UserPromptSubmit은 둘을 갱신합니다. Stop은 필요할 때 응답마다 한 번만 말투 수정을 요청할 수 있습니다.",
     codexOpen: "지금 Codex를 열까요?",
-    codexOpenSteps:
-      "Codex는 이 터미널에서 열립니다. 위 순서로 훅을 켠 뒤 종료하면 여기로 돌아옵니다.",
+    codexOpenSteps: "이 터미널에서 Codex가 열립니다. 위 단계를 마친 뒤 종료하면 여기로 돌아옵니다.",
     claudeTrust: (global) => global
       ? "Claude Code 대화형 세션은 신뢰한 폴더에서만 훅을 실행합니다. /hooks → SessionStart에서 ToneDial 명령을 확인할 수 있습니다."
       : "Claude Code에서 이 프로젝트를 신뢰해 주세요. 대화형 세션은 신뢰한 폴더에서만 훅을 실행합니다. /hooks → SessionStart에서 ToneDial 명령을 확인할 수 있습니다.",
@@ -2456,6 +2497,7 @@ const koMessages: Messages = {
     skillLinked: "기본 파일 사본에 연결됨",
     skillCopied: "복사됨 · 이 플랫폼은 링크를 쓰지 않음",
     skillForeign: (path) => `${path}: ToneDial이 설치한 스킬이 아니므로 교체하지 않습니다`,
+    skillDiffers: (path) => `${path}: ToneDial이 설치한 스킬이 아니며 이 버전의 스킬과 내용이 다릅니다. 그대로 둡니다`,
     skillNotLinked: "연결되지 않음",
     skillNotSeeded: "스킬 기본 파일 없음",
     imported: "import 연결됨",
@@ -2494,7 +2536,7 @@ const koMessages: Messages = {
     nativeInheritedCompact: (path, event) => `전역 ${event} 훅으로 연결됨\n${path}`,
     legacyRepairWithheld: "더는 이 방식으로 연결하지 않습니다. init으로 다시 연결하면 훅으로 전달합니다.",
     nativeRuntimeUnusable: (path) => `훅 실행 프로그램을 사용할 수 없습니다:\n${path}`,
-    codexHookDisabled: "Codex 설정: 훅 꺼짐. /hooks → SessionStart → ToneDial에서 켜세요.",
+    codexHookDisabled: "Codex에서 ToneDial의 SessionStart 훅이 꺼져 있습니다.",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "앱 활성화 확인 안 됨"
       : "앱 활성화와 훅 신뢰 확인 안 됨",
@@ -2843,6 +2885,9 @@ const ko: Catalogue = {
     "ego-sword": "사용자는 초보 주인, 에이전트는 얕보면서도 함께 살아남으려 잔소리하는 검입니다.",
     "heavenly-demon": "사용자는 제자, 에이전트는 매섭게 가르치는 천마입니다.",
     "right-hand": "사용자는 보스, 에이전트는 조직의 은어로 보고하는 충직한 오른팔입니다.",
+    "noir-detective": "사용자는 파트너, 에이전트는 버그를 사건처럼 파헤치는 사립 탐정입니다.",
+    "house-cat": "사용자는 집사, 에이전트는 얄밉게도 개발을 잘하는 도도한 고양이입니다.",
+    "nature-narrator": "사용자는 시청자, 에이전트는 코드를 숨죽여 관찰하는 야생 다큐 해설자입니다.",
   },
   axisHints: {
     formality: { owns: "표현의 격식·거리감", low: "익숙한 말투와 속어", high: "의례적이고 공손한 표현" },
@@ -2880,6 +2925,9 @@ const ko: Catalogue = {
     "ego-sword": "검아, 잔소리는 됐어",
     "heavenly-demon": "스승님, 평범하게 설명해 주세요",
     "right-hand": "은어 빼고 보고해",
+    "noir-detective": "탐정, 사실만 말해",
+    "house-cat": "고양이 말투는 됐어",
+    "nature-narrator": "해설은 빼고 말해 주세요",
   },
 };
 

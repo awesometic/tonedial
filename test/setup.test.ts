@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -9,6 +9,7 @@ import { runDoctor } from "../src/commands/doctor.ts";
 import { isConfigV2, parseConfig, serializeConfig } from "../src/core/config.ts";
 import { AGENT_TOOLS, LEGACY_CONTEXT_ARTIFACT_FILENAME, projectTonePath, readerPath, resolveAgentPaths, resolvePaths } from "../src/core/paths.ts";
 import { seedFiles, seedRecord } from "../src/core/seeds.ts";
+import { SKILL_MD, SKILL_TRAITS_MD } from "../src/core/skill.ts";
 import { acquireOperation, beginJournal, readJournal } from "../src/core/operations.ts";
 import { catalogue } from "../src/core/i18n.ts";
 import { gate, planChange } from "../src/wiring/apply.ts";
@@ -281,6 +282,153 @@ test("native wire preserves a foreign skill and succeeds after the collision is 
   assert.notEqual(readFileSync(paths.config, "utf8"), before);
   assert.equal(readFileSync(join(foreign, "SKILL.md"), "utf8"), readFileSync(join(paths.skill, "tonedial", "SKILL.md"), "utf8"));
   assert.equal(JSON.parse(readFileSync(join(scratch, "project", ".codex", "hooks.json"), "utf8")).hooks.SessionStart.length, 1);
+});
+
+/** What `npx skills add` leaves in a project: the skill's own files, and Claude Code's relative link to them. */
+function addExternalSkill(claude = true): { shared: string; alias: string; snapshot: () => unknown } {
+  const project = join(scratch, "project");
+  const shared = join(project, ".agents", "skills", "tonedial");
+  const alias = join(project, ".claude", "skills", "tonedial");
+  rmSync(shared, { recursive: true, force: true });
+  mkdirSync(join(shared, "references"), { recursive: true });
+  writeFileSync(join(shared, "SKILL.md"), SKILL_MD);
+  writeFileSync(join(shared, "references", "traits.md"), SKILL_TRAITS_MD);
+  if (claude) {
+    mkdirSync(dirname(alias), { recursive: true });
+    rmSync(alias, { force: true });
+    symlinkSync(join("..", "..", ".agents", "skills", "tonedial"), alias);
+  }
+  const files = [join(shared, "SKILL.md"), join(shared, "references", "traits.md")];
+  return { shared, alias, snapshot: () => [
+    ...[shared, ...files].map((path) => lstatSync(path).ino), ...files.map((path) => readFileSync(path, "utf8")),
+    readdirSync(shared, { recursive: true }).sort(), claude ? [lstatSync(alias).ino, readlinkSync(alias)] : null,
+  ] };
+}
+
+/** Another version of the skill, with a file Finder adds. */
+function driftExternalSkill(shared: string): void {
+  writeFileSync(join(shared, "SKILL.md"), SKILL_MD.replace("# tonedial", "# tonedial, next version"));
+  writeFileSync(join(shared, ".DS_Store"), "finder\n");
+}
+
+/** Each agent's skill row in `doctor`. */
+async function skillRows(): Promise<string[][]> {
+  const doctor = JSON.parse((await invoke(["doctor", "--here", "--json"])).out);
+  return doctor.checks.filter(({ name }: { name: string }) => name.endsWith(" skill"))
+    .map(({ state, detail }: { state: string; detail: string }) => [state, detail]);
+}
+
+/** The recorded skill paths of the current settings. */
+function recordedSkills(): string[] {
+  const config = parseConfig(readFileSync(resolvePaths(env).config, "utf8"));
+  assert.ok(isConfigV2(config));
+  return Object.values(config.wiring.resources).filter(({ kind }) => kind === "skill").map(({ path }) => path);
+}
+
+async function succeed(...args: string[]) {
+  const result = await invoke([...args, "--here", "--auto", "--json"]);
+  assert.equal(result.code, 0, `${args.join(" ")}\n${result.out}${result.err}`);
+  return JSON.parse(result.out);
+}
+
+const externalSkillOnly = { skip: process.platform === "win32" };
+
+for (const first of [["init", "--tools", "claude,codex"], ["wire", "--tools=claude,codex"]]) {
+  test(`${first[0]} leaves the shipped skill another installer added as it is`, externalSkillOnly, async () => {
+    const { shared, snapshot } = addExternalSkill();
+    let before = snapshot();
+    if (first[0] === "wire") await succeed("init", "--tools", "none");
+    const connected = await succeed(...first);
+    assert.deepEqual(connected.skills.map(({ tool, state }: { tool: string; state: string }) => [tool, state]),
+      [["claude", "foreign"], ["codex", "foreign"]]);
+    assert.deepEqual(recordedSkills(), []);
+    assert.deepEqual(snapshot(), before);
+
+    assert.equal((await succeed("wire", "--tools=claude,codex")).reason, "nothing");
+    await succeed("doctor", "--fix", "--tools", "claude,codex");
+    assert.deepEqual(recordedSkills(), []);
+    // A file beside the skill, such as Finder's, does not make the skill itself different.
+    writeFileSync(join(shared, ".DS_Store"), "finder\n");
+    assert.deepEqual(await skillRows(), Array(2).fill(["ok", catalogue("en").cli.doctor.skillForeign(shared)]));
+
+    // The other installer moves to another version while both agents are connected.
+    driftExternalSkill(shared);
+    before = snapshot();
+    assert.equal((await succeed("wire", "--tools=claude,codex")).reason, "nothing");
+    assert.deepEqual(await skillRows(), Array(2).fill(["note", catalogue("en").cli.doctor.skillDiffers(shared)]));
+
+    assert.deepEqual((await succeed("unwire", "claude")).unlinked, []);
+    assert.deepEqual((await succeed("unwire", "codex")).unlinked, []);
+    assert.equal(existsSync(join(scratch, "project", ".codex", "hooks.json")), false);
+    assert.deepEqual(snapshot(), before);
+  });
+}
+
+test("a Claude link ToneDial adds beside another installer's skill is the only thing unwire removes", externalSkillOnly, async () => {
+  const { alias, snapshot } = addExternalSkill(false);
+  const before = snapshot();
+  await succeed("init", "--tools", "claude");
+  assert.deepEqual(recordedSkills(), [alias]);
+  assert.equal(readFileSync(join(alias, "SKILL.md"), "utf8"), SKILL_MD);
+  const doctor = JSON.parse((await invoke(["doctor", "--here", "--json"])).out);
+  assert.equal(doctor.checks.find(({ name }: { name: string }) => name === "Claude Code skill").state, "ok");
+  assert.deepEqual((await succeed("unwire", "claude")).unlinked, [alias]);
+  assert.equal(lstatSync(alias, { throwIfNoEntry: false }), undefined);
+  assert.deepEqual(snapshot(), before);
+});
+
+for (const [repeat, drifted] of [[true, false], [true, true], [false, true]]) {
+  test(`${drifted ? "another version" : "the same version"} installed over ToneDial's links survives ${repeat ? "wire and unwire" : "unwire"}`, externalSkillOnly, async () => {
+    await succeed("init", "--tools", "claude,codex");
+    assert.equal(recordedSkills().length, 2);
+    const { shared, snapshot } = addExternalSkill();
+    if (drifted) driftExternalSkill(shared);
+    const before = snapshot();
+    if (repeat) {
+      await succeed("wire", "--tools=claude,codex");
+      assert.deepEqual(recordedSkills(), []);
+    }
+    await succeed("unwire", "claude");
+    await succeed("unwire", "codex");
+    assert.deepEqual(recordedSkills(), []);
+    assert.deepEqual(snapshot(), before);
+    assert.equal(readFileSync(join(resolvePaths(env).skill, "tonedial", "SKILL.md"), "utf8"), SKILL_MD);
+  });
+}
+
+test("an incomplete or unrecognized skill, a dangling link and a link to ToneDial's own copy stay conflicts", externalSkillOnly, async () => {
+  await succeed("init", "--tools", "codex");
+  await succeed("unwire", "codex");
+  const source = join(resolvePaths(env).skill, "tonedial");
+  const config = readFileSync(resolvePaths(env).config, "utf8");
+  const cases: Record<string, (shared: string) => void> = {
+    "another name": (shared) => writeFileSync(join(shared, "SKILL.md"), SKILL_MD.replace("name: tonedial", "name: tonedial-notes")),
+    "name outside the frontmatter": (shared) => writeFileSync(join(shared, "SKILL.md"), "# Mine\n\nname: tonedial\ndescription: mine\n"),
+    missing: (shared) => rmSync(join(shared, "references", "traits.md")),
+    "linked file": (shared) => {
+      rmSync(join(shared, "SKILL.md"));
+      symlinkSync(join(source, "SKILL.md"), join(shared, "SKILL.md"));
+    },
+    "own source": (shared) => {
+      rmSync(shared, { recursive: true });
+      symlinkSync(source, shared);
+    },
+    dangling: (shared) => {
+      rmSync(shared, { recursive: true });
+      symlinkSync(join(scratch, "gone"), shared);
+    },
+  };
+  for (const [name, change] of Object.entries(cases)) {
+    const { shared } = addExternalSkill();
+    change(shared);
+    const entries = () => [lstatSync(shared).ino, ...existsSync(shared)
+      ? [readdirSync(shared, { recursive: true }).sort(), readFileSync(join(shared, "SKILL.md"), "utf8")] : [readlinkSync(shared)]];
+    const before = entries();
+    const refused = JSON.parse((await invoke(["wire", "--tools=claude,codex", "--here", "--auto", "--json"])).out);
+    assert.equal(refused.reason, "ownership-conflict", name);
+    assert.deepEqual(entries(), before, name);
+    assert.equal(readFileSync(resolvePaths(env).config, "utf8"), config, name);
+  }
 });
 
 test("state-only setup refuses a redirected preset directory without writing through it", async () => {

@@ -377,25 +377,53 @@ test("conflict extraction reuses one selectable copy without changing valid unsa
   } finally { f.dispose(); }
 });
 
-test("targeted restoration keeps a previously readable long legacy name at its original path and saved mode", async () => {
+for (const slug of ["legacy-profile-with-a-name-longer-than-todays-cap", "house-cat"]) {
+  test(`targeted restoration keeps a missing user preset ${slug} at its original path and saved mode`, async () => {
+    const f = fixture();
+    try {
+      fs.writeFileSync(f.ctx.paths.config, serializeConfig(defaultConfig()));
+      const old = userPreset(f, slug, { warmth: 5 });
+      const source = await gate([planChange(old.path, () => JSON.stringify({ values: { warmth: 1 } }), EN, undefined, f.root)], {
+        paths: f.ctx.paths, auto: true, dryRun: false, ui: f.ctx.ui, t: EN, out: () => {},
+        retention: { kind: "migration", reason: "app-rebuild" },
+      });
+      fs.unlinkSync(old.path);
+      f.ctx.flags.fromOperation = source.operationId!;
+      f.ctx.flags.restorePreset = slug;
+      const result = await runAppRebuild(f.ctx);
+      assert.equal(result.json.appRebuilt, true);
+      assert.equal(resolvePreset(f.ctx.paths.presets, slug, EN)!.path, old.path);
+      assert.equal(resolvePreset(f.ctx.paths.presets, slug, EN)!.preset.values.warmth, 5);
+      assert.equal(fs.lstatSync(old.path).mode & 0o777, 0o640);
+      assert.equal(fs.existsSync(join(f.ctx.paths.presets, "custom", `${slug}.json`)), false);
+    } finally { f.dispose(); }
+  });
+}
+
+test("recovery uses the selected missing custom profile from its import record", async () => {
   const f = fixture();
   try {
-    fs.writeFileSync(f.ctx.paths.config, serializeConfig(defaultConfig()));
-    const slug = "legacy-profile-with-a-name-longer-than-todays-cap";
-    const old = userPreset(f, slug, { warmth: 5 });
-    const source = await gate([planChange(old.path, () => JSON.stringify({ values: { warmth: 1 } }), EN, undefined, f.root)], {
+    const slug = "house-cat";
+    const path = join(f.ctx.paths.presets, "custom", `${slug}.json`);
+    fs.mkdirSync(dirname(path), { recursive: true });
+    const owner: Preset = { schema: 1, slug, displayName: "My cat", values: { warmth: 1, playfulness: 1 } };
+    const source = await gate([planChange(path, () => serializePreset(owner), EN, 0o640, f.root)], {
       paths: f.ctx.paths, auto: true, dryRun: false, ui: f.ctx.ui, t: EN, out: () => {},
       retention: { kind: "migration", reason: "app-rebuild" },
     });
-    fs.unlinkSync(old.path);
+    fs.unlinkSync(path);
+    fs.writeFileSync(f.ctx.paths.config, Buffer.from([0xff]));
     f.ctx.flags.fromOperation = source.operationId!;
     f.ctx.flags.restorePreset = slug;
+    f.ctx.flags.fromPreset = slug;
     const result = await runAppRebuild(f.ctx);
-    assert.equal(result.json.appRebuilt, true);
-    assert.equal(resolvePreset(f.ctx.paths.presets, slug, EN)!.path, old.path);
-    assert.equal(resolvePreset(f.ctx.paths.presets, slug, EN)!.preset.values.warmth, 5);
-    assert.equal(fs.lstatSync(old.path).mode & 0o777, 0o640);
-    assert.equal(fs.existsSync(join(f.ctx.paths.presets, "custom", `${slug}.json`)), false);
+    assert.equal(result.json.restoredPreset, slug);
+    assert.equal(resolvePreset(f.ctx.paths.presets, slug, EN)!.path, path);
+    assert.equal(fs.readFileSync(path, "utf8"), serializePreset(owner));
+    assert.equal(fs.lstatSync(path).mode & 0o777, 0o640);
+    const config = parseConfig(fs.readFileSync(f.ctx.paths.config, "utf8"));
+    assert.equal(config.preset, slug);
+    assert.deepEqual(config.axes, applyPreset(owner));
   } finally { f.dispose(); }
 });
 

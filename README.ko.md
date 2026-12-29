@@ -3,12 +3,12 @@
 **봇마다 다른 말투를 정하세요.**
 
 ToneDial은 봇과 그 봇이 쓰는 Claude Code, Codex, Antigravity에 직접 고른 페르소나와 말투를 입히는 CLI입니다.
-캐릭터 7개 중 하나를 고르거나 말투 축 12개를 조절하면, ToneDial이 모델 호출 없이 로컬에서 `TONE.md` 파일로 컴파일합니다.
+캐릭터 10개 중 하나를 고르거나 말투 축 12개를 조절하면, ToneDial이 모델 호출 없이 로컬에서 `TONE.md` 파일로 컴파일합니다.
 같은 설정이면 결과도 항상 같습니다.
 각 에이전트의 훅이 새 대화에 말투를 전달하고, 대화 중에는 ToneDial 스킬로 말투를 바꾸거나 다시 불러올 수 있습니다.
 말투는 말하는 방식만 바꾸며, 권한과 승인 절차는 에이전트에 설정된 그대로 유지됩니다.
 
-**캐릭터 7개 · 말투 축 12개 · CLI 언어 5개 · 런타임 의존성 없음**
+**캐릭터 10개 · 말투 축 12개 · CLI 언어 5개 · 런타임 의존성 없음**
 
 [English](https://github.com/awesometic/tonedial/blob/main/README.md) | **한국어** | [日本語](https://github.com/awesometic/tonedial/blob/main/README.ja.md) | [简体中文](https://github.com/awesometic/tonedial/blob/main/README.zh.md) | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -16,6 +16,14 @@ ToneDial은 봇과 그 봇이 쓰는 Claude Code, Codex, Antigravity에 직접 �
 > 같은 설정도 모델, 언어, 대화 맥락에 따라 다르게 나타납니다.
 
 ## 봇마다 말투 정하기
+
+사이드 프로젝트 사용자가 200명을 넘었다면 무엇부터 할까요?
+Orca 봇 세 명이 각자 설정한 말투로 의견을 나눕니다.
+`tonedial create`로 이런 말투를 직접 만들 수 있습니다.
+
+[![Scout는 유능한 비서처럼 답하고, Quill은 마크다운 표로 우선순위를 정하고, Ledger는 이모지로 응원합니다.](./docs/media/readme/ko/group-chat-styles.svg)](./docs/media/readme/ko/group-chat-styles.svg)
+
+[대화 원문과 모델 보기](./docs/media/readme/group-chat-styles.json)
 
 ToneDial이 설치된 봇을 찾아 주므로 이름으로 하나씩 정할 수 있습니다.
 
@@ -42,13 +50,19 @@ tonedial wire --bot scout
 
 ## 답변부터 보세요
 
+금요일 오후 5시에 배포해도 될까요? 영어로 작성한 시험용 프리셋을 적용한 Orca 봇 셋이 의견을 나눴습니다.
+
+[![탐정 Scout, 자연 다큐 해설자 Quill, 고양이 Ledger 모두 월요일까지 기다리자고 합니다.](./docs/media/readme/ko/group-chat.svg)](./docs/media/readme/ko/group-chat-full.svg)
+
+[두 바퀴 대화 전체 보기](./docs/media/readme/ko/group-chat-full.svg) · [대화 원문과 모델](./docs/media/readme/group-chat.json)
+
 **[프리셋 응답 예시 보기 (영어) →](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ko/voice-examples.svg" alt="같은 함수명 변경 질문에 답하는 Royal Advisor와 Ego Sword의 실제 Codex 대화 기록" width="760">
 
 <sub>실제 Codex 응답을 터미널 대화 형식으로 정리한 이미지입니다. <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/ko/voice-examples.json">입력과 생성 기록</a>.</sub>
 
-**[캐릭터 7개 모두 보기 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ko.md)**
+**[캐릭터 10개 모두 보기 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.ko.md)**
 
 ## 같은 모델, 더 간결한 계획
 
@@ -66,22 +80,79 @@ tonedial wire --bot scout
 ## 바로 시작하기
 
 **Node 22 이상**과 npm이 필요합니다.
+터미널에서 설정해도 되고 에이전트에게 맡겨도 됩니다. 두 방법 모두 같은 CLI와 설정을 씁니다.
+
+**터미널**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang ko
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init`은 캐릭터, 사용자를 부를 호칭, 선택 사항인 세이프워드를 물은 뒤 작성할 파일을 보여 주고 승인을 받습니다.
-   `--tools none`이므로 아직 에이전트는 연결하지 않습니다.
-   봇을 찾으면 이어서 봇마다 말투를 정할지 묻습니다.
-2. `test`는 프로바이더 계정을 사용해도 되는지 물은 뒤, 그 말투로 Claude Code나 Codex 새 대화를 하나 엽니다.
-   두 클라이언트가 모두 없다면 `wire`로 건너뛰세요.
-3. `set`은 다이얼을 열고, Enter를 누르면 변경 내용을 적용합니다.
-4. `wire`는 연결할 에이전트를 묻고 변경 내용을 미리 보여 준 뒤, 마지막으로 그 에이전트에서 활성화하는 방법을 안내합니다.
+`init`은 캐릭터, 사용자를 부를 호칭, 선택 사항인 세이프워드, 연결할 에이전트를 물은 뒤 작성할 파일을 보여 주고 승인을 받습니다.
+이미 설정이 있으면 저장해 둔 설정과 프리셋을 그대로 둡니다.
+
+**에이전트 스킬**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+Claude Code에서는 `/tonedial init`을 입력하세요.
+Codex에서는 `/skills` 목록에 `tonedial`이 있는지 확인한 뒤 `$tonedial init`을 입력해 설정을 시작하세요.
+`skills` 설치 도구 자체에는 Node 22.20 이상이 필요합니다.
+
+**스킬 대신 Claude Code 플러그인**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+Claude Code가 `/reload-plugins`를 실행하라고 안내하면 마지막 명령 전에 실행하세요.
+
+에이전트로 설정할 때:
+
+- CLI가 없으면 스킬이 `npm install --global tonedial`을 제안하고, 이 설치에 따로 동의해야 실행합니다.
+- 연결할 에이전트, 적용 범위, 말투, 호칭을 묻습니다.
+- 적용할 설정과 변경할 파일 목록을 먼저 보여 주고 승인을 기다립니다.
+- 에이전트 연결은 따로 미리 보여 주고 승인을 받습니다. 스킬이나 플러그인을 설치해도 훅은 추가되지 않습니다.
+- 처음 설정할 때는 따로 바꾸지 않은 항목에 `caring-brother`의 기본값을 이어받습니다.
+- 기존 설정이 있으면 현재 설정과 프리셋을 유지하고, 빠진 에이전트만 연결하며 요청한 내용만 고칩니다.
+
+**Codex** — 연결할 범위와 파일 변경 내역을 미리 보고 승인하세요.
+프로젝트에만 연결한다면 해당 폴더에서 Codex를 열고 신뢰 여부를 물을 때 그 폴더만 신뢰하세요.
+`/hooks`에서 명령을 확인한 뒤 ToneDial 항목 세 개만 직접 켜세요.
+
+### 말투 다듬기
+
+어느 방법으로 설정했든 터미널에서 바꾸거나 스킬에 부탁할 수 있습니다.
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial 좀 더 다정하게 해 줘
+$tonedial 좀 더 다정하게 해 줘
+/tonedial:tonedial 좀 더 다정하게 해 줘
+```
+
+첫 줄은 스킬을 설치한 Claude Code, 둘째 줄은 Codex, 셋째 줄은 플러그인용입니다.
+
+### 선택 사항
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test`는 프로바이더 계정을 사용해도 되는지 물은 뒤, 그 말투로 Claude Code나 Codex 새 대화를 하나 엽니다.
+- `set`은 다이얼을 열고, Enter를 누르면 변경 내용을 적용합니다.
+- `wire`는 변경 내용을 보여 주고 승인을 받은 뒤, 모든 폴더에서 쓰도록 Claude Code와 Codex를 연결합니다.
+  Codex는 `/hooks`에서 따로 승인해야 합니다.
 
 [에이전트 연결하기](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [임시 설정으로 시험하기](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 
@@ -216,6 +287,9 @@ Codex가 대화를 연 뒤 위 질문을 입력하세요.
 | Ego Sword | 초보 모험가 → 자아를 가진 검 |
 | Heavenly Demon | 제자 → 엄격한 천마 |
 | Right Hand | 보스 → 믿음직한 오른팔 |
+| 누아르 탐정 (`noir-detective`) | 신참 파트너 → 하드보일드 사립 탐정 |
+| 집고양이 (`house-cat`) | 집사 → 도도한 집고양이 |
+| 자연 다큐 해설자 (`nature-narrator`) | 시청자 → 야생 다큐 해설자 |
 
 ```bash
 tonedial use ego-sword
@@ -293,8 +367,11 @@ Eager Sycophant 같은 프리셋은 일부러 이 값을 올립니다.
 
 ### Codex CLI의 말투는 어떻게 바꾸나요?
 
-`tonedial wire codex`를 실행하세요.
-Codex의 `hooks.json`에 `SessionStart` 훅을 추가해 새 대화마다 `TONE.md`를 전달합니다. Codex의 `/hooks`에서 이 훅을 켜면 됩니다.
+이미 ToneDial을 쓰고 있다면 현재 프로젝트에만 연결할 때는 `tonedial wire codex --here`를,
+모든 프로젝트에 연결할 때는 `tonedial wire codex --global`을 실행하세요.
+변경 내역을 확인하고 적용한 뒤 `/hooks`에서 ToneDial 명령 세 개를 검토하고 직접 켜세요.
+`SessionStart`는 대화를 시작할 때 가이드와 말투를 전달하고, `UserPromptSubmit`은 메시지를 보낼 때마다 둘을 갱신합니다.
+`Stop`은 필요할 때 응답마다 한 번만 말투 수정을 요청할 수 있습니다.
 Codex 자체의 `personality` 설정은 이제 스타일을 고르지 않습니다([OpenAI 설정 문서](https://learn.chatgpt.com/docs/config-file/config-reference)).
 [Codex 연결 절차](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

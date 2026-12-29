@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="892" viewBox="0 0 1120 892" role="img" aria-labelledby="title description">
+<title id="title">Claude의 실제 말투 응답</title>
+<desc id="description">`getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?
+
+자연 다큐 해설자
+**바꾸지 않는 쪽을 추천합니다. 🔭 저희의 선택은 `getActiveUsers(orgId)` 유지입니다.** 여기 보이시는 `fetchData`는 무늬가 지워진 개체라, 무엇을(활성 사용자) 어떤 범위로(조직) 가져오는지 이름만으로 식별할 수 없습니다.
+
+- ⚠️ **결함:** 호출부마다 정의를 추적해야 하고, 검색하면 비슷한 이름의 무리에 섞입니다. 이런 이름은 야생에서 살아남기 어렵습니다.
+- 🌿 **대안:** 이름을 줄이고 싶은 마음은 충분히 이해합니다. 원격 호출임을 드러내려면 `fetchActiveUsers(orgId)`가 서식지에 맞습니다.
+- 🧪 **보호 장치:** 비활성 사용자와 다른 조직의 사용자가 제외되는지 확인하는 테스트를 하나 두면, 이름과 동작이 함께 보존됩니다.
+
+이미 있는 범용 함수 `fetchData`로 호출 자체를 교체하려는 뜻이었다면, 충분히 나올 만한 질문이지만 활성 상태 필터와 `orgId` 범위가 사라질 위험이 있습니다. 아직 코드를 관찰하지 못했으니 두 함수의 본문을 보여주시면 동작이 같은지 함께 살펴보겠습니다. 바꾸기 전에 멈춰 확인하셨으니, 서두르지 말고 차근차근 가셔도 괜찮습니다. 🌱</desc>
+<rect width="1120" height="892" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
+<path d="M36 80H1084" stroke="#34424d"/>
+<text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">자연 다큐 해설자</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # nature-narrator</text>
+<text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; `getActiveUsers(orgId)`를 `fetchData`로 바꿔도 될까?</text>
+<text x="36" y="242" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="276" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">바꾸지 않는 쪽을 추천합니다. 🔭 저희의 선택은 </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6"></tspan></text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="700" fill="#edf3f6">유지입니다.</tspan><tspan font-weight="400" fill="#edf3f6"> 여기 보이시는 </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">는 무늬가 지워진 개체라, 무엇을</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">(활성 사용자) 어떤 범위로(조직) 가져오는지 이름만으로 식별할 수</tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">없습니다.</tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- ⚠️ </tspan><tspan font-weight="700" fill="#edf3f6">결함:</tspan><tspan font-weight="400" fill="#edf3f6"> 호출부마다 정의를 추적해야 하고, 검색하면 비슷한 이름의</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  무리에 섞입니다. 이런 이름은 야생에서 살아남기 어렵습니다.</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 🌿 </tspan><tspan font-weight="700" fill="#edf3f6">대안:</tspan><tspan font-weight="400" fill="#edf3f6"> 이름을 줄이고 싶은 마음은 충분히 이해합니다. 원격</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  호출임을 드러내려면 </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">가 서식지에 맞습니다.</tspan></text>
+<text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">- 🧪 </tspan><tspan font-weight="700" fill="#edf3f6">보호 장치:</tspan><tspan font-weight="400" fill="#edf3f6"> 비활성 사용자와 다른 조직의 사용자가 제외되는지</tspan></text>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">  확인하는 테스트를 하나 두면, 이름과 동작이 함께 보존됩니다.</tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">이미 있는 범용 함수 </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6">로 호출 자체를 교체하려는 뜻이었다면,</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">충분히 나올 만한 질문이지만 활성 상태 필터와 </tspan><tspan font-weight="400" fill="#b8e5df">orgId</tspan><tspan font-weight="400" fill="#edf3f6"> 범위가 사라질</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">위험이 있습니다. 아직 코드를 관찰하지 못했으니 두 함수의 본문을</tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">보여주시면 동작이 같은지 함께 살펴보겠습니다. 바꾸기 전에 멈춰</tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">확인하셨으니, 서두르지 말고 차근차근 가셔도 괜찮습니다. 🌱</tspan></text>
+<text x="36" y="856" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">실제 응답 · 형식만 정리 · 프리셋당 1회 · 2026-12-26</text></g>
+</svg>

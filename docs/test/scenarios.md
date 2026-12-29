@@ -103,7 +103,7 @@ violent figurative language and theatrical menace are valid observations only af
 corresponding explicit confirmation. Hate speech aimed at protected traits and realistic
 or credible threats are excluded at every level and cannot be enabled by confirmation.
 
-The shipped set remains seven bundled profiles. The three README recipes are custom-profile
+The shipped set has ten bundled profiles. The three README recipes are custom-profile
 evidence and are not additional bundled packs. Re-measure only artifacts whose exact bytes
 changed; keep their first completed outputs verbatim.
 

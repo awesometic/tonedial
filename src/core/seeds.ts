@@ -20,7 +20,22 @@ import { BUNDLED, builtinPresetDir, LEGACY_BUILTIN_SLUGS, RETIRED_PRESETS } from
 import { SKILL_MD, SKILL_NAME, SKILL_TRAITS_MD } from "./skill.ts";
 
 // Bump for changed generated content; freshness also checks each managed seed's bytes/provenance.
-export const SEED_VERSION = 36;
+export const SEED_VERSION = 38;
+
+/** Whether setup would keep something here. Entries are probed without decoding or following links. */
+export function stateExists(paths: Paths): boolean {
+  return [paths.config, paths.agents, paths.tone, join(paths.root, LEGACY_CONTEXT_ARTIFACT_FILENAME)]
+    .some((path) => lstatSync(path, { throwIfNoEntry: false }) !== undefined) || hasPresetState(paths.presets);
+}
+
+function hasPresetState(path: string): boolean {
+  const entry = lstatSync(path, { throwIfNoEntry: false });
+  if (entry === undefined) return false;
+  if (!entry.isDirectory() || entry.isSymbolicLink()) return true;
+  return readdirSync(path, { withFileTypes: true }).some((child) =>
+    ["custom", "builtin"].includes(child.name) && child.isDirectory() && !child.isSymbolicLink()
+      ? readdirSync(join(path, child.name)).length > 0 : true);
+}
 
 /** The state-root operating boundaries. The compiler owns the current tone separately. */
 export const GUIDE_MD = `${GUIDE_FORMAT_MARKER}
@@ -90,10 +105,10 @@ export function seedFiles(paths: Paths, selection: SeedSelection): Seed[] {
   };
   const native: Seed[] = [
     reader,
-    { id: "skill/body", version: 32, path: join(paths.skill, SKILL_NAME, "SKILL.md"), label: `skill/${SKILL_NAME}/SKILL.md`, contents: SKILL_MD },
+    { id: "skill/body", version: 34, path: join(paths.skill, SKILL_NAME, "SKILL.md"), label: `skill/${SKILL_NAME}/SKILL.md`, contents: SKILL_MD },
     {
       id: "skill/traits",
-      version: 15,
+      version: 16,
       path: join(paths.skill, SKILL_NAME, "references", "traits.md"),
       label: `skill/${SKILL_NAME}/references/traits.md`,
       contents: SKILL_TRAITS_MD,

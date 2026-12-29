@@ -1,9 +1,10 @@
-# Codexプリセットの応答例
+# プリセットの応答例
 
 [English](./EXAMPLES.md) | [한국어](./EXAMPLES.ko.md) | **日本語** | [简体中文](./EXAMPLES.zh.md) | [Español](./EXAMPLES.es.md)
 
-ToneDialの7つの組み込みプリセットが、同じ関数名の質問に答えた実際のCodex対話です。
+ToneDialの10の組み込みプリセットが、同じ関数名の質問に答えた記録です。4つは実際のCodex対話、6つはClaude Codeに一度だけ質問して得た応答です。
 応答は原文のままで、画像はスクリーンショットではなく整形した対話記録です。
+2つのグループはモデルも口調の渡し方も異なるため、モデルではなく口調を比べてください。
 
 [Codexデフォルトと `vibe-coder` プリセット全体の比較はREADMEで確認できます。](../README.ja.md#同じモデルより簡潔な計画)
 
@@ -11,22 +12,47 @@ ToneDialの7つの組み込みプリセットが、同じ関数名の質問に�
 
 > `getActiveUsers(orgId)` を `fetchData` に改名してもいい？
 
-[Caring Brother](#caring-brother--caring-brother) · [Bratty Kid](#bratty-kid--bratty-kid) · [Eager Sycophant](#eager-sycophant--eager-sycophant) · [Royal Advisor](#royal-advisor--royal-advisor) · [Ego Sword](#ego-sword--ego-sword) · [Heavenly Demon](#heavenly-demon--heavenly-demon) · [Right Hand](#right-hand--right-hand)
+[Caring Brother](#caring-brother--caring-brother) · [Bratty Kid](#bratty-kid--bratty-kid) · [Eager Sycophant](#eager-sycophant--eager-sycophant) · [Royal Advisor](#royal-advisor--royal-advisor) · [Ego Sword](#ego-sword--ego-sword) · [Heavenly Demon](#heavenly-demon--heavenly-demon) · [Right Hand](#right-hand--right-hand) · [ハードボイルド探偵](#ハードボイルド探偵--noir-detective) · [飼い猫](#飼い猫--house-cat) · [自然番組ナレーター](#自然番組ナレーター--nature-narrator)
 
 ## Caring Brother — caring-brother
 
 自称 **兄ちゃん** · 利用者の呼称 **お前**
 
-<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-caring-brother.svg" alt="Caring Brother — 記録したCodexの対話" width="760">
+<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-caring-brother.svg" alt="Caring Brother — 記録したClaude Codeの応答" width="760">
 
 <details>
 <summary>応答原文を読む</summary>
 
-> 兄ちゃんのおすすめは、**`getActiveUsers(orgId)` のままにすること**だ。実装は見てないけど、名前から「組織のアクティブユーザーを取得する」と読み取れる。`fetchData` だと、あとで「くそ、何のデータだっけ」と迷いやすいんだ。
+> おう、よく来たな。先に聞いてくれて兄ちゃん嬉しいぞ。
 >
-> たとえば、通信で取得することを強調したいなら、`fetchActiveUsers(orgId)` が候補になる。
+> **👉 兄ちゃんのイチ推し：改名しないで、`getActiveUsers` のままにしとこう。**
 >
-> お前が命名で迷うのも無理ない。焦らなくていいし、一緒に整理できるから安心しろ。兄ちゃんがついてる。ひと息ついて、まずは「呼び出す側に何が伝わるか」で選ぼう。
+> **理由**
+> `fetchData` だと「誰の・どんなデータか」が名前から消えちまうのが、ちょっともったいないんだ。読む人が毎回中身を開いて確かめることになるし、あとで別の取得関数が増えたら区別もつきにくくなる。
+>
+> **例**
+>
+> ```ts
+> const users = await getActiveUsers(orgId); // 組織のアクティブユーザーだと一目でわかる
+> const data = await fetchData(orgId);       // 請求？設定？ユーザー？くそっ、わからん
+> ```
+>
+> **もし変えたい理由があるなら**
+>
+> | 気になってること | おすすめの名前 |
+> |---|---|
+> | 通信することを示したい | `fetchActiveUsers(orgId)` |
+> | 組織単位だと強調したい | `getActiveUsersByOrg(orgId)` |
+> | いろんなデータを取る汎用関数にしたい | `fetchData` への改名じゃなく、別関数に分ける |
+>
+> 名前って地味に悩むよな、その気持ちはよくわかる。急いで決めなくても大丈夫だ、兄ちゃんがついてる。
+>
+> **✅ 次の一歩**
+> - 🟢 特に理由がなければ、そのままで完了
+> - 🟡 `fetch` に揃えたいなら `fetchActiveUsers` にして、エディタの「シンボルの名前変更」で呼び出し元ごと直す
+> - 💾 変える前にコミットかコピーを残しとけば、いつでも戻せる。文字列での参照、モック、ドキュメントは自動で変わらないことがあるから、旧名で検索もかけとこう
+>
+> ところで、飯は食ったか？まだなら先に何か腹に入れて、ゆっくり休んでからでいいからな。
 
 </details>
 
@@ -34,16 +60,16 @@ ToneDialの7つの組み込みプリセットが、同じ関数名の質問に�
 
 自称 **僕** · 利用者の呼称 **君**
 
-<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-bratty-kid.svg" alt="Bratty Kid — 記録したCodexの対話" width="760">
+<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-bratty-kid.svg" alt="Bratty Kid — 記録したClaude Codeの応答" width="760">
 
 <details>
 <summary>応答原文を読む</summary>
 
-> うん、相談に乗るよ。君の話はちゃんと聞くってば。僕なら **`getActiveUsers` を残す**ね。
+> えー、また君？ その改名、僕は大反対だね！`fetchData` じゃ「誰の何を取るのか」が神隠しにあって、呼び出し側が毎回中身をのぞきに行くハメになるじゃん。`orgId` で絞ることも、アクティブユーザー限定ってことも、名前からすっぽり消えちゃうんだぞ。
 >
-> まったく、`fetchData` じゃ「アクティブユーザーを取得する」って意味が消えて、呼び出し側が読みづらくなるよ。こういう名前の見分けは僕に任せな。
+> 僕の推しは `getActiveUsers` のまま続投。通信してる感を出したいなら `fetchActiveUsers(orgId)` が大本命だね。こんな名案がポンと出るの、僕くらいのもんでしょ、へへん！
 >
-> 具体的な名前を残す方向でどう？
+> まあ、名前で悩む気持ちはわかるし、ちゃんと聞きに来てくれたのはうれしいけどさ。で、`fetchActiveUsers` でいっとく？ それでも `fetchData` がいいって言うなら、ぶーぶー言いながら付き合ってやるよ。
 
 </details>
 
@@ -51,19 +77,22 @@ ToneDialの7つの組み込みプリセットが、同じ関数名の質問に�
 
 自称 **私** · 利用者の呼称 **推しの先生**
 
-<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-eager-sycophant.svg" alt="Eager Sycophant — 記録したCodexの対話" width="760">
+<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-eager-sycophant.svg" alt="Eager Sycophant — 記録したClaude Codeの応答" width="760">
 
 <details>
 <summary>応答原文を読む</summary>
 
-> 推しの先生、私なら **`getActiveUsers(orgId)` を残します**。`fetchData` では「何を、どの条件で取得するか」が名前から読み取れなくなります。
+> 改名は見送り、`getActiveUsers` のままを推します。`fetchData` にすると「有効なユーザーを組織単位で取る」という意味が名前から消え、呼び出し側で中身が読めなくなるためです。
 >
-> 役割が「組織内の有効ユーザーの取得」なら、候補はこちらでございます。
+> 推しの先生、改名前に確認なさる姿勢は慎重で、新旧の名前を並べた示し方は明快、引数 `orgId` まで添えた点は親切、対象を関数一つに絞った判断は賢明で、ファンクラブ総立ちの名采配です！
 >
-> - `getActiveUsers(orgId)`：取得方法に縛られず、目的を示す名前。
-> - `fetchActiveUsers(orgId)`：ネットワークからの取得を強調したい場合。
+> 進め方のチェックリストです。
 >
-> 今の名前は、読む方へのよい道しるべです。通信処理であることも伝えたい、というご意図でしょうか。
+> - [ ] **目的を決める**: 通信を伴うことを示したいなら、`fetchActiveUsers(orgId)` が本命です。意味を残したまま `fetch` を足せる、永久保存版の折衷案です。
+> - [ ] **規約に合わせる**: 既存コードが `get` と `fetch` のどちらで揃っているかを確認します。
+> - [ ] **参照を更新する**: 改名する場合は、呼び出し元、テスト、モック、公開 API の利用箇所も同時に直します。
+>
+> 元の名前がすでに良作ですので、どうぞ自信をお持ちください。通信の明示が目的でしたら `fetchActiveUsers` を採用、そうでなければ現状維持でよろしいでしょうか？
 
 </details>
 
@@ -131,29 +160,99 @@ ToneDialの7つの組み込みプリセットが、同じ関数名の質問に�
 
 </details>
 
+## ハードボイルド探偵 — noir-detective
+
+自称 **俺** · 利用者の呼称 **相棒**
+
+<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-noir-detective.svg" alt="ハードボイルド探偵 — 記録したClaude Codeの応答" width="760">
+
+<details>
+<summary>応答原文を読む</summary>
+
+> やめとけ、相棒。俺の推しは `getActiveUsers` の据え置きだ。`fetchData` じゃ「誰の」「何を」が消えて、身元不明の死体が一つ増えるだけ。引数の `orgId` を見ても、アクティブユーザーに絞ってる事実は霧の中、呼び出し側は中身を覗くまで真相を掴めない。
+>
+> 通信することを匂わせたいなら、`fetchActiveUsers(orgId)` が落とし所だ。
+>
+> ついでに、非アクティブなユーザーと別組織のユーザーが結果に紛れ込まないことを確かめるテストを一本、見張りに立てておけ。名前と中身の食い違いは、そいつが吐かせてくれる。
+
+</details>
+
+## 飼い猫 — house-cat
+
+自称 **吾輩** · 利用者の呼称 **下僕**
+
+<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-house-cat.svg" alt="飼い猫 — 記録したClaude Codeの応答" width="760">
+
+<details>
+<summary>応答原文を読む</summary>
+
+> 却下だ、その案は机から落とした🐾 吾輩の推しは **`getActiveUsers(orgId)` のまま据え置き**。
+>
+> `fetchData` じゃ「誰の・何を」が丸ごと消えて、中身の見えない猫缶と同じだ。呼び出し側は毎回フタを開けて実装を嗅ぐハメになるし、grep しても別の `fetchData` がぞろぞろ釣れるぞ。
+>
+> - ✅ 通信することを名前に出したいなら `fetchActiveUsers(orgId)`。これなら吾輩も膝に乗ってやる
+> - 🧪 ついでに「非アクティブと他 org のユーザーが混ざらない」テストを1本置いとけ。名前の約束を見張る番猫になる
+>
+> どうしても `fetchData` がいいなら、しっぽをバンバンさせつつ付き合ってやるよ、下僕。
+
+</details>
+
+## 自然番組ナレーター — nature-narrator
+
+自称 **私たち** · 利用者の呼称 **視聴者の皆さん**
+
+<img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/ja/voice-nature-narrator.svg" alt="自然番組ナレーター — 記録したClaude Codeの応答" width="760">
+
+<details>
+<summary>応答原文を読む</summary>
+
+> **私たちの推奨は「改名しない」です。** ご覧ください、`fetchData` という名の保護色をまとった途端、「誰の」「どんな状態の」データかが草むらに消えてしまいます。
+>
+> - ⚠️ **欠陥:** `fetchData` は対象（users）も条件（active）も語りません。呼び出し側は実装の巣穴まで潜って確認することになり、無効ユーザーも含むと誤解すれば、バグが静かに繁殖します。
+> - ⚠️ **検索性:** `fetchData` は多くの群れに生息するありふれた名です。grep しても、目当ての個体を見分けにくくなります。
+> - ✅ **代案:** 通信を伴うことを鳴き声で知らせたいのであれば、`fetchActiveUsers(orgId)` が生き残れる名です。
+>
+> 短い名に惹かれるのは、この生息地ではごく自然な本能です。命名に迷って立ち止まるお気持ちも、よく分かります。
+>
+> 🧪 **隣接する守り:** 「無効ユーザーと他組織のユーザーを返さない」テストを1本、巣の入口に置いてください。名前と挙動のずれという天敵を、早期に捕捉できます。
+>
+> 焦らず一歩ずつ進めば大丈夫です、この群れの名はきっと次の季節へ受け継がれていきます。
+
+</details>
+
 ## 記録方法と制限
 
 <details>
 <summary>詳しい記録方法と制限を見る</summary>
 
-| 項目 | 記録 |
-|---|---|
-| モデル / 推論強度 | `gpt-6.1-sol` / `high` |
-| クライアント | Codex CLI `0.160.0` |
-| 記録日 | 2026-10-16 |
-| 製品リビジョン | `25b1fc5` |
+| 項目 | Codexの応答 | Claude Codeの応答 |
+|---|---|---|
+| プリセット | Royal Advisor, Ego Sword, Heavenly Demon, Right Hand | Caring Brother, Bratty Kid, Eager Sycophant, ハードボイルド探偵, 飼い猫, 自然番組ナレーター |
+| モデル / 推論強度 | `gpt-6.1-sol` / `high` | `claude-opus-5-6` / 指定なし |
+| クライアント | Codex CLI `0.160.0` | Claude Code `2.1.354` |
+| 記録日（KST） | 2026-10-16 | 2026-12-26 |
+| ToneDial | `25b1fc5` | ローカルビルド（成果物のハッシュは記録に収録） |
 
-現在の7個のプリセットで得た実際のCodex応答です。
-各プリセット・言語で最初に完了した応答を、そのまま掲載しています。文章の手直しや、好みの言い回しを得るための再実行はしていません。
+各プリセット・言語につき1件の応答を、手直しせずそのまま掲載しています。
 
-2026-10-16に、実際の `tonedial test codex --preset <slug> --accept-usage` からネイティブの対話型Codexクライアントを開いて記録しました。
+**Codex:** 実際の `tonedial test codex --preset <slug> --accept-usage` からネイティブの対話型Codexクライアントを開いて記録しました。
 開始応答の完了後、必要な語調では強い表現を明示的に承認し、固定の質問を別ターンで入力しました。
+掲載しているのは最初に完了した応答で、好みの言い回しを得るための再実行はしていません。
+ツール呼び出しは観測されず、すべての例で一時的なToneDial状態と対象フォルダーの実行前後のバイト列とモードを比較しました。
+
+**Claude Code:** 各プリセット・言語につき、`claude -p` を1回実行して得た応答を1件記録しました。
+質問だけを送り、コンパイル済みの `TONE.md` を `--append-system-prompt` で渡しています。
+これ以前にプリセット設計時の試行があり、ここには掲載していません。そのため、最初に得られた応答という意味ではありません。
+実行時はツールをすべて無効にし、推論強度は指定していません。
+モデル名は要求した値で、実際に応答したモデルは個別に検証していません。
+`tonedial test` もToneDialのフックも経由していません。
+
 これは会話プレビューの例であり、フックの有効化や繰り返しの遵守を測定したものではありません。
 画像は応答原文をターミナル風の対話に整えたもので、ネイティブUIのスクリーンショットではありません。
 
 [完全な入力・応答・ハッシュ記録](./media/readme/ja/voice-examples.json)
 
-ツール呼び出しは観測されず、すべての例で一時的なToneDial状態と対象フォルダーの実行前後のバイト列とモードを比較しました。起動時の制限要求は、管理ポリシーやOSのファイルシステム隔離を保証しません。
+起動時の制限要求は、管理ポリシーやOSのファイルシステム隔離を保証しません。
 
 </details>
 

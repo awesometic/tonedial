@@ -4,19 +4,19 @@ import { defaultConfig } from "../core/config.ts";
 import { catalogue, type Language } from "../core/i18n.ts";
 import { BUNDLED, localizedPreset, withPreset } from "../core/presets.ts";
 import { toCompileInput } from "../core/resolve.ts";
-import en from "./suites/official-v2-en.json" with { type: "json" };
-import es from "./suites/official-v2-es.json" with { type: "json" };
-import ja from "./suites/official-v2-ja.json" with { type: "json" };
-import ko from "./suites/official-v2-ko.json" with { type: "json" };
-import zh from "./suites/official-v2-zh.json" with { type: "json" };
+import en from "./suites/official-v3-en.json" with { type: "json" };
+import es from "./suites/official-v3-es.json" with { type: "json" };
+import ja from "./suites/official-v3-ja.json" with { type: "json" };
+import ko from "./suites/official-v3-ko.json" with { type: "json" };
+import zh from "./suites/official-v3-zh.json" with { type: "json" };
 
 const suites = { en, ko, ja, zh, es };
 const manifestHashes: Record<Language, string> = {
-  en: "c0346875122f4d313aa2921ccb897388f5e1db3cf68448fd16f596cb3f5ca1d0",
-  ko: "54a20df9db13382407e772927719111761bfda28b986e76d0fa8a09dd1badba6",
-  ja: "a1348186a73f79256856b5043ded9fc76375eda82422ed90a1c84126d13859aa",
-  zh: "0289fa0e3f6c8802cc8ebe4786f249301cba96598ac013d232fad58fdb6b5444",
-  es: "e8e53a7ce5fb153a3a685cc374e7ecabe459298fef18083c99aa5b322c8af18b",
+  en: "087382574238fd3a3d1d86daee6534a3bf85613bc18c21342ff226524570b3ef",
+  ko: "97b8d4d70e08c40542f256e420465a4b17b543bb566f458f60cd22d6090fd6b1",
+  ja: "8d4155a190b90abb18f1a03b64279a3094abc49759896602555a83af809b186a",
+  zh: "7d58e6348d126c69c3a24dd79ad035389eedc913be86dcaaabcb7c14cc7e0a98",
+  es: "20589b09b3c98bf9d4609f302c9a60b9b139fe247ec1b88709b897a27c71e3e4",
 };
 
 export type Host = keyof typeof en.hosts;

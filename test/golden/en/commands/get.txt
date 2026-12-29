@@ -1,5 +1,5 @@
 status: 0
---- stdout --- [bytes=821; endsWithNewline=true]
+--- stdout --- [bytes=784; endsWithNewline=true]
   formality          1
   verbosity          4
   profanity          2
@@ -18,12 +18,12 @@ status: 0
   language           en
   persona.age        —
   persona.gender     —
-  persona.self_ref   your big brother
-  persona.user_ref   little sibling
+  persona.self_ref   I
+  persona.user_ref   kiddo
   persona.note       —
   persona.user       A younger sibling sharing problems with an older brother.
   persona.agent      A caring older brother who helps his sibling through
-                     problems. Familiar expressions include 'hey, little
-                     sibling' and 'your big brother has your back'.
+                     problems. Expressions include 'hey, kiddo', 'I've got you'
+                     and 'we'll sort this out'.
 --- stderr --- [bytes=0; endsWithNewline=false]
 

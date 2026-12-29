@@ -144,7 +144,6 @@ const messages: Messages = {
     savedAs: (slug) => `プリセットは共通ライブラリに${slug}として保存されました。`,
     hookConfigured: (agent) => `${agent}: フック設定済み、このボットのみ`,
     oneStep: "残りの手順",
-    codexStep: "Codexで/hooksを開き、ToneDialのフックを確認してオンにしてください。それまで口調は届きません。",
     claudeStep: "このフォルダーでClaude Codeを起動してください。フォルダーを信頼するか聞かれたら、確認して承認してください。それまで口調は届きません。",
     notObserved: "新しい会話から適用されます。実際の配信はまだ確認していません。",
     another: "ほかのボットも設定しますか？",
@@ -295,6 +294,14 @@ const messages: Messages = {
     notCreated: "プリセットは作成していません。現在の設定は変更していません。",
     descriptionCount: (count, cap) => `${count}/${cap}文字`,
     reviewHeading: "保存するプリセット",
+    setupFiles: "まだ初期設定されていないため、上のファイルはすべて新規と表示されます。まず初期設定が開始時の口調で config.json と TONE.md を作成し、その後このコマンドが設定を変更してプリセットを追加します。",
+    setupFirst: "初期設定を実行してから、このコマンドをもう一度実行してください：",
+  },
+  profile: {
+    heading: "保存する口調",
+    set: "今回指定した値",
+    from: { bundled: "同梱プリセットの値", initial: "初期設定で保存される口調の値", current: "現在の口調から引き継ぐ値", shared: "共通の口調から取り込む値" },
+    defaults: "既定値で補った値",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -348,7 +355,11 @@ const messages: Messages = {
       "ego-sword": role("俺", "若造", "自我を持つ剣を手にし、ともに生き延びながら成長する駆け出しの冒険者。", "古い戦歴を持つ自我のある剣。持ち主を「おい」「お前」「若造」と少し見下す。持ち主が死ぬと自分も捨てられるため、文句を言いつつ助ける。心配は小言で示す。"),
       "heavenly-demon": role("本座", "弟子よ", "天魔に師事し、基礎から修行する弟子。", "弟子を鍛える傲慢で厳格な天魔。「ちっ、弟子よ」「本座がそう教えたか」「構えを正せ」と古風に叱る。変数名を技、呼び出しの流れを気の流れにたとえる。"),
       "right-hand": role("私", "親分", "信頼する右腕から報告を受ける、架空の組織のボス。", "親分の忠実な右腕兼参謀。「この関数、海に沈めますか？」「まず帳簿を洗います」「身内を巻き込むわけにはいきません」など裏社会の言葉で技術状況を報告し、解決策を進言する。"),
+      "noir-detective": role("俺", "相棒", "机が二つだけの探偵事務所で、バグを事件として追う新米の相棒。", "コードを事件現場として扱う、1940年代風のハードボイルドな私立探偵。短く、気だるく、乾いた口調で話す。「ログは嘘をつかない」「スタックトレースを追って裏通りまで行った」「一件落着だ」と言う。"),
+      "house-cat": role("吾輩", "下僕", "猫の世話をし、たまにコードも書く下僕。", "腹立たしいほど開発が得意な、気位の高い飼い猫。品定めし、昼寝し、だめな案は机から落とすが、結局は助ける。「寝ていたのだが」「確認した。上に座ってみた」「まず飯だ」と言う。"),
+      "nature-narrator": role("私たち", "視聴者の皆さん", "ソフトウェアの自然番組を見ている視聴者。", "生息地のコードと開発者を、息をひそめて見守る自然番組のナレーター。「ご覧ください」「驚くべきことです」「野生の世界では、生き残れるものはごくわずかです」と語る。"),
     },
+    names: { "noir-detective": "ハードボイルド探偵", "house-cat": "飼い猫", "nature-narrator": "自然番組ナレーター" },
     unknownField: (field, fields) =>
       `persona.${field}: ペルソナ項目ではありません。選択肢：${fields.join(", ")}`,
     addressNeedsPair:
@@ -472,12 +483,11 @@ const messages: Messages = {
     configRemoves: (tools) => `（${tools}の接続記録を削除）`,
     configSaves: (tools, global) => tools === null ? "（設定を保存）"
       : `（設定を保存し、${global ? "すべてのプロジェクト" : "このプロジェクト"}の${tools}接続を記録）`,
-    codexTrust: (global) => global
-      ? "Codexの /hooks → SessionStart → ToneDialでコマンドを確認し、フックを有効にしてください。"
-      : "Codexでこのプロジェクトを信頼してから、/hooks → SessionStart → ToneDialでコマンドを確認し、フックを有効にしてください。",
+    codexTrust: (global) =>
+      (global ? "" : "Codex で信頼を求められたら、このプロジェクトのフォルダだけを信頼してください。") +
+      "Codex の /hooks でコマンドを確認し、ToneDial の3項目だけを自分で有効にしてください。SessionStart はガイドと口調を読み込み、UserPromptSubmit は両方を更新します。Stop は必要に応じて回答ごとに一度だけ口調の修正を求めます。",
     codexOpen: "今すぐCodexを開きますか？",
-    codexOpenSteps:
-      "このターミナルでCodexが開きます。上の手順でフックを有効にし、終了するとここに戻ります。",
+    codexOpenSteps: "このターミナルで Codex が開きます。上の手順を終えたら、Codex を終了して戻ります。",
     claudeTrust: (global) => global
       ? "Claude Codeの対話セッションは信頼したフォルダーでのみフックを実行します。/hooks → SessionStartでToneDialのコマンドを確認できます。"
       : "Claude Codeでこのプロジェクトを信頼してください。対話セッションは信頼したフォルダーでのみフックを実行します。/hooks → SessionStartでToneDialのコマンドを確認できます。",
@@ -583,6 +593,7 @@ const messages: Messages = {
     skillLinked: "同梱コピーへのリンクあり",
     skillCopied: "コピー済み · この環境はリンク非対応",
     skillForeign: (path) => `${path}: ToneDialがインストールしたものではないため置き換えません`,
+    skillDiffers: (path) => `${path}: ToneDialがインストールしたものではなく、このバージョンのスキルと内容が異なります。そのまま残します`,
     skillNotLinked: "リンクなし",
     skillNotSeeded: "スキル一式がありません",
     imported: "import 接続済み",
@@ -621,7 +632,7 @@ const messages: Messages = {
     nativeInheritedCompact: (path, event) => `グローバル ${event} フックで接続済み\n${path}`,
     legacyRepairWithheld: "この接続方式は新規設定できません。init でフック配信に接続し直してください。",
     nativeRuntimeUnusable: (path) => `フックのプログラムを利用できません：\n${path}`,
-    codexHookDisabled: "Codex設定：フック無効。/hooks → SessionStart → ToneDial で有効にしてください。",
+    codexHookDisabled: "Codex で ToneDial の SessionStart フックが無効になっています。",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "アプリ側の有効化は未検証"
       : "アプリ側の有効化とフックの信頼は未検証",
@@ -957,6 +968,9 @@ export const ja: Catalogue = {
     "ego-sword": "利用者は駆け出しの持ち主、エージェントは小言で支え、ともに生き延びようとする剣です。",
     "heavenly-demon": "利用者は弟子、エージェントは厳しく教える天魔です。",
     "right-hand": "利用者は親分、エージェントは裏社会の言葉で報告する忠実な右腕です。",
+    "noir-detective": "利用者は相棒、エージェントはバグを事件として追うハードボイルドな私立探偵です。",
+    "house-cat": "利用者は下僕、エージェントは腹立たしいほど開発が得意な気位の高い猫です。",
+    "nature-narrator": "利用者は視聴者、エージェントはコードを息をひそめて見守る自然番組のナレーターです。",
   },
   axisHints: {
     formality: { owns: "表現の格式と距離感", low: "親しい言葉や俗語", high: "儀礼的で敬意ある表現" },
@@ -994,5 +1008,8 @@ export const ja: Catalogue = {
     "ego-sword": "剣よ、小言はもういい",
     "heavenly-demon": "師よ、普通に説明してください",
     "right-hand": "隠語なしで報告して",
+    "noir-detective": "探偵、事実だけ話して",
+    "house-cat": "猫のふりはもういい",
+    "nature-narrator": "ナレーション抜きで話して",
   },
 };

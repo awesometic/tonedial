@@ -1,0 +1,12 @@
+{
+  "name": "tonedial",
+  "description": "ToneDial skills for Claude Code.",
+  "owner": { "name": "awesometic" },
+  "plugins": [
+    {
+      "name": "tonedial",
+      "source": "./",
+      "description": "Set up ToneDial and adjust how your agent speaks through the ToneDial CLI."
+    }
+  ]
+}

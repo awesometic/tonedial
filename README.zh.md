@@ -3,11 +3,11 @@
 **让每个机器人有不同的语气。**
 
 ToneDial 是一个 CLI，为你的机器人及其使用的 Claude Code、Codex 或 Antigravity 赋予你选定的人设和语气。
-从七个角色中选一个，或调节十二个语气轴；ToneDial 会在你的电脑上将其编译为 `TONE.md` 文件，结果确定，且不调用模型。
+从十个角色中选一个，或调节十二个语气轴；ToneDial 会在你的电脑上将其编译为 `TONE.md` 文件，结果确定，且不调用模型。
 各代理的钩子会把语气送入新对话，ToneDial 技能可在对话中途更改或重新加载语气。
 语气只改变表达方式；权限和批准提示仍按代理自身的设置。
 
-**7 个角色 · 12 个语气轴 · 5 种 CLI 语言 · 零运行时依赖**
+**10 个角色 · 12 个语气轴 · 5 种 CLI 语言 · 零运行时依赖**
 
 [English](https://github.com/awesometic/tonedial/blob/main/README.md) | [한국어](https://github.com/awesometic/tonedial/blob/main/README.ko.md) | [日本語](https://github.com/awesometic/tonedial/blob/main/README.ja.md) | **简体中文** | [Español](https://github.com/awesometic/tonedial/blob/main/README.es.md)
 
@@ -15,6 +15,14 @@ ToneDial 是一个 CLI，为你的机器人及其使用的 Claude Code、Codex �
 > 即使设置相同，结果也会因模型、语言和对话上下文而有所不同。
 
 ## 为每个机器人设置语气
+
+个人项目的用户超过 200 人后，应该先做什么？
+三个 Orca 机器人各用自定义的语气交换意见。
+你也可以用 `tonedial create` 创建自己的语气。
+
+[![英文对话中，Scout 像得力助手一样回答，Quill 用 Markdown 表格排列优先级，Ledger 用表情符号加油打气。](./docs/media/readme/en/group-chat-styles.svg)](./docs/media/readme/en/group-chat-styles.svg)
+
+[查看对话原文与所用模型](./docs/media/readme/group-chat-styles.json)
 
 ToneDial 会找到你的机器人，你可以按名称逐个设置：
 
@@ -41,13 +49,19 @@ tonedial wire --bot scout
 
 ## 先看实际回复
 
+周五下午五点，该上线吗？三个 Orca 机器人用英文编写的试验版预设讨论了这个问题。
+
+[![英文对话中，侦探 Scout、自然纪录片解说员 Quill 和家猫 Ledger 都建议等到周一。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[查看两轮完整对话（英文）](./docs/media/readme/en/group-chat-full.svg) · [对话原文与所用模型](./docs/media/readme/group-chat.json)
+
 **[查看预设回复示例（英文）→](https://github.com/awesometic/tonedial/blob/main/community/presets/EXAMPLES.md)**
 
 <img src="https://raw.githubusercontent.com/awesometic/tonedial/main/docs/media/readme/zh/voice-examples.svg" alt="Royal Advisor 和 Ego Sword 回答同一函数改名问题的实际 Codex 对话记录" width="760">
 
 <sub>实际 Codex 回复，按终端对话形式排版。 <a href="https://github.com/awesometic/tonedial/blob/main/docs/media/readme/zh/voice-examples.json">输入与生成记录</a>.</sub>
 
-**[查看全部 7 个角色 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.zh.md)**
+**[查看全部 10 个角色 →](https://github.com/awesometic/tonedial/blob/main/docs/EXAMPLES.zh.md)**
 
 ## 同一模型，更精简的计划
 
@@ -65,22 +79,79 @@ tonedial wire --bot scout
 ## 开始试用
 
 需要 **Node 22 或更高版本**和 npm。
+可以在终端中设置，也可以交给代理；两种方式使用同一个 CLI 和同一套设置。
+
+**终端**
 
 ```bash
 npm install --global tonedial
-tonedial init --tools none --global --lang zh
-tonedial test
-tonedial set
-tonedial wire
+tonedial init
 ```
 
-1. `init` 会询问角色、对你的称呼和可选的安全词，然后列出将写入的文件并请求批准。
-   `--tools none` 暂不连接任何代理。
-   如果找到机器人，会接着询问是否为它们设置语气。
-2. `test` 会先征得使用你服务商账号的同意，再以该语气打开一个全新的 Claude Code 或 Codex 对话。
-   两个客户端都没有时，直接跳到 `wire`。
-3. `set` 打开面板；按 Enter 应用更改。
-4. `wire` 会询问要连接哪个代理，预览更改，最后给出该代理的启用步骤。
+`init` 会询问角色、对你的称呼、可选的安全词和要连接的代理，然后列出将写入的文件并请求批准。
+如果已有设置，会保留已保存的设置和预设。
+
+**代理技能**
+
+```bash
+npx skills add awesometic/tonedial
+```
+
+在 Claude Code 中输入 `/tonedial init`。
+在 Codex 中，先在 `/skills` 列表中确认有 `tonedial`，再输入 `$tonedial init` 开始设置。
+`skills` 安装器本身需要 Node 22.20 或更高版本。
+
+**用 Claude Code 插件代替技能**
+
+```text
+/plugin marketplace add awesometic/tonedial
+/plugin install tonedial@tonedial
+/tonedial:tonedial init
+```
+
+如果 Claude Code 提示运行 `/reload-plugins`，请在最后一条命令之前运行。
+
+通过代理设置时：
+
+- 如果缺少 CLI，技能会提议运行 `npm install --global tonedial`，并在你单独同意后才执行。
+- 它会询问要连接的代理、适用范围、语气和称呼方式。
+- 它会列出拟应用的设置和要更改的文件，等待你批准。
+- 连接代理会单独预览并请求批准；安装技能或插件不会添加钩子。
+- 首次设置时，你未更改的项目沿用 `caring-brother` 的默认值。
+- 已有设置时保留当前设置和预设；只连接尚未连接的代理，只做你要求的修改。
+
+**Codex** — 先预览连接范围和文件变更，再决定是否批准。
+如果只连接当前项目，请在项目文件夹中打开 Codex，出现信任提示时只信任该文件夹。
+在 `/hooks` 中核对命令，仅手动启用 ToneDial 的三个条目。
+
+### 调整语气
+
+无论用哪种方式设置，都可以在终端中修改，或请技能代劳：
+
+```bash
+tonedial set warmth=4
+```
+
+```text
+/tonedial 语气更温暖一些
+$tonedial 语气更温暖一些
+/tonedial:tonedial 语气更温暖一些
+```
+
+第一行用于安装了技能的 Claude Code，第二行用于 Codex，第三行用于插件。
+
+### 可选操作
+
+```bash
+tonedial test
+tonedial set
+tonedial wire --tools=claude,codex --global
+```
+
+- `test` 会先征得使用你服务商账号的同意，再以该语气打开一个全新的 Claude Code 或 Codex 对话。
+- `set` 打开面板；按 Enter 应用更改。
+- `wire` 会先显示更改并请求批准，然后为所有文件夹连接 Claude Code 和 Codex。
+  Codex 仍需你在 `/hooks` 中批准。
 
 [连接代理](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#connecting-an-agent) · [使用临时设置试用](https://github.com/awesometic/tonedial/blob/main/docs/TESTING.md#isolated-candidate)
 
@@ -214,6 +285,9 @@ Codex 开始对话后，输入上面的问题即可。
 | Ego Sword | 新手冒险者 → 自我之剑 |
 | Heavenly Demon | 徒弟 → 严厉的天魔 |
 | Right Hand | 老大 → 可靠的左右手 |
+| 硬汉侦探 (`noir-detective`) | 新人搭档 → 硬汉派私家侦探 |
+| 家猫 (`house-cat`) | 铲屎官 → 高冷的家猫 |
+| 自然纪录片解说员 (`nature-narrator`) | 观众 → 自然纪录片解说员 |
 
 ```bash
 tonedial use ego-sword
@@ -290,8 +364,10 @@ Eager Sycophant 等预设会有意调高这个值。
 
 ### 如何更改 Codex CLI 的语气？
 
-运行 `tonedial wire codex`。
-它会在 Codex 的 `hooks.json` 中添加 `SessionStart` 钩子，在新对话中传递 `TONE.md`。请在 Codex 的 `/hooks` 中启用该钩子。
+如果已在使用 ToneDial，运行 `tonedial wire codex --here` 可仅连接当前项目，运行 `tonedial wire codex --global` 可连接所有项目。
+核对并应用变更后，在 `/hooks` 中检查 ToneDial 的三条命令并手动启用。
+`SessionStart` 在对话开始时传递指南和语气设置，`UserPromptSubmit` 在每次提交提示时刷新这两项内容。
+必要时，`Stop` 可针对每条回复请求一次语气修正。
 Codex 自身的 `personality` 设置已不再选择风格（[OpenAI 配置参考](https://learn.chatgpt.com/docs/config-file/config-reference)）。
 [Codex 接入步骤](https://github.com/awesometic/tonedial/blob/main/docs/USAGE.md#codex-cli-tone)
 

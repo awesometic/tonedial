@@ -1,15 +1,30 @@
 status: 0
---- stdout --- [bytes=802; endsWithNewline=true]
+--- stdout --- [bytes=1190; endsWithNewline=true]
 ToneDial · create
 
   Preset to save · Example (example)
-  agent calls itself "your big brother" · calls you "little sibling"
-  user context: A younger sibling sharing problems with an older brother.
-  (57/200 characters)
-  fictional agent role: A caring older brother who helps his sibling through
-  problems. Familiar expressions include 'hey, little sibling' and 'your big
-  brother has your back'. (151/200 characters)
-  no safeword · register plain (non-honorific) · address frequency auto
+
+  Set now
+    warmth=2
+
+  Kept from the current tone · Caring Brother (caring-brother)
+    formality=1 · verbosity=4 · profanity=2 · playfulness=3 · critique=2 ·
+    flattery=1 · conviction=4 · care=5 · compliance=3 · refusal=1 ·
+    bravado=1
+    safeword           —
+    speech_level       plain
+    address_frequency  auto
+    persona.age        —
+    persona.gender     —
+    persona.self_ref   I
+    persona.user_ref   kiddo
+    persona.note       —
+    persona.user       A younger sibling sharing problems with an older
+                       brother. (57/200 characters)
+    persona.agent      A caring older brother who helps his sibling through
+                       problems. Expressions include 'hey, kiddo', 'I've got
+                       you' and 'we'll sort this out'. (138/200 characters)
+
   7 non-default axes
 
   Review changes

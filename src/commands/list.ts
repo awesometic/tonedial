@@ -72,7 +72,7 @@ export function runList(ctx: Ctx): CommandResult {
         const places = usedBy(r.slug).map(({ kind, name }) => kind === "global" ? name : ctx.t.bots.place(kind === "bot", humanText(name)));
         const states = [drifted ? ctx.t.preset.unsaved : null,
           r.bundled ? null : ctx.t.preset.yours].filter((state) => state !== null);
-        const summary = copy.presets[r.slug] ?? ctx.t.preset.nonDefault(r.nonDefaultAxes);
+        const summary = (r.bundled ? copy.presets[r.slug] : undefined) ?? ctx.t.preset.nonDefault(r.nonDefaultAxes);
         const values = library.entries[index]!.preset.values;
         const changed = Object.entries(values).filter(([axis, level]) => AXIS_DEFAULT[axis as keyof typeof AXIS_DEFAULT] !== level)
           .map(([axis, level]) => `${axis}=${level}`).join("  ");

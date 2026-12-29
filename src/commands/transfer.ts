@@ -9,7 +9,7 @@ import { decodeUtf8, getBounded, urlIdentity } from "../core/net.ts";
 import { truncate } from "../ui/width.ts";
 import { humanText, nextStep } from "../ui/format.ts";
 import {
-  BUNDLED, PRESET_MAX_BYTES, SLUG_PATTERN, inspectPresetLibrary, parsePreset, presetObject, preparePresetWrite, resolvePreset, serializePreset,
+  PRESET_MAX_BYTES, SLUG_PATTERN, inspectPresetLibrary, parsePreset, presetObject, preparePresetWrite, resolvePreset, serializePreset,
 } from "../core/presets.ts";
 import { applyPlanned } from "./compile.ts";
 import { planChange, rawReadChange, rawReadCheck } from "../wiring/apply.ts";
@@ -118,7 +118,7 @@ export async function runImport(ctx: Ctx, args: string[]): Promise<CommandResult
   if (!SLUG_PATTERN.test(slug)) {
     throw new ConfigError(ctx.t.preset.noSlug(source));
   }
-  if (BUNDLED.some((p) => p.slug === slug)) {
+  if (resolvePreset(ctx.paths.presets, slug, ctx.t)?.source === "bundled") {
     throw new ConfigError(ctx.t.preset.bundledSlug(slug));
   }
 

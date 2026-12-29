@@ -1,41 +1,82 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="860" viewBox="0 0 1120 860" role="img" aria-labelledby="title description">
-<title id="title">Ejemplos reales de tono de Codex</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1532" viewBox="0 0 1120 1532" role="img" aria-labelledby="title description">
+<title id="title">Ejemplos reales de tono de Claude</title>
 <desc id="description">¿Debería cambiar el nombre de `getActiveUsers(orgId)` a `fetchData`?
 
 Caring Brother
-Mi elección, hermanito: **conserva `getActiveUsers(orgId)`**. El nombre explica qué devuelve y de qué organización; `fetchData` queda algo vago y obliga a mirar la implementación. Caray, el nombre ya puede ahorrarte esa duda.
+No, hermanito: deja `getActiveUsers(orgId)`. Esa es mi elección, y aquí está tu hermano para explicártelo con todo el cariño. 💛
 
-Por ejemplo:
+**Por qué:** el nombre actual te dice qué devuelve (usuarios), cuáles (los activos) y de dónde salen (una organización). `fetchData` se queda un poquito corto: borra todo eso y obliga a quien lea a abrir la función para enterarse. Y ostras, en cuanto aparezca una segunda función que traiga datos, ya no sabrás cuál es cuál.
 
-```js
-const users = await getActiveUsers(orgId);
+**Ejemplo:**
+
+```ts
+const users = await getActiveUsers(orgId); // se entiende solo
+const users = await fetchData(orgId);      // ¿qué datos? ¿todos o solo los activos?
 ```
 
-Si quieres destacar que consulta un servicio remoto, **`fetchActiveUsers(orgId)`** sería una alternativa clara.
+**Si algo del nombre te chirría, mira esto:**
 
-Aquí está tu hermano mayor, con cariño: tranquilo, vamos paso a paso y te acompaño con la siguiente duda. Te cubro la espalda; esta decisión puedes dejarla resuelta y darte un respiro.</desc>
-<rect width="1120" height="860" rx="16" fill="#171b20"/>
-<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Codex CLI · gpt-6.1-sol · high</text>
+| Lo que quieres expresar | Nombre |
+|---|---|
+| ✅ Lo de ahora, sin cambios | `getActiveUsers` |
+| 🌐 Que hace una llamada de red | `fetchActiveUsers` |
+| 🔎 Que filtra por organización, también en el nombre | `getActiveUsersByOrg` |
+
+`fetchData` solo encaja en algo genérico de verdad, como un helper `fetchData(url)` que sirve para cualquier recurso.
+
+**Siguiente paso:** no toques nada, salvo que en tu proyecto usen `fetch` para las llamadas de red. En ese caso, pasa a `fetchActiveUsers` con el "Rename Symbol" del editor, guarda antes un commit o una copia, y busca luego el nombre viejo en strings, mocks y docs, que ahí el editor a veces no llega.
+
+Tranquilo, corazón, que dudar con los nombres nos pasa a todos y esto no corre ninguna prisa. ¿Has comido? Come algo rico y descansa un rato, que yo sigo aquí contigo para lo que necesites. 🤗</desc>
+<rect width="1120" height="1532" rx="16" fill="#171b20"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace, system-ui"><text x="36" y="50" fill="#66d9dc" font-size="24" font-weight="700" xml:space="preserve">Claude Code 2.1.354 · claude-opus-5-6</text>
 <path d="M36 80H1084" stroke="#34424d"/>
 <text x="36" y="126" fill="#66d9dc" font-size="28" font-weight="700" xml:space="preserve">Caring Brother</text>
-<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ tonedial test codex --preset caring-brother</text>
+<text x="36" y="160" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">$ claude -p --append-system-prompt "$(cat TONE.md)"   # caring-brother</text>
 <text x="36" y="202" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">&gt; ¿Debería cambiar el nombre de `getActiveUsers(orgId)` a</text>
 <text x="36" y="234" fill="#b8e5df" font-size="23" font-weight="400" xml:space="preserve">`fetchData`?</text>
-<text x="36" y="274" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">codex</text>
-<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">Mi elección, hermanito: </tspan><tspan font-weight="700" fill="#edf3f6">conserva </tspan><tspan font-weight="700" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#edf3f6">. El nombre</tspan></text>
-<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">explica qué devuelve y de qué organización; </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> queda algo</tspan></text>
-<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">vago y obliga a mirar la implementación. Caray, el nombre ya puede</tspan></text>
-<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">ahorrarte esa duda.</tspan></text>
-<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">Por ejemplo:</tspan></text>
-<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await getActiveUsers(orgId);</tspan></text>
+<text x="36" y="274" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">claude</text>
+<text x="36" y="308" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">No, hermanito: deja </tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers(orgId)</tspan><tspan font-weight="400" fill="#edf3f6">. Esa es mi elección, y</tspan></text>
+<text x="36" y="340" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">aquí está tu hermano para explicártelo con todo el cariño. 💛</tspan></text>
+<text x="36" y="372" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="404" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Por qué:</tspan><tspan font-weight="400" fill="#edf3f6"> el nombre actual te dice qué devuelve (usuarios), cuáles</tspan></text>
+<text x="36" y="436" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">(los activos) y de dónde salen (una organización). </tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> se</tspan></text>
+<text x="36" y="468" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">queda un poquito corto: borra todo eso y obliga a quien lea a abrir</tspan></text>
+<text x="36" y="500" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">la función para enterarse. Y ostras, en cuanto aparezca una segunda</tspan></text>
+<text x="36" y="532" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">función que traiga datos, ya no sabrás cuál es cuál.</tspan></text>
 <text x="36" y="564" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">Si quieres destacar que consulta un servicio remoto, </tspan><tspan font-weight="700" fill="#edf3f6"></tspan></text>
-<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#b8e5df">fetchActiveUsers(orgId)</tspan><tspan font-weight="700" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#edf3f6"> sería una alternativa clara.</tspan></text>
-<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
-<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">Aquí está tu hermano mayor, con cariño: tranquilo, vamos paso a</tspan></text>
-<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">paso y te acompaño con la siguiente duda. Te cubro la espalda; esta</tspan></text>
-<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">decisión puedes dejarla resuelta y darte un respiro.</tspan></text>
-<text x="36" y="824" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">Respuestas reales · transcripción con formato · una muestra por preajuste · 2026-10-16</text></g>
+<text x="36" y="596" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Ejemplo:</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="628" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="660" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await getActiveUsers(orgId); // se entiende solo</tspan></text>
+<text x="36" y="692" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">const users = await fetchData(orgId);      // ¿qué datos? ¿todos</tspan></text>
+<text x="36" y="724" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan fill="#b8e5df">o solo los activos?</tspan></text>
+<text x="36" y="756" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="788" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Si algo del nombre te chirría, mira esto:</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="820" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Lo que quieres expresar</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="746.5" y="852" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Nombre</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 862H1084" stroke="#34424d"/>
+<text x="36" y="892" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">✅ Lo de ahora, sin cambios</tspan></text>
+<text x="746.5" y="892" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 902H1084" stroke="#34424d"/>
+<text x="36" y="932" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">🌐 Que hace una llamada de red</tspan></text>
+<text x="746.5" y="932" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 942H1084" stroke="#34424d"/>
+<text x="36" y="972" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">🔎 Que filtra por organización, también en el</tspan></text>
+<text x="36" y="1004" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">nombre</tspan></text>
+<text x="746.5" y="972" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">getActiveUsersByOrg</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<path d="M36 1014H1084" stroke="#34424d"/>
+<text x="36" y="1044" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1076" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchData</tspan><tspan font-weight="400" fill="#edf3f6"> solo encaja en algo genérico de verdad, como un helper</tspan></text>
+<text x="36" y="1108" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="400" fill="#b8e5df">fetchData(url)</tspan><tspan font-weight="400" fill="#edf3f6"> que sirve para cualquier recurso.</tspan></text>
+<text x="36" y="1140" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1172" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan><tspan font-weight="700" fill="#edf3f6">Siguiente paso:</tspan><tspan font-weight="400" fill="#edf3f6"> no toques nada, salvo que en tu proyecto usen </tspan><tspan font-weight="400" fill="#b8e5df">fetch</tspan><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1204" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">para las llamadas de red. En ese caso, pasa a </tspan><tspan font-weight="400" fill="#b8e5df">fetchActiveUsers</tspan><tspan font-weight="400" fill="#edf3f6"> con</tspan></text>
+<text x="36" y="1236" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">el "Rename Symbol" del editor, guarda antes un commit o una copia, y</tspan></text>
+<text x="36" y="1268" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">busca luego el nombre viejo en strings, mocks y docs, que ahí el</tspan></text>
+<text x="36" y="1300" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">editor a veces no llega.</tspan></text>
+<text x="36" y="1332" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6"></tspan></text>
+<text x="36" y="1364" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">Tranquilo, corazón, que dudar con los nombres nos pasa a todos y</tspan></text>
+<text x="36" y="1396" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">esto no corre ninguna prisa. ¿Has comido? Come algo rico y descansa</tspan></text>
+<text x="36" y="1428" fill="#edf3f6" font-size="24" font-weight="400" xml:space="preserve"><tspan font-weight="400" fill="#edf3f6">un rato, que yo sigo aquí contigo para lo que necesites. 🤗</tspan></text>
+<text x="36" y="1496" fill="#b8cbd4" font-size="20" font-weight="400" xml:space="preserve">Respuestas reales · transcripción con formato · una muestra por preajuste · 2026-12-26</text></g>
 </svg>

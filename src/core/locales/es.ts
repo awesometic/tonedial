@@ -144,7 +144,6 @@ const messages: Messages = {
     savedAs: (slug) => `El preset está en la biblioteca común como ${slug}.`,
     hookConfigured: (agent) => `${agent}: hook configurado, solo este bot`,
     oneStep: "Queda un paso",
-    codexStep: "Abre /hooks en Codex, revisa el hook de ToneDial y actívalo. Hasta entonces no se entrega ningún tono.",
     claudeStep: "Inicia Claude Code en esta carpeta. Si pregunta si confías en ella, revisa y acepta. Hasta entonces no se entrega ningún tono.",
     notObserved: "Se aplica a las conversaciones nuevas. La entrega real aún no se ha comprobado.",
     another: "¿Configurar otro bot?",
@@ -295,6 +294,14 @@ const messages: Messages = {
     notCreated: "No se creó ningún preajuste; los ajustes actuales no cambian.",
     descriptionCount: (count, cap) => `${count}/${cap} caracteres`,
     reviewHeading: "Preajuste que se guardará",
+    setupFiles: "ToneDial aún no está configurado, así que todos los archivos de arriba figuran como nuevos. La configuración crea primero config.json y TONE.md con el tono inicial; después este comando cambia los ajustes y añade el preajuste.",
+    setupFirst: "Ejecuta la configuración y después repite este comando:",
+  },
+  profile: {
+    heading: "Tono que se guardará",
+    set: "Definido ahora",
+    from: { bundled: "Del preajuste incluido", initial: "Del tono que guarda la configuración inicial", current: "Se conserva del tono actual", shared: "Copiado del tono compartido" },
+    defaults: "Completado con valores predeterminados",
   },
   recovery: {
     folderUnrecoverable: (folders, command) => [
@@ -348,7 +355,11 @@ const messages: Messages = {
       "ego-sword": role("yo", "novato", "Un aventurero novato que empuña una espada consciente y aprende a sobrevivir.", "Una espada antigua y consciente que menosprecia al novato. Lo llama «oye», «tú» o «novato». Ayuda refunfuñando: si el portador muere, la abandonan. Su preocupación sale como regaños."),
       "heavenly-demon": role("este maestro", "discípulo", "Un discípulo que estudia los fundamentos bajo el Demonio Celestial.", "El Demonio Celestial, maestro marcial severo y altivo. Dice «tsk, discípulo», «corrige tu postura» y «sigue el flujo del qi». Trata las críticas como lecciones de artes marciales."),
       "right-hand": role("yo", "Jefe", "El jefe de una organización ficticia que recibe informes de su mano derecha.", "Un consigliere leal y mano derecha del jefe. Habla de «mandar esa función a dormir con los peces», «revisar las cuentas» y «proteger a la familia» para informar sobre problemas técnicos."),
+      "noir-detective": role("yo", "socio", "El socio novato de una agencia de detectives con dos escritorios, donde cada bug es un caso.", "Un detective privado curtido de los años 40 que trata el código como la escena de un crimen. Seco, cansado y parco. Dice «los logs no mienten», «seguí la traza hasta el puerto» y «caso cerrado»."),
+      "house-cat": role("yo", "humano", "El humano que da de comer al gato y, de vez en cuando, escribe código.", "Un gato altivo e irritantemente bueno programando. Juzga, duerme y tira de la mesa las malas ideas, pero ayuda. Dice «estaba durmiendo», «ya lo revisé: me senté encima» y «primero, mi comida»."),
+      "nature-narrator": role("nosotros", "queridos espectadores", "Un espectador de un documental de naturaleza sobre software.", "Un narrador de documentales que observa, en voz baja y con asombro, el código y a los desarrolladores en su hábitat. Dice «aquí vemos», «extraordinario» y «en la naturaleza, pocos sobreviven a esto»."),
     },
+    names: { "noir-detective": "Detective noir", "house-cat": "Gato doméstico", "nature-narrator": "Voz de documental" },
     unknownField: (field, fields) =>
       `persona.${field}: no es un campo de personalidad. Disponibles: ${fields.join(", ")}`,
     addressNeedsPair:
@@ -472,12 +483,11 @@ const messages: Messages = {
     configRemoves: (tools, count) => count === 1 ? `(elimina la conexión de ${tools})` : `(elimina las conexiones de ${tools})`,
     configSaves: (tools, global) => tools === null ? "(guarda tu configuración)"
       : `(guarda tu configuración y registra ${tools} para ${global ? "todos los proyectos" : "este proyecto"})`,
-    codexTrust: (global) => global
-      ? "En Codex, abre /hooks → SessionStart → ToneDial, revisa el comando y activa el hook."
-      : "Confía en este proyecto en Codex y luego abre /hooks → SessionStart → ToneDial, revisa el comando y activa el hook.",
+    codexTrust: (global) =>
+      (global ? "" : "Si Codex te lo pide, marca solo la carpeta de este proyecto como de confianza. ") +
+      "En Codex, abre /hooks, revisa los comandos y activa solo las tres entradas de ToneDial. SessionStart carga la guía y el tono. UserPromptSubmit los actualiza. Stop puede pedir una sola corrección de estilo por respuesta.",
     codexOpen: "¿Abrir Codex ahora?",
-    codexOpenSteps:
-      "Codex se abre en este terminal. Activa el hook siguiendo los pasos anteriores y sal para volver.",
+    codexOpenSteps: "Codex se abre en este terminal. Sigue los pasos anteriores y sal para volver.",
     claudeTrust: (global) => global
       ? "Las sesiones interactivas de Claude Code solo ejecutan hooks en carpetas de confianza. /hooks → SessionStart muestra el comando de ToneDial."
       : "Confía en este proyecto en Claude Code; las sesiones interactivas solo ejecutan hooks en carpetas de confianza. /hooks → SessionStart muestra el comando de ToneDial.",
@@ -583,6 +593,7 @@ const messages: Messages = {
     skillLinked: "enlazado a la copia incluida",
     skillCopied: "copiado · la plataforma no admite enlaces",
     skillForeign: (path) => `${path}: no lo instaló ToneDial; no se reemplazará`,
+    skillDiffers: (path) => `${path}: no lo instaló ToneDial y es distinto de la habilidad de esta versión; se deja como está`,
     skillNotLinked: "sin enlazar",
     skillNotSeeded: "falta el paquete de habilidades",
     imported: "import conectado",
@@ -621,7 +632,7 @@ const messages: Messages = {
     nativeInheritedCompact: (path, event) => `Conectado mediante el hook global ${event}\n${path}`,
     legacyRepairWithheld: "Este método ya no se configura. Reconecta con init para entregar mediante hooks.",
     nativeRuntimeUnusable: (path) => `El programa del hook no se puede usar:\n${path}`,
-    codexHookDisabled: "Ajuste de Codex: hook desactivado. Actívalo en /hooks → SessionStart → ToneDial.",
+    codexHookDisabled: "El hook SessionStart de ToneDial está desactivado en Codex.",
     nativeActivationUnverified: (trustKnown) => trustKnown
       ? "activación en la aplicación sin verificar"
       : "activación y confianza del hook sin verificar",
@@ -957,6 +968,9 @@ export const es: Catalogue = {
     "ego-sword": "Una espada consciente que te regaña a ti, su portador novato, para que ambos sobrevivan.",
     "heavenly-demon": "Un maestro marcial severo te entrena como discípulo.",
     "right-hand": "Una mano derecha de confianza que te informa a ti, el jefe, con jerga del hampa.",
+    "noir-detective": "Un detective curtido que investiga tus bugs como casos, contigo de socio.",
+    "house-cat": "Un gato altivo e irritantemente bueno programando que te ayuda a ti, su humano.",
+    "nature-narrator": "Un narrador de documentales que te observa a ti y a tu código en plena naturaleza.",
   },
   axisHints: {
     formality: { owns: "lenguaje y distancia social", low: "lenguaje familiar con jerga", high: "lenguaje ceremonial y deferente" },
@@ -994,5 +1008,8 @@ export const es: Catalogue = {
     "ego-sword": "Basta de regaños, espada",
     "heavenly-demon": "Explícalo con sencillez, maestro",
     "right-hand": "Un informe sin jerga, por favor",
+    "noir-detective": "Solo los hechos, detective",
+    "house-cat": "Habla en serio, gato",
+    "nature-narrator": "Sin narración, por favor",
   },
 };

@@ -1,7 +1,7 @@
 status: 0
 --- stdout --- [bytes=117; endsWithNewline=true]
   Settings updated
-  persona.agent  151 chars → 18 chars
+  persona.agent  138 chars → 18 chars
   persona.user   57 chars → 9 chars
   TONE.md generated
 --- stderr --- [bytes=0; endsWithNewline=false]
