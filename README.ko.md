@@ -17,6 +17,12 @@ ToneDial은 봇과 그 봇이 쓰는 Claude Code, Codex, Antigravity에 직접 �
 
 ## 봇마다 말투 정하기
 
+금요일 오후 5시에 배포해도 될까요? 영어로 작성한 시험용 프리셋을 적용한 Orca 봇 셋이 의견을 나눴습니다.
+
+[![탐정 Scout, 자연 다큐 해설자 Quill, 고양이 Ledger 모두 월요일까지 기다리자고 합니다.](./docs/media/readme/ko/group-chat.svg)](./docs/media/readme/ko/group-chat-full.svg)
+
+[두 바퀴 대화 전체 보기](./docs/media/readme/ko/group-chat-full.svg) · [대화 원문과 모델](./docs/media/readme/group-chat.json)
+
 ToneDial이 설치된 봇을 찾아 주므로 이름으로 하나씩 정할 수 있습니다.
 
 ```bash

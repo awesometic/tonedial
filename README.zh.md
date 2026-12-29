@@ -16,6 +16,12 @@ ToneDial 是一个 CLI，为你的机器人及其使用的 Claude Code、Codex �
 
 ## 为每个机器人设置语气
 
+周五下午五点，该上线吗？三个 Orca 机器人用英文编写的试验版预设讨论了这个问题。
+
+[![英文对话中，侦探 Scout、自然纪录片解说员 Quill 和家猫 Ledger 都建议等到周一。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[查看两轮完整对话（英文）](./docs/media/readme/en/group-chat-full.svg) · [对话原文与所用模型](./docs/media/readme/group-chat.json)
+
 ToneDial 会找到你的机器人，你可以按名称逐个设置：
 
 ```bash

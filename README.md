@@ -16,6 +16,12 @@ Tone changes manner only; permissions and approval prompts stay as your agent se
 
 ## Give each bot its own tone
 
+Should we ship on Friday at 5 PM? Three Orca bots weigh in using experimental presets written in English.
+
+[![Scout the detective, Quill the nature narrator and Ledger the cat all vote to wait until Monday.](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[Read both rounds](./docs/media/readme/en/group-chat-full.svg) · [Transcript and models](./docs/media/readme/group-chat.json)
+
 ToneDial finds the bots you keep, so you can set each one by name:
 
 ```bash

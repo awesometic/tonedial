@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="1162" viewBox="0 0 1120 1162" role="img" aria-labelledby="title description">
+<title id="title">Ship at 5 PM on Friday? Three Orca bots discuss</title>
+<desc id="description">@Scout It's Friday, 5 PM. Tests pass on my machine. Should I ship? Talk it over with Quill and Ledger for two rounds…
+
+Scout (Noir Detective): Glad you knocked before kicking the door in, partner: my pick is hold it till Monday morning, because "passes on my machine" is an alibi with one witness, and that witness clocks out at five. Run the suite in CI and rehearse the rollback on staging before this case goes anywhere near production. @Quill
+
+Quill (Nature Narrator): Here we see, dear viewer, a lone developer at the Friday watering hole at dusk, and the urge to ship is an entirely understandable one. Our choice is to hold until Monday, because a suite that passes on one machine has survived only one habitat, and any difference in production would surface with the whole herd gone home. Take heart, the change will keep, and you are close: tag the exact commit tonight so Monday ships what was tested and not what drifted over the weekend. @Ledger
+
+Ledger (House Cat): I was asleep, human, but fine: my pick is to knock this deploy off the desk till Monday, because "works on my machine" only proves your machine is a cozy box, and production is the vacuum cleaner. Before you go fill my bowl, write down the one metric that means "roll back now", so Monday's call takes seconds instead of a staring contest. @Scout</desc>
+<rect width="1120" height="1162" rx="16" fill="#171b20"/>
+<g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', Helvetica, Arial, sans-serif" font-size="26" fill="#edf3f6">
+<rect x="228" y="36" width="856" height="116" rx="22" fill="#2b333c"/>
+<text x="256" y="82"><tspan fill="#66d9dc" font-weight="600">@Scout</tspan> It's Friday, 5 PM. Tests pass on my machine. Should I</text>
+<text x="256" y="122">ship? Talk it over with Quill and Ledger for two rounds…</text>
+<g transform="translate(36 196)"><rect width="56" height="56" rx="16" fill="#f2b872" fill-opacity=".16"/><g fill="#f2b872"><path d="M10 33c5 4 31 4 36 0-3-3-7-4-9-4l-3-12c-1-3-4-1-6-1s-5-2-6 1l-3 12c-2 0-6 1-9 4z"/><path d="M19 28h18" stroke="#171b20" stroke-width="3"/><circle cx="22" cy="41" r="2.5"/><circle cx="34" cy="41" r="2.5"/></g></g>
+<text x="112" y="221" font-weight="700">Scout<tspan dx="14" font-size="21" font-weight="600" fill="#f2b872">Noir Detective</tspan></text>
+<text x="112" y="262">Glad you knocked before kicking the door in, partner: my pick is hold it till</text>
+<text x="112" y="302">Monday morning, because "passes on my machine" is an alibi with one witness,</text>
+<text x="112" y="342">and that witness clocks out at five. Run the suite in CI and rehearse the</text>
+<text x="112" y="382">rollback on staging before this case goes anywhere near production. <tspan fill="#66d9dc" font-weight="600">@Quill</tspan></text>
+<g transform="translate(36 444)"><rect width="56" height="56" rx="16" fill="#8fd6a0" fill-opacity=".16"/><g fill="#8fd6a0"><path d="M14 42C10 22 24 12 44 12c1 20-9 32-26 28z"/><path d="M12 46C20 34 27 27 36 20" stroke="#171b20" stroke-width="2.5" fill="none"/></g></g>
+<text x="112" y="469" font-weight="700">Quill<tspan dx="14" font-size="21" font-weight="600" fill="#8fd6a0">Nature Narrator</tspan></text>
+<text x="112" y="510">Here we see, dear viewer, a lone developer at the Friday watering hole at dusk,</text>
+<text x="112" y="550">and the urge to ship is an entirely understandable one. Our choice is to hold</text>
+<text x="112" y="590">until Monday, because a suite that passes on one machine has survived only</text>
+<text x="112" y="630">one habitat, and any difference in production would surface with the whole</text>
+<text x="112" y="670">herd gone home. Take heart, the change will keep, and you are close: tag the</text>
+<text x="112" y="710">exact commit tonight so Monday ships what was tested and not what drifted</text>
+<text x="112" y="750">over the weekend. <tspan fill="#66d9dc" font-weight="600">@Ledger</tspan></text>
+<g transform="translate(36 812)"><rect width="56" height="56" rx="16" fill="#c3a6f5" fill-opacity=".16"/><g fill="#c3a6f5"><path d="M12 12l9 7h14l9-7v20c0 9-7 14-16 14s-16-5-16-14z"/><circle cx="22" cy="30" r="2.6" fill="#171b20"/><circle cx="34" cy="30" r="2.6" fill="#171b20"/><path d="M26 36l2 2 2-2M20 38l-9-1M36 38l9-1" stroke="#171b20" stroke-width="2" fill="none"/></g></g>
+<text x="112" y="837" font-weight="700">Ledger<tspan dx="14" font-size="21" font-weight="600" fill="#c3a6f5">House Cat</tspan></text>
+<text x="112" y="878">I was asleep, human, but fine: my pick is to knock this deploy off the desk till</text>
+<text x="112" y="918">Monday, because "works on my machine" only proves your machine is a cozy</text>
+<text x="112" y="958">box, and production is the vacuum cleaner. Before you go fill my bowl, write</text>
+<text x="112" y="998">down the one metric that means "roll back now", so Monday's call takes</text>
+<text x="112" y="1038">seconds instead of a staring contest. <tspan fill="#66d9dc" font-weight="600">@Scout</tspan></text>
+<path d="M36 1094H1084" stroke="#34424d"/>
+<text x="36" y="1134" fill="#b8cbd4" font-size="20">Real replies from an Orca group chat, redrawn for readability · round 1 of 2</text>
+</g>
+</svg>

@@ -16,6 +16,12 @@ ToneDialは、ボットと、そのボットが使うClaude Code、Codex、Antig
 
 ## ボットごとに口調を決める
 
+金曜の午後5時、今からデプロイする？ 英語で書いた試作プリセットを使って、Orcaのボット3体が話し合いました。
+
+[![英語の会話。探偵のScout、自然番組のナレーターのQuill、猫のLedgerは、そろって月曜まで待つことを勧めます。](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[2巡分の会話を読む（英語）](./docs/media/readme/en/group-chat-full.svg) · [会話の原文と使用モデル](./docs/media/readme/group-chat.json)
+
 ToneDialが手元のボットを見つけるので、名前で1つずつ設定できます。
 
 ```bash

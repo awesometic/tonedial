@@ -54,7 +54,8 @@ It keeps the whole original batch, including the three voice replies per locale 
 The language-neutral comparison record is `docs/media/readme/verbosity-comparison.json`;
 each locale renders its labels around the same verbatim English replies.
 
-Npm omits `docs/`, so links visible there must use canonical repository URLs:
+The group chat uses relative links so a branch preview opens its own matching transcript and images.
+For other media, use canonical repository URLs because npm omits `docs/`:
 
 | Target | URL prefix |
 |---|---|
@@ -133,6 +134,29 @@ JS
 
 Rerun `node --test test/dial-example.test.ts` and review the JSON diff.
 Unless an image was regenerated, only `inputs` values change.
+
+## Orca group chat
+
+[The source record](./group-chat.json) contains two separate Orca group conversations from 2026-12-29.
+Each starts with an excerpt of the question. Scout (Noir Detective), Quill (Nature Narrator) and Ledger (House Cat) spoke in that order twice.
+Scout and Ledger used `claude-opus-5-6`. Quill used `claude-fable-5-2`.
+The experimental presets were written in English, including for the Korean exchange.
+These replies illustrate the conversation and do not verify the bundled profiles or isolate the effect of tone.
+Join each reply’s lines with one space to recover its original wording, including Ledger’s “인간”.
+
+The short SVG shows the first round. Select it to read both rounds.
+The Korean README uses the Korean recording. The other four use the English recording.
+To reuse the illustrations on the site, copy both SVGs for each language from the same reviewed revision,
+serve `<language>/group-chat.svg` as an image and link to `<language>/group-chat-full.svg`.
+Keep the localized alt text and the source link with the image.
+
+```bash
+for lang in en ko; do
+  node scripts/group-chat-svg.ts "$lang" > "docs/media/readme/$lang/group-chat.svg"
+  node scripts/group-chat-svg.ts "$lang" full > "docs/media/readme/$lang/group-chat-full.svg"
+done
+node --test test/group-chat.test.ts
+```
 
 ## Recorded conversations
 

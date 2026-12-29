@@ -16,6 +16,12 @@ El tono solo cambia el estilo; los permisos y las solicitudes de aprobación que
 
 ## Da a cada bot su propio tono
 
+¿Desplegamos el viernes a las cinco de la tarde? Tres bots de Orca lo debaten con perfiles de prueba escritos en inglés.
+
+[![En inglés, el detective Scout, el narrador de documentales Quill y el gato Ledger recomiendan esperar al lunes.](./docs/media/readme/en/group-chat.svg)](./docs/media/readme/en/group-chat-full.svg)
+
+[Leer las dos rondas en inglés](./docs/media/readme/en/group-chat-full.svg) · [Transcripción y modelos](./docs/media/readme/group-chat.json)
+
 ToneDial encuentra tus bots, así que puedes configurar cada uno por su nombre:
 
 ```bash
